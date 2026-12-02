@@ -52,6 +52,7 @@
     busy = false;
   }
   function open() {
+    if (window.__examUntil && Date.now() < window.__examUntil) { if (typeof toast === "function") toast("المساعد متوقف أثناء الامتحان"); return; }
     hist = []; img = null;
     if (typeof page !== "function") return;
     page(`<h2>🧠 المساعد الذكي</h2><p class="msg">اكتب سؤالك أو صوّره، وهيتحل ويتشرح بالعربي المبسط. الحل بالذكاء الاصطناعي وممكن يغلط، راجع مع المدرس.</p>

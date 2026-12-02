@@ -81,9 +81,10 @@
       if (done) return;
       const miss = qs.filter((_, i) => !files[i]).length;
       if (!force && miss && !confirm("لسه " + miss + " سؤال بدون إجابة وهياخدوا صفر. تسلّم؟")) return;
-      done = true; stop(); grade(s, ex, qs, files);
+      done = true; window.__examUntil = 0; stop(); grade(s, ex, qs, files);
     };
     tick();
+    window.__examUntil = Date.now() + left * 1000;
     timer = setInterval(() => { left--; tick(); if (left <= 0) { finish(true); } }, 1000);
     $("#es-sub").onclick = () => finish(false);
   }
