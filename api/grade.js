@@ -1,7 +1,7 @@
 /* ===== api/grade.js: تصحيح المقالي بالذكاء الاصطناعي (Vercel Serverless Function) =====
    المفتاح بيتقري من متغيّر البيئة GEMINI_API_KEY على Vercel، ومش بيتكتب في الكود أبدًا. */
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const MAX_BYTES = 4 * 1024 * 1024; // 4 ميجا كحد أقصى للصورة
 
 module.exports = async function handler(req, res) {
@@ -39,14 +39,15 @@ module.exports = async function handler(req, res) {
             { text: prompt },
             { inline_data: { mime_type: mime, data: image } }
           ]}],
-          generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+          generationConfig: { responseMimeType: "application/json" }
         })
       }
     );
     const data = await r.json();
     if (!r.ok) return res.status(502).json({ error: "خطأ من خدمة التصحيح", detail: data && data.error && data.error.message });
 
-    const text = (data.candidates && data.candidates[0] && data.candidates[0].content.parts[0].text) || "";
+    const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+    const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join("");
     let result;
     try { result = JSON.parse(text); } catch (e) { return res.status(502).json({ error: "رد غير مفهوم من التصحيح" }); }
     return res.status(200).json(result);
