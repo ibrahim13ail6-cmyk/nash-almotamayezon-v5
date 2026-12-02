@@ -11,7 +11,7 @@ body.neon-login main#app{max-width:none;position:relative;z-index:2;display:flex
 body.neon-login.nl-side main#app{width:50%;margin:0 auto 0 0;padding:34px 3vw;align-items:center;justify-content:center}
 body.neon-login.nl-stack main#app{width:100%;margin:0;padding:calc(var(--nlh) + 16px) 14px 60px;align-items:flex-start;justify-content:center}
 body.neon-login #app .card{position:relative;isolation:isolate;width:min(100%,410px);box-sizing:border-box;padding:30px 30px 26px;border:1px solid rgba(var(--glow-rgb),.4);border-radius:20px;background:linear-gradient(145deg,rgba(20,33,50,.94),rgba(9,17,29,.92));box-shadow:0 25px 70px #0008,0 0 35px rgba(var(--glow-rgb),.13);color:var(--ink);transition:border-color .8s,box-shadow .8s,opacity .75s,transform .75s;animation:none}
-body.neon-login:not(.nl-open) #app .card{opacity:0;transform:translateY(25px) scale(.97);pointer-events:none;visibility:hidden}
+body.neon-login:not(.nl-on) #app .card{opacity:0;transform:translateY(25px) scale(.97);pointer-events:none;visibility:hidden}
 body.neon-login #app .card:after{content:"";position:absolute;inset:-1px;border-radius:20px;padding:1.5px;background:conic-gradient(from 0deg,transparent 0deg 300deg,rgba(87,218,255,.08) 315deg,rgba(87,218,255,.95) 335deg,rgba(190,135,255,.9) 348deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:nlEdge 4.8s linear infinite;pointer-events:none}
 @keyframes nlEdge{to{transform:rotate(360deg)}}
 body.neon-login #app .card h2{text-align:center;font-size:27px;margin:4px 0 6px;color:var(--ink)}
@@ -80,7 +80,7 @@ body.neon-login.nl-stack .nl-hint{top:calc(var(--nlh) - 32px)}
     document.body.style.setProperty("--glow", c[0]); document.body.style.setProperty("--glow-rgb", c[1]);
   }
   function lamp(v, rel) {
-    on = v; document.body.classList.toggle("nl-on", v); if (v) document.body.classList.add("nl-open");
+    on = v; document.body.classList.toggle("nl-on", v);
     var w = layer && layer.querySelector(".nl-lamp-wrap");
     if (w && rel) { w.classList.remove("nl-rel"); void w.offsetWidth; w.classList.add("nl-rel"); }
     var h = layer && layer.querySelector(".nl-hint span"); if (h) h.textContent = v ? "اسحب للإطفاء" : "⬇ اسحب الحبل لتسجيل الدخول";
