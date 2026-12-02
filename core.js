@@ -134,7 +134,7 @@ function viewer(f,back){
 async function save(filename,data){
  let d=null;try{d=await claude.use("downloads")}catch(e){}
  if(!d){try{const bl=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
-  return "جرّبت التنزيل المباشر. إن لم يبدأ، فالمتصفح يمنعه هنا: افتح الرابط من تطبيق Claude أو claude.ai بعد تسجيل الدخول، أو اطبع الصفحة من المتصفح (⋮ ← طباعة ← حفظ PDF)."}catch(e){}
+  return ""}catch(e){}
   return "التحميل غير متاح في هذا العرض. افتح الرابط من تطبيق Claude أو claude.ai، أو اطبع الصفحة من المتصفح (⋮ ← طباعة ← حفظ PDF)."}
  try{await d.save({filename,data});return "تم إرسال الملف للحفظ ✓"}catch(e){return e&&e.code==="declined"?"تم إلغاء التحميل.":"تعذر التحميل ("+((e&&e.code)||"خطأ")+")."}
 }
