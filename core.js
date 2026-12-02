@@ -391,7 +391,7 @@ function boot(){
 }
 
 /* ===== تحميل تلقائي لتحديثات الكيمياء وخطة الأيام السبعة (لا يحتاج تعديل ملفات HTML) ===== */
-(function(){["chem.js","plan7.js","stats.js","friends.js","guide_page.js","minterm_bank.js","menu.js","videos.js"].forEach(function(f){var s=document.createElement("script");s.src=f;s.async=false;(document.head||document.documentElement).appendChild(s)})})();
+(function(){["chem.js","plan7.js","stats.js","friends.js","guide_page.js","minterm_bank.js","menu.js","videos.js","sources.js","footer.js"].forEach(function(f){var s=document.createElement("script");s.src=f;s.async=false;(document.head||document.documentElement).appendChild(s)})})();
 
 /* ===== تحسينات عامة (أداء/وصول/أخطاء) — لا تغيّر الشكل ===== */
 (function(){

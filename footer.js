@@ -1,0 +1,11 @@
+/* فوتر المنصة: من نحن والفريق + قناة اليوتيوب */
+(function(){
+var f=document.querySelector("footer");if(!f)return;
+var st=document.createElement("style");
+st.textContent=".ft{max-width:760px;margin:0 auto;text-align:right}.ft h3{margin:0 0 6px;font-size:17px;color:var(--ink)}.ft p{margin:0 0 10px;line-height:1.9;font-size:14px;color:var(--mut)}.ft .yt{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0;padding:12px 14px;border-radius:12px;background:var(--pri);color:#fff;font-weight:700;font-size:15px;text-decoration:none}.ft .yt:active{background:var(--pri2)}.ft .tm{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:10px 0 4px}.ft .mb{flex:0 1 280px}.ft .mb{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 10px;text-align:center}.ft .mb.ph{border-style:dashed;opacity:.75}.ft .av{width:84px;height:84px;object-fit:cover;border-radius:50%;margin:0 auto 8px;display:block;border:3px solid var(--pri);background:var(--bg)}.ft .mb b{display:block;color:var(--ink);font-size:14px}.ft .mb small{display:block;color:var(--mut);font-size:12px;margin-top:2px}.ft .cp{text-align:center;margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}";
+document.head.appendChild(st);
+f.innerHTML='<div class="ft"><h3>من نحن والفريق</h3><p><b>نحن المتميزون</b> منصة تعليمية لطلاب كلية الزراعة. نجمع المحاضرات والاختبارات التفاعلية وبنوك الأسئلة والفيديوهات والمصادر في مكان واحد، لتذاكر وتراجع بسهولة من موبايلك.</p>'
++'<div class="tm"><div class="mb"><img class="av" src="owner.jpg" alt="إبراهيم علي السيد" width="84" height="84" loading="lazy"><b>إبراهيم علي السيد</b><small>صاحب المنصة، المسؤول عن تطويرها وتحديثها وعمل الفيديوهات</small></div><div class="mb"><img class="av" src="member2.jpg" alt="أحمد إبراهيم جمعة" width="84" height="84" loading="lazy"><b>أحمد إبراهيم جمعة</b><small>المسؤول عن عمل الفيديوهات والملخصات</small></div><div class="mb"><img class="av" src="member3.jpg" alt="أحمد جاسر عبد الرحمن" width="84" height="84" loading="lazy"><b>أحمد جاسر عبد الرحمن</b><small>المسؤول عن عمل الفيديوهات والملخصات</small></div></div>'
++'<a class="yt" href="https://youtube.com/@ibrahimali-f2o5z" target="_blank" rel="noopener">▶ تابع قناتنا على يوتيوب</a>'
++'<div class="cp">إعداد: <b>إبراهيم علي السيد أبو يحيى</b></div></div>';
+})();
