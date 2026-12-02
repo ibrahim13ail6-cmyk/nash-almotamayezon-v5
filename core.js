@@ -108,7 +108,7 @@ function viewer(f,back){
  let pen=false,ci=0;
  page(`<h2>${esc(f.name)}</h2><div class="bar"><button class="tb" id="pn">✏️ قلم</button><button class="tb" id="cl">لون</button><button class="tb" id="un">↩️ تراجع</button><button class="tb" id="rd">📖 قراءة</button><button class="tb" id="pd">⬇️ PDF</button></div><div class="msg" id="ms" style="margin:0"></div>
  ${f.parts.map((p,i)=>{const y0=p.pg[0][0],l=p.pg[p.pg.length-1],hh=l[0]+l[1]-y0;return`<div class="part" data-i="${i}" style="padding-bottom:${(hh/p.W*100).toFixed(3)}%"><img loading="lazy" alt="" src="${p.u}" style="transform:translateY(-${(y0/p.H*100).toFixed(4)}%)"><canvas></canvas></div>`}).join("")}`,()=>{document.body.classList.remove("read");back()});
- app.querySelectorAll(".part img").forEach(im=>im.onerror=()=>{document.getElementById("ms").textContent="تعذر تحميل صفحات الملف من الخادم. ملفات المحاضرات تعمل لمن يفتح الرابط بحساب Claude (أو إذا كان الرابط مشاركًا للجميع)."});
+ app.querySelectorAll(".part img").forEach(im=>im.onerror=()=>{document.getElementById("ms").textContent="تعذر تحميل صفحات الملف من الخادم. ملفات المحاضرات تعمل لمن يفتح الرابط من المتصفح (أو إذا كان الرابط مشاركًا للجميع)."});
  const ms=document.getElementById("ms"),K=i=>"pen|"+f.id+"|"+i,P=f.parts.map((_,i)=>loadPen(K(i)));
  const cvs=[...app.querySelectorAll(".part")].map((w,i)=>{const cv=w.querySelector("canvas"),cx=cv.getContext("2d");
   const draw=()=>{cv.width=w.clientWidth*2;cv.height=w.clientHeight*2;cx.clearRect(0,0,cv.width,cv.height);strokeTo(cx,P[i],cv.width,cv.height,0)};
@@ -132,10 +132,10 @@ function viewer(f,back){
    if(m.indexOf("✓")<0&&m.indexOf("إلغاء")<0)m=await save("file.pdf",blob);ms.textContent=m+" (الكتابة بالقلم تُحفظ داخل الملف)"}catch(e){ms.textContent="تعذر إنشاء الملف على هذا الجهاز."}};
 }
 async function save(filename,data){
- let d=null;try{d=await claude.use("downloads")}catch(e){}
+ let d=null;
  if(!d){try{const bl=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
   return ""}catch(e){}
-  return "التحميل غير متاح في هذا العرض. افتح الرابط من تطبيق Claude أو claude.ai، أو اطبع الصفحة من المتصفح (⋮ ← طباعة ← حفظ PDF)."}
+  return "التحميل غير متاح في هذا العرض. افتح الرابط من المتصفح، أو اطبع الصفحة من المتصفح (⋮ ← طباعة ← حفظ PDF)."}
  try{await d.save({filename,data});return "تم إرسال الملف للحفظ ✓"}catch(e){return e&&e.code==="declined"?"تم إلغاء التحميل.":"تعذر التحميل ("+((e&&e.code)||"خطأ")+")."}
 }
 function quizList(s){
