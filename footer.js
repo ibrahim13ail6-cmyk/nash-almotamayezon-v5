@@ -20,7 +20,7 @@ function about(){
 +'<h3>رسالتنا</h3>'
 +'<p>نهدف إلى تبسيط المذاكرة على طالب الزراعة: محتوى منظم وتدريب مستمر ومتابعة لمستواك، وفي متناول إيدك. المنصة بتتطور باستمرار، وبنضيف محتوى جديد مع الوقت.</p>'
 +'<h3>فريق المنصة</h3>'
-+'<div class="tm"><div class="mb"><img class="av" src="owner.jpg" alt="إبراهيم علي السيد" width="84" height="84" loading="lazy"><b>إبراهيم علي السيد</b><small>صاحب المنصة، المسؤول عن تطويرها وتحديثها وعمل الفيديوهات</small></div><div class="mb"><img class="av" src="member2.jpg" alt="أحمد إبراهيم جمعة" width="84" height="84" loading="lazy"><b>أحمد إبراهيم جمعة</b><small>المسؤول عن عمل الفيديوهات والملخصات</small></div><div class="mb"><img class="av" src="member3b.jpg" alt="أحمد جاسر عبد الرحمن" width="84" height="84" loading="lazy"><b>أحمد جاسر عبد الرحمن</b><small>المسؤول عن عمل الفيديوهات والملخصات</small></div></div>'
++'<div class="tm"><div class="mb"><img class="av" src="owner.jpg" alt="إبراهيم علي السيد" width="84" height="84" loading="lazy"><b>إبراهيم علي السيد</b><small>صاحب المنصة، المسؤول عن تطويرها وتحديثها وعمل الفيديوهات</small></div><div class="mb"><img class="av" src="member2.jpg" alt="أحمد إبراهيم جمعة" width="84" height="84" loading="lazy"><b>أحمد إبراهيم جمعة</b><small>المسؤول عن عمل الفيديوهات والملخصات</small></div><div class="mb"><img class="av" src="member3c.jpg" alt="أحمد جاسر عبد الرحمن" width="84" height="84" loading="lazy"><b>أحمد جاسر عبد الرحمن</b><small>المسؤول عن عمل الفيديوهات والملخصات</small></div></div>'
 +'<a class="yt" href="https://youtube.com/@ibrahimali-f2o5z" target="_blank" rel="noopener">▶ تابع قناتنا على يوتيوب</a>'
 +'</div>',function(){subjects()});
 }
