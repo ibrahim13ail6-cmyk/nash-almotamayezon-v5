@@ -5,8 +5,57 @@
   let hist = [], img = null, busy = false, last = 0;
   const $ = s => document.querySelector(s);
   const E = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  // تنسيق بسيط آمن: **غامق** وأسطر جديدة
-  const fmt = t => E(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+  // عرض ردود المساعد: ماركداون + معادلات. كل النص بيتعمله escape الأول، فمفيش HTML من النموذج بيتنفذ.
+  const SYM = { times: "×", cdot: "·", pm: "±", mp: "∓", leq: "≤", le: "≤", geq: "≥", ge: "≥", neq: "≠", ne: "≠", approx: "≈", equiv: "≡", rightarrow: "→", to: "→", longrightarrow: "→", Rightarrow: "⇒", leftarrow: "←", leftrightarrow: "↔", rightleftharpoons: "⇌", infty: "∞", Delta: "Δ", delta: "δ", alpha: "α", beta: "β", gamma: "γ", Gamma: "Γ", theta: "θ", lambda: "λ", mu: "μ", pi: "π", sigma: "σ", Sigma: "Σ", omega: "ω", Omega: "Ω", epsilon: "ε", rho: "ρ", phi: "φ", sum: "∑", int: "∫", partial: "∂", degree: "°", circ: "°", ldots: "…", dots: "…", cdots: "⋯", in: "∈", subset: "⊂", cup: "∪", cap: "∩", forall: "∀", exists: "∃", neg: "¬", div: "÷", uparrow: "↑", downarrow: "↓", angle: "∠", propto: "∝", ll: "≪", gg: "≫" };
+  function tex(raw, chem) {
+    let s = E(raw);
+    const grab = (name, f) => { const re = new RegExp("\\\\" + name + "\\s*\\{([^{}]*)\\}", "g"); for (let i = 0; i < 6; i++) s = s.replace(re, (m, a) => f(a)); };
+    for (let i = 0; i < 6; i++) s = s.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1)/($2)");
+    for (let i = 0; i < 6; i++) s = s.replace(/\\sqrt\s*\{([^{}]*)\}/g, "√($1)");
+    s = s.replace(/\\sqrt\s*([A-Za-z0-9])/g, "√$1");
+    ["text", "mathrm", "mathbf", "textbf", "mathit", "operatorname", "boldsymbol", "mathbb", "mathcal"].forEach(n => grab(n, a => a));
+    grab("ce", a => a); grab("underline", a => a); grab("overline", a => a); grab("bar", a => a); grab("vec", a => a + "⃗");
+    s = s.replace(/\\(left|right|big|Big|bigg|Bigg)(?![A-Za-z])\s*([()\[\]|.]?)/g, (m, a, b) => b === "." ? "" : b);
+    s = s.replace(/\\([A-Za-z]+)/g, (m, n) => SYM[n] !== undefined ? SYM[n] : (/^(quad|qquad)$/.test(n) ? "  " : /^(sin|cos|tan|log|ln|exp|lim|min|max|det)$/.test(n) ? n : n));
+    s = s.replace(/\\[,;:! ]/g, " ").replace(/\\%/g, "%").replace(/\\([{}_&#$])/g, "$1");
+    if (chem) { s = s.replace(/([A-Za-z\)\]])(\d+)/g, "$1<sub>$2</sub>").replace(/-&gt;/g, "→").replace(/&lt;-&gt;|&lt;=&gt;/g, "⇌"); }
+    for (let i = 0; i < 6; i++) { s = s.replace(/\^\s*\{([^{}]*)\}/g, "<sup>$1</sup>").replace(/_\s*\{([^{}]*)\}/g, "<sub>$1</sub>"); }
+    s = s.replace(/\^\s*([A-Za-z0-9+\-]+)/g, "<sup>$1</sup>").replace(/_\s*([0-9]+|[A-Za-z])/g, "<sub>$1</sub>");
+    s = s.replace(/[{}]/g, "");
+    return s;
+  }
+  function inl(h) {
+    return h.replace(/`([^`\n]+)`/g, '<code style="background:rgba(127,127,127,.18);padding:1px 5px;border-radius:5px;direction:ltr;unicode-bidi:isolate">$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/__(.+?)__/g, "<b>$1</b>")
+      .replace(/(^|[^*\w])\*([^*\s][^*\n]*?)\*(?!\*)/g, "$1<i>$2</i>");
+  }
+  const fmt = t => {
+    const M = [], hold = h => "\u0001" + (M.push(h) - 1) + "\u0002";
+    const dsp = x => hold('<div dir="ltr" style="text-align:center;margin:8px 0;font-size:1.05em;overflow-x:auto;unicode-bidi:isolate">' + x + "</div>");
+    const isc = x => /\\ce\b|\\rightarrow|\\to\b|\\rightleftharpoons/.test(x) || /^[A-Za-z0-9()+\s.\-\\>^_{}]*[A-Z][a-z]?\d/.test(x);
+    let s = String(t).replace(/\r/g, "")
+      .replace(/\$\$([\s\S]+?)\$\$/g, (m, a) => dsp(tex(a, isc(a))))
+      .replace(/\\\[([\s\S]+?)\\\]/g, (m, a) => dsp(tex(a, isc(a))))
+      .replace(/\\\(([\s\S]+?)\\\)/g, (m, a) => hold('<span dir="ltr" style="unicode-bidi:isolate">' + tex(a, isc(a)) + "</span>"))
+      .replace(/\$([^$\n]+?)\$/g, (m, a) => hold('<span dir="ltr" style="unicode-bidi:isolate">' + tex(a, isc(a)) + "</span>"));
+    const lines = E(s).split("\n"), out = []; let list = null, tb = null;
+    const close = () => { if (list) { out.push("</" + list + ">"); list = null; } if (tb) { out.push("</table>"); tb = null; } };
+    lines.forEach(L => {
+      let m;
+      if ((m = L.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/))) { close(); const sz = [1.3, 1.2, 1.12, 1.05, 1, 1][m[1].length - 1]; out.push('<div style="font-weight:bold;font-size:' + sz + 'em;margin:12px 0 4px;color:var(--pri)">' + inl(m[2]) + "</div>"); }
+      else if (/^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/.test(L)) { close(); out.push('<hr style="border:0;border-top:1px solid var(--line);margin:10px 0">'); }
+      else if ((m = L.match(/^\s*[-*•]\s+(.+)$/))) { if (list !== "ul") { close(); out.push('<ul style="margin:4px 0;padding-inline-start:22px">'); list = "ul"; } out.push("<li>" + inl(m[1]) + "</li>"); }
+      else if ((m = L.match(/^\s*\d+[.)]\s+(.+)$/))) { if (list !== "ol") { close(); out.push('<ol style="margin:4px 0;padding-inline-start:22px">'); list = "ol"; } out.push("<li>" + inl(m[1]) + "</li>"); }
+      else if (/^\s*\|.*\|\s*$/.test(L)) { if (/^\s*\|[\s:|\-]+\|\s*$/.test(L)) return; if (!tb) { close(); out.push('<table style="border-collapse:collapse;margin:6px 0;max-width:100%;display:block;overflow-x:auto">'); tb = 1; }
+        out.push("<tr>" + L.trim().replace(/^\||\|$/g, "").split("|").map(c => '<td style="border:1px solid var(--line);padding:4px 8px">' + inl(c.trim()) + "</td>").join("") + "</tr>"); }
+      else if (!L.trim()) { close(); out.push('<div style="height:6px"></div>'); }
+      else { close(); out.push("<div>" + inl(L) + "</div>"); }
+    });
+    close();
+    let h = out.join("");
+    for (let i = 0; i < 3; i++) h = h.replace(/\u0001(\d+)\u0002/g, (m, n) => M[+n]);
+    return h;
+  };
 
   function shrink(file) {
     return new Promise((ok, no) => {
