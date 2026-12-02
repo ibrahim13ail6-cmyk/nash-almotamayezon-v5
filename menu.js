@@ -156,7 +156,7 @@ function render(){
  const u=hasUser(),uid=hasUID();let name="";try{name=(0,eval)("user")||""}catch(e){}
  const logo=LOGO||(document.querySelector(".brand img")||{}).src||"";
  const list=ITEMS.filter(i=>i.always||(u&&(!i.f||fnOk(i.f))&&(i.need!=="uid"||uid)));
- dr.innerHTML=`<div class="mxhd"><button class="mxbk mxcl" id="mxCl" aria-label="إغلاق">✕</button>${logo?`<img src="${logo}" alt="">`:""}<b>${name?"أهلًا "+String(name).replace(/[<>&"]/g,""):"كلية الزراعة"}</b><small>نحن المتميزون</small></div><div class="mxls">${list.map((i,k)=>`<button class="mxit ${i.cls||""}" style="--k:${k}" data-k="${ITEMS.indexOf(i)}"><span class="ic">${i.ic}</span>${i.t}${i.chev?'<span class="ch">‹</span>':""}</button>`).join("")}</div><div class="mxft">إعداد: إبراهيم علي السيد أبو يحيى</div>`;
+ dr.innerHTML=`<div class="mxhd"><button class="mxbk mxcl" id="mxCl" aria-label="إغلاق">✕</button>${logo?`<img src="${logo}" alt="">`:""}<b>${name?"أهلًا "+String(name).replace(/[<>&"]/g,""):"كلية الزراعة"}</b><small>نحن المتميزون</small></div><div class="mxls">${list.map((i,k)=>`<button class="mxit ${i.cls||""}" style="--k:${k}" data-k="${ITEMS.indexOf(i)}"><span class="ic">${i.ic}</span>${i.t}${i.chev?'<span class="ch">‹</span>':""}</button>`).join("")}</div>`;
  $("mxCl").onclick=closeAll;
  dr.querySelectorAll(".mxit").forEach(b=>b.onclick=()=>{const it=ITEMS[+b.dataset.k];if(it.chev){it.run();return}closeAll();setTimeout(it.run,260)});
 }
