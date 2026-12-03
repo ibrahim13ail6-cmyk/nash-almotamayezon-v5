@@ -76,9 +76,9 @@ function item(s,k,c,n){
  const fl=FILES[[s,k,c,n].join("|")],back=()=>numbers(s,k,c),lab=KINDS[k][2]+" "+n;
  if(c==="src"){srcPage(s,k,n,back);return}
  if(!fl){page(`<h2>${lab} – ${CATS[c][0]}</h2><div class="empty">لم يتم رفع محتوى هنا بعد.</div>`,back);return}
- if(fl.length===1&&!fl[0].link){viewer(fl[0],back);return}
- page(`<h2>${lab} – ${CATS[c][0]}</h2><div class="list">${fl.map(f=>f.link?`<a class="opt" href="${f.link}" target="_blank" rel="noopener"><span>📄</span>${esc(f.name)}<small>فتح الملف 🔗</small></a>`:`<button class="opt optf"><span>📄</span>${esc(f.name)}</button>`).join("")}</div>`,back);
- const nf=fl.filter(f=>!f.link);btns(nf,"optf",f=>viewer(f,()=>item(s,k,c,n)));
+ if(fl.length===1&&!fl[0].link&&!fl[0].view){viewer(fl[0],back);return}
+ page(`<h2>${lab} – ${CATS[c][0]}</h2><div class="list">${fl.map(f=>(f.link||f.view)?`<a class="opt" href="${f.link||f.view}" target="_blank" rel="noopener"><span>📄</span>${esc(f.name)}<small>فتح الملف 🔗</small></a>`:`<button class="opt optf"><span>📄</span>${esc(f.name)}</button>`).join("")}</div>`,back);
+ const nf=fl.filter(f=>!f.link&&!f.view);btns(nf,"optf",f=>viewer(f,()=>item(s,k,c,n)));
 }
 /* كاتب PDF بسيط من صور JPEG */
 function pdfFrom(pgs){
@@ -391,7 +391,7 @@ function boot(){
 }
 
 /* ===== تحميل تلقائي لتحديثات الكيمياء وخطة الأيام السبعة (لا يحتاج تعديل ملفات HTML) ===== */
-(function(){["chem.js","plan7.js","stats.js","friends.js","guide_page.js","minterm_bank.js","menu.js","videos.js","sources.js","footer.js","animal_term_tests.js","bank_animal_extra.js","bank_animal_lec4_extra.js","bank_econ_extra.js","bank_chem_extra.js","drive_adds.js"].forEach(function(f){var s=document.createElement("script");s.src=f;s.async=false;(document.head||document.documentElement).appendChild(s)})})();
+(function(){["chem.js","plan7.js","stats.js","friends.js","guide_page.js","minterm_bank.js","menu.js","videos.js","sources.js","footer.js","animal_term_tests.js","bank_animal_extra.js","bank_animal_lec4_extra.js","bank_econ_extra.js","bank_chem_extra.js","bank_crops_extra.js","drive_adds.js"].forEach(function(f){var s=document.createElement("script");s.src=f;s.async=false;(document.head||document.documentElement).appendChild(s)})})();
 
 /* ===== تحسينات عامة (أداء/وصول/أخطاء) — لا تغيّر الشكل ===== */
 (function(){
