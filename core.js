@@ -147,7 +147,7 @@ function quizList(s){
 let QTOK=null;
 function quiz(s,qz){
  const bank=qz[2]||MCQ;let ids=qz[1].slice();if(qz[3]){ids.sort(()=>Math.random()-.5);ids=ids.slice(0,qz[3])}
- const items=ids.map(i=>{const m=bank[i],o=m.slice(1).map((x,j)=>[x,j===0]).sort(()=>Math.random()-.5);return{q:m[0],o}});
+ const items=ids.map(i=>{const m=bank[i],o=m.slice(1,5).map((x,j)=>[x,j===0]).sort(()=>Math.random()-.5);return{q:m[0],o,e:m[5]||""}});
  const ans=items.map(()=>-1),fl=items.map(()=>false);let cur=0;
  const secs=qz[4]||0,t0=Date.now(),tok={};QTOK=tok;let left=secs,fin=false,iv=0;
  const fmtT=t=>Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
@@ -187,7 +187,7 @@ function result(s,qz,items,ans,left){
  const sc=items.filter((it,i)=>ans[i]>=0&&it.o[ans[i]][1]).length,secs=qz[4]||0,bn=secs&&left>0?Math.floor(sc*left/secs):0;window.__bonus=bn;cloudAttempt(s,qz[0],sc,items.length);
  page(`<h2>نتيجة: ${qz[0]}</h2><div class="msg" style="margin:0;color:var(--ink);font-weight:bold">الطالب: ${esc(user)} · ${esc(s)}</div><div class="score">${sc} / ${items.length}</div>${secs?`<div class="msg" style="margin:0 0 8px;color:var(--ink);font-weight:bold">${left===0?"⏰ انتهى الوقت وتم التسليم تلقائيًا · ":""}الوقت المتبقي ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")} · ⚡ مكافأة السرعة +${bn} نقطة · مجموع نقاط المحاولة ${sc+bn}</div>`:""}
  <button class="btn" id="fl">⬇️ حفظ ملف النتيجة (PDF)</button><button class="btn alt" id="pr">🖨️ طباعة الملف</button><div class="msg" id="ms"></div>
- ${items.map((it,i)=>`<div class="q"><b>${i+1}. ${esc(it.q)}</b>${it.o.map((o,j)=>`<label class="${o[1]?"ok":(ans[i]===j?"bad":"")}">${LET[j]}) ${esc(o[0])}${o[1]?" ✓":""}${ans[i]===j&&!o[1]?" ✗ (إجابتك)":""}</label>`).join("")}</div>`).join("")}
+ ${items.map((it,i)=>`<div class="q"><b>${i+1}. ${esc(it.q)}</b>${it.o.map((o,j)=>`<label class="${o[1]?"ok":(ans[i]===j?"bad":"")}">${LET[j]}) ${esc(o[0])}${o[1]?" ✓":""}${ans[i]===j&&!o[1]?" ✗ (إجابتك)":""}</label>`).join("")}${it.e?`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(2,122,72,.08);font-size:13.5px;line-height:1.7">💡 <b>الشرح:</b> ${esc(it.e)}</div>`:""}</div>`).join("")}
  <button class="btn alt" id="rt">إعادة الاختبار</button>`,()=>quizList(s));
  const ms=document.getElementById("ms"),mk=()=>resultPDF(s,qz,items,ans,sc);
  document.getElementById("rt").onclick=()=>quiz(s,qz);document.getElementById("pr").onclick=()=>prt(ms,mk);
@@ -391,7 +391,7 @@ function boot(){
 }
 
 /* ===== تحميل تلقائي لتحديثات الكيمياء وخطة الأيام السبعة (لا يحتاج تعديل ملفات HTML) ===== */
-(function(){["chem.js","plan7.js","stats.js","friends.js","guide_page.js","minterm_bank.js","menu.js","videos.js","sources.js","footer.js","bank.js","drive_adds.js"].forEach(function(f){var s=document.createElement("script");s.src=f;s.async=false;(document.head||document.documentElement).appendChild(s)})})();
+(function(){["chem.js","plan7.js","stats.js","friends.js","guide_page.js","minterm_bank.js","menu.js","videos.js","sources.js","footer.js","bank.js","bank_animal_extra.js","bank_econ_extra.js","bank_chem_extra.js","drive_adds.js"].forEach(function(f){var s=document.createElement("script");s.src=f;s.async=false;(document.head||document.documentElement).appendChild(s)})})();
 
 /* ===== تحسينات عامة (أداء/وصول/أخطاء) — لا تغيّر الشكل ===== */
 (function(){
