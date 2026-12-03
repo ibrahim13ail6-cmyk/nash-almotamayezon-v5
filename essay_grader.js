@@ -4,6 +4,7 @@
   const SEC_PER_Q = 6 * 60;
   const SUBJ = [
     { n: "الكيمياء", label: "الكيمياء غير العضوية", on: true },
+    { n: "محاصيل", label: "محاصيل", on: true },
     { n: "الاقتصاد", label: "الاقتصاد", on: false },
     { n: "حيوان زراعي", label: "حيوان زراعي", on: false },
     { n: "نبات", label: "نبات", on: false }
