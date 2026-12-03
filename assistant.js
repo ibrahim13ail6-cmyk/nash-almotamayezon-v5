@@ -71,6 +71,7 @@
   }
   function bubble(role, html) {
     const d = document.createElement("div");
+    d.dataset.role = role;
     d.style.cssText = "margin:8px 0;padding:10px 12px;border-radius:14px;line-height:1.9;max-width:92%;" + (role === "user" ? "background:var(--pri);color:#fff;margin-inline-start:auto" : "background:var(--card);border:1px solid var(--line)");
     d.innerHTML = html; $("#as-log").appendChild(d); d.scrollIntoView({ block: "end" }); return d;
   }
@@ -100,6 +101,92 @@
     } catch (e) { w.innerHTML = "⚠️ " + E(e.message || "تعذّر الحصول على رد، حاول تاني."); hist.pop(); }
     busy = false;
   }
+  /* ===== تصدير المحادثة إلى ملف PDF (صفحات A4، عربي RTL، بنفس تنسيق الردود) ===== */
+  const PW = 1240, PH = 1754, PM = 70;
+  function svgRender(div) {
+    return new Promise((ok, no) => {
+      const w = div.offsetWidth, h = div.offsetHeight;
+      if (!w || !h) return ok(null);
+      let x = new XMLSerializer().serializeToString(div);
+      x = x.replace(/var\(--pri\)/g, "#1b7f5c").replace(/var\(--line\)/g, "#d5e2d9");
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><foreignObject width="100%" height="100%">' + x + "</foreignObject></svg>";
+      const im = new Image();
+      im.onload = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; const cx = c.getContext("2d"); cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, w, h); cx.drawImage(im, 0, 0); ok(c); };
+      im.onerror = () => no(new Error("svg"));
+      im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+  }
+  async function buildPdf() {
+    const log = $("#as-log");
+    if (!log) return null;
+    const kids = [...log.children].filter(d => d.dataset && d.dataset.role && d.textContent.trim() && d.textContent.trim() !== "جاري التفكير...");
+    if (!kids.length) return null;
+    const CW = PW - PM * 2, usable = PH - PM * 2;
+    const host = document.createElement("div");
+    host.style.cssText = "position:fixed;left:-99999px;top:0;width:" + CW + "px;direction:rtl;text-align:right;font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#14231b;background:#ffffff;font-size:22px;line-height:1.9";
+    document.body.appendChild(host);
+    try {
+      const blocks = [];
+      const hd = document.createElement("div");
+      hd.style.cssText = "text-align:center;border-bottom:2px solid #1b7f5c;padding-bottom:14px;margin-bottom:6px";
+      hd.innerHTML = '<div style="font-size:32px;font-weight:bold;color:#0f5a41">نحن المتميزون</div>'
+        + '<div style="font-size:20px;color:#5b6b62;margin-top:4px">محادثة المساعد الذكي — ' + E(new Date().toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" })) + "</div>";
+      host.appendChild(hd); blocks.push(await svgRender(hd)); hd.remove();
+      for (const b of kids) {
+        const user = b.dataset.role === "user";
+        const wrap = document.createElement("div");
+        wrap.style.cssText = "margin:10px 0 16px";
+        const lab = document.createElement("div");
+        lab.style.cssText = "font-weight:bold;font-size:20px;margin-bottom:2px;color:" + (user ? "#c2410c" : "#1b7f5c");
+        lab.textContent = user ? "السؤال" : "إجابة المساعد";
+        const body = b.cloneNode(true);
+        const imgs = [...body.querySelectorAll("img")];
+        imgs.forEach(im => im.remove());
+        body.style.cssText = "margin:0;padding:0;max-width:none;line-height:1.9";
+        wrap.appendChild(lab); wrap.appendChild(body);
+        host.appendChild(wrap); blocks.push(await svgRender(wrap)); wrap.remove();
+        for (const im of imgs) {
+          const nat = new Image();
+          await new Promise(r => { nat.onload = r; nat.onerror = r; nat.src = im.src; });
+          if (nat.naturalWidth) {
+            const k = Math.min(1, CW / nat.naturalWidth), c = document.createElement("canvas");
+            c.width = Math.round(nat.naturalWidth * k); c.height = Math.round(nat.naturalHeight * k);
+            const cc = c.getContext("2d"); cc.fillStyle = "#ffffff"; cc.fillRect(0, 0, c.width, c.height); cc.drawImage(nat, 0, 0, c.width, c.height);
+            blocks.push(c);
+          }
+        }
+      }
+      const pages = [];
+      const blank = () => { const p = document.createElement("canvas"); p.width = PW; p.height = PH; const c = p.getContext("2d"); c.fillStyle = "#ffffff"; c.fillRect(0, 0, PW, PH); return p; };
+      let pg = blank(), px = pg.getContext("2d"), y = PM;
+      const newPage = () => { pages.push(pg); pg = blank(); px = pg.getContext("2d"); y = PM; };
+      for (const bl of blocks) {
+        if (!bl || !bl.height) continue;
+        if (bl.height <= usable && y + bl.height > PH - PM) newPage();
+        let sy = 0;
+        while (sy < bl.height) {
+          const take = Math.min(bl.height - sy, PH - PM - y);
+          px.drawImage(bl, 0, sy, bl.width, take, PM, y, bl.width, take);
+          y += take + 14; sy += take;
+          if (sy < bl.height) newPage();
+        }
+      }
+      pages.push(pg);
+      pages.forEach((p, i) => { const c = p.getContext("2d"); c.fillStyle = "#5b6b62"; c.font = "17px Tahoma"; c.textAlign = "center"; try { c.direction = "rtl"; } catch (e) {} c.fillText("نحن المتميزون — صفحة " + (i + 1) + " من " + pages.length, PW / 2, PH - 26); });
+      const blob = pdfFrom(await Promise.all(pages.map(toJpg)));
+      return { blob, pages };
+    } finally { host.remove(); }
+  }
+  async function pdf() {
+    if (busy) return;
+    try {
+      const r = await buildPdf();
+      if (!r) { if (typeof toast === "function") toast("لا توجد محادثة بعد — اسأل الأول"); return; }
+      const m = await save("محادثة_المساعد_الذكي.pdf", r.blob);
+      if (typeof toast === "function") toast(m || "تم تنزيل ملف المحادثة ✓");
+    } catch (e) { if (typeof toast === "function") toast("تعذر إنشاء ملف PDF على هذا الجهاز."); }
+  }
+  window.__asPdf = buildPdf;
   function open() {
     if (window.__examUntil && Date.now() < window.__examUntil) { if (typeof toast === "function") toast("المساعد متوقف أثناء الامتحان"); return; }
     hist = []; img = null;
@@ -108,10 +195,12 @@
       <div id="as-log"></div><div id="as-pv"></div>
       <textarea id="as-in" rows="3" maxlength="${MAXC}" placeholder="اكتب سؤالك هنا..." style="width:100%;box-sizing:border-box"></textarea>
       <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><label class="btn alt" style="margin:0;cursor:pointer;flex:1;text-align:center">📷 صورة<input type="file" accept="image/*" id="as-f" style="display:none"></label>
-      <button class="btn" id="as-go" style="margin:0;flex:1">إرسال</button></div><small id="as-cnt" class="msg">0/${MAXC}</small>`,
+      <button class="btn" id="as-go" style="margin:0;flex:1">إرسال</button>
+      <button class="btn alt" id="as-pdf" style="margin:0;flex:1">📄 تحميل PDF</button></div><small id="as-cnt" class="msg">0/${MAXC}</small>`,
       () => { if (typeof subjects === "function") subjects(); });
     $("#as-in").oninput = () => { $("#as-cnt").textContent = $("#as-in").value.length + "/" + MAXC; };
     $("#as-go").onclick = send;
+    $("#as-pdf").onclick = pdf;
     $("#as-f").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { img = await shrink(f); $("#as-pv").innerHTML = `<img src="${img.url}" alt="" style="max-height:100px;border-radius:8px;margin:6px 0"> <button class="btn alt" id="as-x" style="width:auto;display:inline-block">حذف</button>`; $("#as-x").onclick = () => { img = null; $("#as-pv").innerHTML = ""; }; } catch (x) { if (typeof toast === "function") toast("الصورة غير صالحة"); } };
   }
   function injectTile() {
