@@ -47,6 +47,30 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
+<div id="roadBar" style="max-width:430px;margin:10px auto 0;padding:8px 12px;background:#fff;border-radius:14px;border:2px solid rgba(15,90,65,.18);box-shadow:0 4px 12px rgba(15,90,65,.08)">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;font-weight:bold;color:#0f5a41;white-space:nowrap">
+<span>🏁 نهاية الطريق</span><span id="rbTxt">--</span>
+</div>
+<div style="margin-top:6px;height:10px;background:#e6efea;border-radius:99px;overflow:hidden">
+<div id="rbFill" style="height:100%;width:100%;background:linear-gradient(90deg,#1b7f5c,#34b283);border-radius:99px;transition:width .8s"></div>
+</div>
+</div>
+<script>
+(function(){
+var T0=Date.UTC(2026,11,2,22,0,0);   /* البداية: 3 ديسمبر 2026 بتوقيت القاهرة */
+var T1=Date.UTC(2027,0,20,21,59,59); /* النهاية: 20 يناير 2027 آخر اليوم بتوقيت القاهرة */
+var F=document.getElementById('rbFill'),X=document.getElementById('rbTxt');
+function tick(){
+var now=Date.now(),df=T1-now;
+if(df<=0){F.style.width='0%';X.textContent='وصلنا 🎓';return}
+var pct=Math.max(0,Math.min(100,df/(T1-T0)*100));
+F.style.width=pct.toFixed(1)+'%';
+X.textContent='متبقي '+Math.ceil(df/864e5)+' يوم · '+Math.round(pct)+'٪';
+setTimeout(tick,60000);
+}
+tick();
+})();
+</script>
   <script src="essay_bank_chem.js"></script>
   <script src="essay_bank_crops.js"></script>
   <script src="essay_grader.js"></script>
