@@ -4637,9 +4637,9 @@ var LESSONS=[
   ]
  }
 ];
-if(!QUIZZES[SUB])QUIZZES[SUB]=[];
-LESSONS.forEach(function(L){
+var NEW=LESSONS.map(function(L){
  var ids=L.qs.map(function(_,i){return i});
- QUIZZES[SUB].push([L.t,ids,L.qs,0,ids.length*120]);
+ return [L.t,ids,L.qs,0,ids.length*120];
 });
+QUIZZES[SUB]=NEW.concat(QUIZZES[SUB]||[]);
 })();
