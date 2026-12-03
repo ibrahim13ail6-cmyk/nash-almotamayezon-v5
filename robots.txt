@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nahnu-elmotamiezoon.vercel.app/sitemap.xml
