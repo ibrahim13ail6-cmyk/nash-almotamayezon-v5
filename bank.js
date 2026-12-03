@@ -8,7 +8,7 @@
    ============================================================ */
 (function(){
 "use strict";
-var SUBJ="حيوان زراعي",TITLE="بنك أسئلة الميني تام",SECS=60;
+var SUBJ="حيوان زراعي",TITLE="امتحانات آخر الترم",SECS=60;
 var E=function(s){return typeof esc==="function"?esc(s):String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
 /* بيانات كل مادة: أضف مواد جديدة هنا مستقبلًا دون تغيير الكود */
 var BANKS={};
@@ -116,21 +116,13 @@ var lock=false;
 function hook(){
  try{
   inject();
-  /* أ) خانة بارزة في شاشة اختيار المواد */
-  var g=document.querySelector("#app .grid");
-  if(g&&!g.parentNode.querySelector(".bnk-home")&&(g.parentNode.textContent||"").indexOf(TITLE)<0){
-   var h=document.createElement("button");h.className="bnk-home";
-   h.innerHTML='<span class="bnk-ic">📚</span><span class="bnk-tx"><b>'+TITLE+'</b><small>اختبر نفسك في بنوك أسئلة كل المواد</small></span><span class="bnk-ar">‹</span>';
-   h.onclick=openBank;g.parentNode.insertBefore(h,g.nextSibling)}
   /* ب) عنصر في القائمة الجانبية (يُضاف بعد بناء القائمة حتى لا يمسّ بنائها الأصلي) */
   var ls=document.querySelector(".mxdr .mxls");
   if(ls&&!ls.querySelector(".bnk-mi")){
-   var dup=false;ls.querySelectorAll(".mxit").forEach(function(x){if((x.textContent||"").indexOf("بنك أسئلة")>=0)dup=true});
-   if(!dup){
-    var b=document.createElement("button");b.className="mxit bnk-mi";b.style.setProperty("--k","7");
-    b.innerHTML='<span class="ic">📚</span>'+TITLE;
-    b.onclick=function(){var c=document.getElementById("mxCl");if(c)c.click();setTimeout(openBank,280)};
-    var sv=ls.querySelector(".mxit.sv");ls.insertBefore(b,sv||null)}}
+   var b=document.createElement("button");b.className="mxit bnk-mi";b.style.setProperty("--k","7");
+   b.innerHTML='<span class="ic">📝</span>'+TITLE;
+   b.onclick=function(){var c=document.getElementById("mxCl");if(c)c.click();setTimeout(openBank,280)};
+   var sv=ls.querySelector(".mxit.sv");ls.insertBefore(b,sv||null)}
  }catch(e){}}
 try{
  var mo=new MutationObserver(function(){if(lock)return;lock=true;setTimeout(function(){lock=false;hook()},80)});
