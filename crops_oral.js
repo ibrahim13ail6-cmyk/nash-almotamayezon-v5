@@ -55,7 +55,7 @@ var SUBJECTS=["محاصيل","حيوان زراعي","الكيمياء","اقت�
 
 /* ---------- أدوات صوت ---------- */
 function normAr(s){return String(s||"").replace(/[ً-ْٰـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[^\u0600-\u06FFa-zA-Z0-9 ]/g," ").replace(/\s+/g," ").trim()}
-function tts(text,cb){
+function tts(text,cb,gen){
  try{
   if(!("speechSynthesis"in window)){if(cb)cb();return}
   speechSynthesis.cancel();
@@ -63,8 +63,10 @@ function tts(text,cb){
   var vs=speechSynthesis.getVoices(),v=null;
   for(var i=0;i<vs.length;i++){if(/^ar/i.test(vs[i].lang)){v=vs[i];break}}
   if(v)u.voice=v;
-  var done=false;var fin=function(){if(!done){done=true;if(cb)cb()}};
-  u.onend=fin;u.onerror=fin;setTimeout(fin,Math.max(4000,text.length*160));
+  var done=false;
+  var fin=function(){if(done)return;if(gen!==undefined&&gen!==playGen)return;done=true;if(cb)cb()};
+  var to=setTimeout(fin,Math.max(4000,text.length*160));
+  u.onend=function(){clearTimeout(to);fin()};u.onerror=function(){clearTimeout(to);fin()};
   speechSynthesis.speak(u);
  }catch(e){if(cb)cb()}
 }
@@ -80,16 +82,27 @@ var NOHEAR="ماسمعتش حاجة. جرّب تاني من فضلك.";
 var MICERR="حصلت مشكلة في الميكروفون. جرّب تاني.";
 var MLEAD="طيب، الإجابة النموذجية هي:";
 function qid(i,k){return "q"+("0"+(i+1)).slice(-2)+"_"+k}
-var curAudio=null;
+/* مشغل واحد + عدّاد جيل: أي كول باك قديم (ended/error/timeout) بيتجاهل تلقائي */
+var curAudio=null,playGen=0,wdog=null;
+function stopAudio(){
+ playGen++;
+ if(wdog){clearTimeout(wdog);wdog=null}
+ if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}
+ try{speechSynthesis.cancel()}catch(e){}
+}
 function speak(id,text,cb){
+ var gen=++playGen;
+ if(wdog){clearTimeout(wdog);wdog=null}
+ if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}
+ try{speechSynthesis.cancel()}catch(e){}
  var done=false,fb=false;
- function fin(){if(!done){done=true;curAudio=null;if(cb)cb()}}
- function back(){if(!fb&&!done){fb=true;if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}tts(text,fin)}}
+ function fin(){if(done||gen!==playGen)return;done=true;if(wdog){clearTimeout(wdog);wdog=null}curAudio=null;if(cb)cb()}
+ function back(){if(fb||done||gen!==playGen)return;fb=true;if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}tts(text,fin,gen)}
  try{
   var a=new Audio("oral/"+id+".mp3");curAudio=a;
   a.onended=fin;a.onerror=back;
   var p=a.play();if(p&&p.catch)p.catch(back);
-  setTimeout(function(){if(!done)back()},45000);
+  wdog=setTimeout(function(){if(!done&&gen===playGen)back()},45000);
  }catch(e){back()}
 }
 function speakSeq(items,cb){
@@ -106,7 +119,7 @@ var MAIN="display:block;width:100%;box-sizing:border-box;padding:13px;margin:10p
 var MIC="display:inline-block;padding:14px 22px;border-radius:50px;border:0;background:#c9a227;color:#1d2b22;font:inherit;font-weight:700;font-size:17px;cursor:pointer";
 function bodyEl(){return document.getElementById("orBody")}
 function say(t){var e=document.getElementById("orSay");if(e)e.textContent=t}
-function closeOv(){clearTimers();stopRec();try{if(curAudio){curAudio.pause();curAudio=null}}catch(e){}try{speechSynthesis.cancel()}catch(e){}S=null;if(ov){ov.remove();ov=null}}
+function closeOv(){clearTimers();stopRec();stopAudio();S=null;if(ov){ov.remove();ov=null}}
 
 function open(){
  closeOv();
@@ -137,7 +150,7 @@ function start(sub){
  speak("intro_01",INTRO,function(){askQ()});
 }
 function askQ(){
- var b=bodyEl(),q=S.qs[S.i];b.innerHTML="";
+ var b=bodyEl(),q=S.qs[S.i];b.innerHTML="";S.answered=false;S.qLeft=undefined;S.lastTxt="";
  mk("small",{textContent:"سؤال "+(S.i+1)+" من "+S.qs.length+" — "+S.sub},b);
  var tm=mk("div",{id:"orTm",textContent:"⏱ 60"},b);tm.style.cssText="font-size:26px;font-weight:800;color:#b3261e;text-align:center;margin:6px 0";
  var box=mk("div",{},b);box.style.cssText="background:#fff;border:2px solid #0f4d36;border-radius:12px;padding:14px;margin:10px 0";
@@ -167,7 +180,7 @@ function startQTimer(){
   if(el){el.textContent="⏱ "+Math.max(0,S.qLeft);el.style.color=S.qLeft<=10?"#b3261e":"#c9a227"}
   if(S.qLeft<=0){
    clearTimers();
-   if(S.listening){stopRec()} /* rec.onend هيستلم ويقيّم */
+   if(S.listening){stopRec();setTimeout(function(){if(S&&!S.answered)evaluate(S.lastTxt||"")},1200)} /* rec.onend هيستلم، والسطر ده ضمان */
    else evaluate(S.lastTxt||"");
   }
  },1000);
@@ -177,8 +190,8 @@ function toggleRec(){
  if(S&&S.listening){stopRec();return}
  if(!SR)return;
  /* قطع أي كلام للممتحن شغال عشان الرد يبدأ فورًا بعد الطالب */
- try{if(curAudio){curAudio.pause();curAudio=null}}catch(e){}
- try{speechSynthesis.cancel()}catch(e){}
+ stopAudio();
+ if(S&&S.qLeft===undefined)startQTimer(); /* لو قاطع السؤال بالميك، المؤقت يبدأ حالًا */
  var ans=document.getElementById("orAns"),mic=document.getElementById("orMic");
  rec=new SR();rec.lang="ar-EG";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
  var finalTxt="";
@@ -206,6 +219,7 @@ function hitPoints(q,txt){
  return{hit:hit,miss:miss}
 }
 function evaluate(txt){
+ if(!S||S.answered)return;S.answered=true;
  clearTimers();stopRec();
  if(!txt||!txt.trim())txt="لم تُجب في الوقت المحدد";
  var q=S.qs[S.i],r=hitPoints(q,txt),ratio=r.hit.length/q.pts.length;
@@ -227,7 +241,7 @@ function evaluate(txt){
   mk("div",{textContent:"✅ الإجابة النموذجية: "+q.model},b).style.cssText="background:#eef7f0;border:1px solid #0f7a43;border-radius:10px;padding:10px;margin:8px 0;line-height:1.9";
   speakSeq([["model_lead",MLEAD],[qid(S.i,"model"),q.model]]);
   var nx=mk("button",{textContent:S.i+1<S.qs.length?"السؤال التالي ⬅":"إنهاء الامتحان 🏁"},b);nx.style.cssText=MAIN;
-  nx.onclick=function(){S.i++;if(S.i<S.qs.length)askQ();else finish()};
+  nx.onclick=function(){if(nx.disabled)return;nx.disabled=true;S.i++;if(S.i<S.qs.length)askQ();else finish()};
  });
 }
 function finish(){
