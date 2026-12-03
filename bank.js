@@ -10,7 +10,7 @@
    ============================================================ */
 (function(){
 "use strict";
-var SUBJ="حيوان زراعي",TITLE="بنك أسئلة الميني تام",SECS=60;
+var SUBJ="حيوان زراعي",TITLE="بنك أسئلة الميني تام",SECS=120;
 var E=function(s){return typeof esc==="function"?esc(s):String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
 /* بيانات كل مادة: أضف مواد جديدة هنا مستقبلًا دون تغيير الكود */
 var BANKS={};window.BANKS=BANKS;
@@ -73,9 +73,9 @@ function openBank(){
 /* ---------- 2) صفحة المادة: الدروس + الاختبار الشامل ---------- */
 function openBankUnits(s){
  inject();var us=UNITS_OF(s),all=ALL_OF(s),n=all.length,pick=Math.min(20,n);
- var html='<div class="bnk-hero"><h2>📚 '+TITLE+' — '+E(s)+'</h2><p>'+n+' سؤالًا موزعة على '+us.length+' درسًا · مدة كل اختبار دقيقة لكل سؤال</p></div>'
+ var html='<div class="bnk-hero"><h2>📚 '+TITLE+' — '+E(s)+'</h2><p>'+n+' سؤالًا موزعة على '+us.length+' درسًا · مدة كل اختبار دقيقتان لكل سؤال</p></div>'
   +'<button class="bnk-all" id="bnkAll">🎲 اختبار شامل عشوائي ('+pick+' سؤالًا من كل الدروس)</button>'
-  +us.map(function(u,i){return '<div class="bnk-u"><div class="tx"><b>'+E(u.t)+'</b><small>'+u.qs.length+' سؤال · ⏱ '+u.qs.length+' دقيقة</small></div><div class="acts"><button data-q="'+i+'">📝 اختبار</button><button class="rv" data-r="'+i+'">👁 مراجعة</button></div></div>'}).join("");
+  +us.map(function(u,i){return '<div class="bnk-u"><div class="tx"><b>'+E(u.t)+'</b><small>'+u.qs.length+' سؤال · ⏱ '+(u.qs.length*2)+' دقيقة</small></div><div class="acts"><button data-q="'+i+'">📝 اختبار</button><button class="rv" data-r="'+i+'">👁 مراجعة</button></div></div>'}).join("");
  pg(html,openBank);
  var a=document.getElementById("app");if(!a)return;
  document.getElementById("bnkAll").onclick=function(){startQuiz(s,'📚 '+TITLE+' – '+s+' – اختبار شامل عشوائي',all,pick)};
