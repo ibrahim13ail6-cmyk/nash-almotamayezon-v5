@@ -11,9 +11,26 @@ var D2 = drv("1by-wCE4ep8WdpIfQxXG6SZgcClWxDP8y");
 var D3 = drv("139l4-PpKeRIvSXpXu2839d94KvWRTazK");
 
 /* ---------- 1) ملفات PDF في: حيوان زراعي ← السكاشن ← PDF ← السكشن 1 / 2 / 3 ---------- */
-FILES[S + "|sec|pdf|1"] = [{id: "zoo-s1-drive", name: "ملف السكشن الأول (PDF)", ext: D1.view, dl: D1.dl, sec: "الأول"}];
-FILES[S + "|sec|pdf|2"] = [{id: "zoo-s2-drive", name: "ملف السكشن الثاني (PDF)", ext: D2.view, dl: D2.dl, sec: "الثاني"}];
-FILES[S + "|sec|pdf|3"] = [{id: "zoo-s3-drive", name: "ملف السكشن الثالث (PDF)", ext: D3.view, dl: D3.dl, sec: "الثالث"}];
+var P1 = drv("1CZxFkx_bBQxu8l5YQ-BjjAXwyA4Of0hS");
+var P2 = drv("1HOb961Trm1p-sLhJBMz1tuSs717RaaXC");
+var P3 = drv("1yamv-QQL1TI9G1RYK062i75O1HCjnfXP");
+var P4 = drv("1RtRvyekg8D-q8lO4k67gnuFTBk6cdWCf");
+var P5 = drv("1hBPZNlAs_Ok0A-GZJ7NFiechFA29hDJJ");
+var P6 = drv("1vhOHjY361WECNVUwoq_s0BEpQNIHbUNJ");
+var P7 = drv("1_8DpD3AAWWnjU4qTRfvu55ukhANYXKNX");
+var P8 = drv("17PgLVre1ioIxkeeh5c22izdbaoQ0NavI");
+var P9 = drv("1lOD2EWSIU-4pMo77IIVbmCt5s3NA08PK");
+var P10 = drv("1zm2vR1T3sr6yrIsf6ROSTHQadtRpFuuN");
+var P11 = drv("1pLDVzhvg_7LuUBe0cQmAnN8pzopXJsZm");
+var P12 = drv("1wXCnsdxSAMlWOIlSWD00bB_WDA-gYxqT");
+FILES[S + "|sec|pdf|1"] = [{id: "zoo-s1-drive", name: "ملف السكشن الأول (PDF)", ext: D1.view, dl: D1.dl, sec: "الأول"}, {id: "zoo-ps1-drive", name: "ملخص الدرس 1 – المجهر (الميكروسكوب)", ext: P1.view, dl: P1.dl, sec: "الأول"}, {id: "zoo-ps2-drive", name: "ملخص الدرس 2 – الخلية والأنسجة الحيوانية", ext: P2.view, dl: P2.dl, sec: "الأول"}];
+FILES[S + "|sec|pdf|2"] = [{id: "zoo-s2-drive", name: "ملف السكشن الثاني (PDF)", ext: D2.view, dl: D2.dl, sec: "الثاني"}, {id: "zoo-ps3-drive", name: "ملخص الدرس 3 – تصنيف الحيوان ومملكة الأوليات", ext: P3.view, dl: P3.dl, sec: "الثاني"}];
+FILES[S + "|sec|pdf|3"] = [{id: "zoo-s3-drive", name: "ملف السكشن الثالث (PDF)", ext: D3.view, dl: D3.dl, sec: "الثالث"}, {id: "zoo-ps4-drive", name: "ملخص الدرس 4 – الإسفنجيات والجوفمعويات", ext: P4.view, dl: P4.dl, sec: "الثالث"}];
+FILES[S + "|sec|pdf|4"] = [{id: "zoo-ps5-drive", name: "ملخص الدرس 5 – الديدان المفلطحة", ext: P5.view, dl: P5.dl, sec: "الرابع"}];
+FILES[S + "|sec|pdf|5"] = [{id: "zoo-ps6-drive", name: "ملخص الدرس 6 – الديدان الأسطوانية", ext: P6.view, dl: P6.dl, sec: "الخامس"}, {id: "zoo-ps7-drive", name: "ملخص الدرس 7 – الديدان الحلقية", ext: P7.view, dl: P7.dl, sec: "الخامس"}];
+FILES[S + "|sec|pdf|6"] = [{id: "zoo-ps8-drive", name: "ملخص الدرس 8 – مفصليات الأرجل", ext: P8.view, dl: P8.dl, sec: "السادس"}];
+FILES[S + "|sec|pdf|7"] = [{id: "zoo-ps9-drive", name: "ملخص الدرس 9 – الحبليات (السمك البلطي)", ext: P9.view, dl: P9.dl, sec: "السابع"}, {id: "zoo-ps10-drive", name: "ملخص الدرس 10 – البرمائيات (الضفدعة)", ext: P10.view, dl: P10.dl, sec: "السابع"}];
+FILES[S + "|sec|pdf|8"] = [{id: "zoo-ps11-drive", name: "ملخص الدرس 11 – الطيور (الحمامة)", ext: P11.view, dl: P11.dl, sec: "الثامن"}, {id: "zoo-ps12-drive", name: "ملخص الدرس 12 – الثدييات (الأرنب)", ext: P12.view, dl: P12.dl, sec: "الثامن"}];
 
 var _viewer = viewer;
 viewer = function(f, back){
