@@ -99,14 +99,14 @@ function speakSeq(items,cb){
 }
 
 /* ---------- واجهة ---------- */
-var ov=null,S=null;
+var ov=null,S=null,QSEC=60;
 function mk(t,p,pa){var e=document.createElement(t);for(var k in p)e[k]=p[k];if(pa)pa.appendChild(e);return e}
 var CARD="display:block;width:100%;box-sizing:border-box;text-align:right;padding:12px 14px;margin:8px 0;border-radius:12px;border:2px solid #e3dcc3;background:#fff;color:#1d2b22;font:inherit;cursor:pointer";
 var MAIN="display:block;width:100%;box-sizing:border-box;padding:13px;margin:10px 0;border-radius:12px;border:0;background:#0f4d36;color:#fff;font:inherit;font-weight:700;cursor:pointer";
 var MIC="display:inline-block;padding:14px 22px;border-radius:50px;border:0;background:#c9a227;color:#1d2b22;font:inherit;font-weight:700;font-size:17px;cursor:pointer";
 function bodyEl(){return document.getElementById("orBody")}
 function say(t){var e=document.getElementById("orSay");if(e)e.textContent=t}
-function closeOv(){stopRec();try{if(curAudio){curAudio.pause();curAudio=null}}catch(e){}try{speechSynthesis.cancel()}catch(e){}S=null;if(ov){ov.remove();ov=null}}
+function closeOv(){clearTimers();stopRec();try{if(curAudio){curAudio.pause();curAudio=null}}catch(e){}try{speechSynthesis.cancel()}catch(e){}S=null;if(ov){ov.remove();ov=null}}
 
 function open(){
  closeOv();
@@ -139,10 +139,11 @@ function start(sub){
 function askQ(){
  var b=bodyEl(),q=S.qs[S.i];b.innerHTML="";
  mk("small",{textContent:"سؤال "+(S.i+1)+" من "+S.qs.length+" — "+S.sub},b);
+ var tm=mk("div",{id:"orTm",textContent:"⏱ 60"},b);tm.style.cssText="font-size:26px;font-weight:800;color:#b3261e;text-align:center;margin:6px 0";
  var box=mk("div",{},b);box.style.cssText="background:#fff;border:2px solid #0f4d36;border-radius:12px;padding:14px;margin:10px 0";
  mk("h3",{textContent:q.q},box).style.cssText="margin:0;line-height:1.9";
  var st=mk("p",{id:"orSay",textContent:"الممتحن بيسأل… 🎧"},b);st.style.cssText="font-size:13px;color:#0f4d36;font-weight:700";
- speakSeq([[qid(S.i,"ask"),q.q],["turn_01",TURN]],function(){say("دورك — دوس الميكروفون وجاوب بصوتك 🎙️")});
+ speakSeq([[qid(S.i,"ask"),q.q],["turn_01",TURN]],function(){say("دورك — دوس الميكروفون وجاوب بصوتك 🎙️");startQTimer()});
  var mic=mk("button",{textContent:"🎙️ ابدأ الكلام",id:"orMic"},b);mic.style.cssText=MAIN+";background:#c9a227;color:#1d2b22";
  mic.onclick=toggleRec;
  var ans=mk("div",{id:"orAns"},b);ans.style.cssText="min-height:40px;background:#fff;border:1px dashed #c9a227;border-radius:10px;padding:10px;margin-top:10px;font-size:15px;line-height:1.8";
@@ -154,19 +155,42 @@ function askQ(){
   mic.style.display="none";
  }
 }
-var rec=null;
-function stopRec(){try{if(rec){rec.onend=null;rec.onresult=null;rec.stop()}}catch(e){}rec=null;if(S)S.listening=false}
+var rec=null,silT=null,qT=null;
+function clearTimers(){if(silT){clearTimeout(silT);silT=null}if(qT){clearInterval(qT);qT=null}}
+function startQTimer(){
+ if(!S)return;clearTimers();
+ S.qLeft=QSEC;var tm=document.getElementById("orTm");
+ if(tm)tm.textContent="⏱ "+S.qLeft;
+ qT=setInterval(function(){
+  if(!S){clearTimers();return}
+  S.qLeft--;var el=document.getElementById("orTm");
+  if(el){el.textContent="⏱ "+Math.max(0,S.qLeft);el.style.color=S.qLeft<=10?"#b3261e":"#c9a227"}
+  if(S.qLeft<=0){
+   clearTimers();
+   if(S.listening){stopRec()} /* rec.onend هيستلم ويقيّم */
+   else evaluate(S.lastTxt||"");
+  }
+ },1000);
+}
+function stopRec(){try{if(rec){var r=rec;rec=null;r.stop()}}catch(e){}rec=null;if(S)S.listening=false}
 function toggleRec(){
  if(S&&S.listening){stopRec();return}
  if(!SR)return;
+ /* قطع أي كلام للممتحن شغال عشان الرد يبدأ فورًا بعد الطالب */
+ try{if(curAudio){curAudio.pause();curAudio=null}}catch(e){}
+ try{speechSynthesis.cancel()}catch(e){}
  var ans=document.getElementById("orAns"),mic=document.getElementById("orMic");
- rec=new SR();rec.lang="ar-EG";rec.interimResults=true;rec.continuous=false;
+ rec=new SR();rec.lang="ar-EG";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
  var finalTxt="";
  rec.onstart=function(){S.listening=true;mic.textContent="⏹ خلّصت كلامي";mic.style.background="#b3261e";mic.style.color="#fff";ans.textContent="";say("بسمعك… اتكلم براحتك 🎙️")};
  rec.onresult=function(ev){
   var interim="";
   for(var i=ev.resultIndex;i<ev.results.length;i++){if(ev.results[i].isFinal)finalTxt+=ev.results[i][0].transcript+" ";else interim+=ev.results[i][0].transcript}
   ans.textContent=finalTxt+interim;
+  S.lastTxt=(finalTxt+interim).trim();
+  /* كشف الصمت: لو الطالب سكت ثانيتين ونص ننهي الإجابة فورًا ويرد الممتحن */
+  if(silT)clearTimeout(silT);
+  silT=setTimeout(function(){if(S&&S.listening)stopRec()},2500);
  };
  rec.onerror=function(){stopRec();speak("micerr_01",MICERR);say(MICERR);if(mic){mic.textContent="🎙️ ابدأ الكلام";mic.style.background="#c9a227";mic.style.color="#1d2b22"}};
  rec.onend=function(){
@@ -182,7 +206,8 @@ function hitPoints(q,txt){
  return{hit:hit,miss:miss}
 }
 function evaluate(txt){
- stopRec();
+ clearTimers();stopRec();
+ if(!txt||!txt.trim())txt="لم تُجب في الوقت المحدد";
  var q=S.qs[S.i],r=hitPoints(q,txt),ratio=r.hit.length/q.pts.length;
  S.res.push({q:q.q,got:txt,ratio:ratio});
  var verdict,fb,seq;
@@ -221,25 +246,5 @@ function finish(){
  var back=mk("button",{textContent:"رجوع"},b);back.style.cssText=CARD;back.onclick=closeOv;
 }
 
-/* ---------- زرار الدخول: فوق قائمة اختبارات المحاصيل، وأيضًا من صفحة المادة ---------- */
-function addBtn(){
- if(document.getElementById("orBtn"))return;
- var t=document.body?document.body.textContent.replace(/\s+/g," "):"";
- /* نشتغل لما صفحة اختبارات المحاصيل أو صفحة المادة تكون مفتوحة */
- var inCrops=t.indexOf("الاختبارات")>=0&&t.indexOf("محاصيل")>=0;
- if(!inCrops)return;
- var hs=document.body.querySelectorAll("h2"),host=null;
- for(var i=0;i<hs.length;i++){var tx=hs[i].textContent.replace(/\s+/g," ");
-  if(tx.indexOf("الاختبارات")>=0&&tx.indexOf("محاصيل")>=0){host=hs[i];break}}
- if(!host||!host.parentNode)return;
- var bt=mk("button",{id:"orBtn",textContent:"🎤 امتحان شفوي بالصوت"},null);
- bt.style.cssText="display:block;width:100%;box-sizing:border-box;text-align:center;padding:12px;margin:0 0 8px;border-radius:12px;border:2px dashed #c9a227;background:#fff6d6;color:#1d2b22;font:inherit;font-weight:800;cursor:pointer";
- bt.onclick=open;
- host.parentNode.insertBefore(bt,host.nextSibling);
-}
-var pend=0;
-if(typeof MutationObserver!=="undefined"){
- new MutationObserver(function(){if(pend)return;pend=setTimeout(function(){pend=0;try{addBtn()}catch(e){}},200)}).observe(document.documentElement,{childList:true,subtree:true});
-}
 window.__oral={open:open,_eval:evaluate,_state:function(){return S},_askQ:function(i){if(S){S.i=i;askQ()}}};
 })();
