@@ -47,6 +47,30 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
+<section id="examCd" style="max-width:430px;margin:14px auto 0;padding:14px 16px;background:#fff;border-radius:18px;border:2px solid rgba(15,90,65,.18);box-shadow:0 6px 18px rgba(15,90,65,.08);text-align:center">
+<div style="font-weight:bold;color:#0f5a41;font-size:17px">⏳ العد التنازلي لامتحانات الفصل الدراسي</div>
+<div style="display:flex;gap:10px;justify-content:center;margin-top:10px">
+<div style="background:#f0f7f3;border-radius:12px;padding:8px 0;min-width:74px"><b id="cdD" style="display:block;font-size:26px;color:#0f5a41">--</b><span style="font-size:13px;color:#5b6b63">يوم</span></div>
+<div style="background:#f0f7f3;border-radius:12px;padding:8px 0;min-width:74px"><b id="cdH" style="display:block;font-size:26px;color:#0f5a41">--</b><span style="font-size:13px;color:#5b6b63">ساعة</span></div>
+<div style="background:#f0f7f3;border-radius:12px;padding:8px 0;min-width:74px"><b id="cdM" style="display:block;font-size:26px;color:#0f5a41">--</b><span style="font-size:13px;color:#5b6b63">دقيقة</span></div>
+</div>
+<div style="margin-top:8px;font-size:13px;color:#5b6b63">تبدأ يوم 29 ديسمبر 2026</div>
+</section>
+<script>
+(function(){
+var T=Date.UTC(2026,11,28,22,0,0); /* 29 ديسمبر 2026 الساعة 12 منتصف الليل بتوقيت القاهرة */
+var card=document.getElementById('examCd'),D=document.getElementById('cdD'),H=document.getElementById('cdH'),M=document.getElementById('cdM');
+function tick(){
+var df=T-Date.now();
+if(df<=0){card.innerHTML='<div style="font-weight:bold;color:#0f5a41;font-size:16px;padding:6px 0">🎓 بدأت امتحانات الفصل الدراسي. بالتوفيق يا متميزين!</div>';return}
+D.textContent=Math.floor(df/864e5);
+H.textContent=Math.floor(df%864e5/36e5);
+M.textContent=Math.floor(df%36e5/6e4);
+setTimeout(tick,1000);
+}
+tick();
+})();
+</script>
   <script src="essay_bank_chem.js"></script>
   <script src="essay_bank_crops.js"></script>
   <script src="essay_grader.js"></script>
