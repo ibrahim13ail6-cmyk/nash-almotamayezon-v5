@@ -4,8 +4,8 @@
 if(window.__cropsLoaded)return;window.__cropsLoaded=true;
 var SUBJ="محاصيل";
 var LINKS=[
- {kind:"lec",nums:[1,2,3,4],id:"1a77G6FazC_CeXvvuR4j1UPWk69UrK00q",name:"أساسيات علوم المحاصيل – المحاضرات 1 إلى 4"},
- {kind:"lec",nums:[5,6],id:"1MwOtbFW1Xu3mYgFhCYXHNvg0JSoT5zWm",name:"شرائح المحاضرتين 5 و6 مع الشرح"},
+ {kind:"lec",nums:[1],id:"1a77G6FazC_CeXvvuR4j1UPWk69UrK00q",name:"أساسيات علوم المحاصيل – المحاضرات 1 إلى 4"},
+ {kind:"lec",nums:[5],id:"1MwOtbFW1Xu3mYgFhCYXHNvg0JSoT5zWm",name:"شرائح المحاضرتين 5 و6 مع الشرح"},
  {kind:"sec",nums:[1,2,3,4],id:"1yYzmi9CIzMquvM8VRPijNQU4mB0pNBZh",name:"خدمة الأرض قبل الزراعة"}
 ];
 var IMP={name:"أسئلة مهمة",id:"1ZyY_cAiSHWEtB1Uu3W64z739IqvZEaH_"};
