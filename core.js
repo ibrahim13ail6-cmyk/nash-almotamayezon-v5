@@ -55,7 +55,7 @@ function cats(s,k){
  btns(cs,"opt",c=>numbers(s,k,c));
 }
 function numbers(s,k,c){
- const ns=[...Array(12).keys()].map(i=>i+1),bk=c==="pdf"&&k==="lec"&&BOOKS[s];
+ const nmax=(s==="الكيمياء"&&k==="lec"&&c==="pdf")?15:12,ns=[...Array(nmax).keys()].map(i=>i+1),bk=c==="pdf"&&k==="lec"&&BOOKS[s];
  page(`<h2>${CATS[c][1]} ${CATS[c][0]} – ${KINDS[k][0]}</h2>${bk?`<button class="bk2"><span>📖</span>كتب الكلية<small style="margin-right:auto;font-weight:normal;color:var(--mut)">${BOOKS[s].length} كتاب</small></button>`:""}<div class="list">${ns.map(n=>`<button class="opt">${KINDS[k][2]} ${n}${(FILES[[s,k,c,n].join("|")]||(c==="src"&&SRC[s]&&SRC[s][n]))?"<small>متاح ✓</small>":""}</button>`).join("")}</div>`,()=>cats(s,k));
  if(bk)app.querySelector(".bk2").onclick=()=>books(s,k,c);
  btns(ns,"opt",n=>item(s,k,c,n));
@@ -76,9 +76,9 @@ function item(s,k,c,n){
  const fl=FILES[[s,k,c,n].join("|")],back=()=>numbers(s,k,c),lab=KINDS[k][2]+" "+n;
  if(c==="src"){srcPage(s,k,n,back);return}
  if(!fl){page(`<h2>${lab} – ${CATS[c][0]}</h2><div class="empty">لم يتم رفع محتوى هنا بعد.</div>`,back);return}
- if(fl.length===1){viewer(fl[0],back);return}
- page(`<h2>${lab} – ${CATS[c][0]}</h2><div class="list">${fl.map(f=>`<button class="opt"><span>📄</span>${esc(f.name)}</button>`).join("")}</div>`,back);
- btns(fl,"opt",f=>viewer(f,()=>item(s,k,c,n)));
+ if(fl.length===1&&!fl[0].link){viewer(fl[0],back);return}
+ page(`<h2>${lab} – ${CATS[c][0]}</h2><div class="list">${fl.map(f=>f.link?`<a class="opt" href="${f.link}" target="_blank" rel="noopener"><span>📄</span>${esc(f.name)}<small>فتح الملف 🔗</small></a>`:`<button class="opt optf"><span>📄</span>${esc(f.name)}</button>`).join("")}</div>`,back);
+ const nf=fl.filter(f=>!f.link);btns(nf,"optf",f=>viewer(f,()=>item(s,k,c,n)));
 }
 /* كاتب PDF بسيط من صور JPEG */
 function pdfFrom(pgs){
