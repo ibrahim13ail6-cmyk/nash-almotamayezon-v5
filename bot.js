@@ -34,7 +34,7 @@ quiz=function(s,qz){
   if(left<=0)next()};
  const draw=()=>{const it=items[cur];
   page(`<h2>${qz[0]}</h2><div class="tmr" id="qt">⏱ ${fmt(PER)}</div><div class="msg" id="st" style="margin:0">سؤال ${cur+1} من ${N} · لكل سؤال ${fmt(PER)}</div>
-  ${it.img?`<img src="${it.img}" alt="" onerror="this.onerror=null;this.outerHTML='<div class=&quot;msg&quot; style=&quot;margin:6px 0 4px&quot;>⚠️ صورة السؤال غير متاحة حاليًا — جاوب من نص السؤال</div>'" style="width:100%;border-radius:12px;background:#fff;margin:6px 0 4px;border:2px solid rgba(15,90,65,.25)">`:""}<div class="q"><b>${cur+1}. ${esc(it.q)}</b>${it.o.map((o,j)=>`<label data-j="${j}">${LET[j]}) ${esc(o[0])}</label>`).join("")}</div>
+  ${it.img?`<img src="${it.img}" alt="" onerror="this.onerror=null;this.outerHTML='<div class=&quot;msg&quot; style=&quot;margin:6px 0 4px&quot;>⚠️ صورة السؤال غير متاحة حاليًا. جاوب من نص السؤال</div>'" style="width:100%;border-radius:12px;background:#fff;margin:6px 0 4px;border:2px solid rgba(15,90,65,.25)">`:""}<div class="q"><b>${cur+1}. ${esc(it.q)}</b>${it.o.map((o,j)=>`<label data-j="${j}">${LET[j]}) ${esc(o[0])}</label>`).join("")}</div>
   <button class="btn" id="nx">${cur<N-1?"السؤال التالي ←":"✅ تسليم الاختبار"}</button>
   <div class="msg" style="margin-top:8px">عند الانتقال أو انتهاء وقت السؤال لا يمكن الرجوع إليه.</div>`,()=>{clearInterval(iv);QTOK=null;quizList(s)});
   app.querySelectorAll(".q label").forEach(l=>l.onclick=()=>{ans[cur]=+l.dataset.j;app.querySelectorAll(".q label").forEach((x,j)=>x.classList.toggle("sel",j===ans[cur]))});
