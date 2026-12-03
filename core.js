@@ -242,7 +242,7 @@ function planner(){
   DAYS.forEach((d,di)=>{const r=rows.filter(x=>x.d===di);if(r.length){L.push([d,34,1,"#c2410c"]);r.forEach(x=>L.push([x.s+" – "+x.e+"   |   "+x.m,30,0,"#111",30]));L.push(["",12])}});return textPDF(L)};if(pp){pp.onclick=()=>dl(ms,"جدول_المذاكرة.pdf",mk);document.getElementById("pq").onclick=()=>prt(ms,mk)}
 }
 function imgsOf(s,n){const fl=FILES[[s,"lec","pdf",n].join("|")];if(!fl)return[];
- const f=fl[0],o=[];f.parts.forEach(p=>p.pg.forEach(q=>o.push({u:p.u,W:p.W,H:p.H,y:q[0],h:q[1]})));return o}
+ const f=fl[0],o=[];(f.parts||[]).forEach(p=>(p.pg||[]).forEach(q=>o.push({u:p.u,W:p.W,H:p.H,y:q[0],h:q[1]})));return o}
 function imgNums(s){
  const ns=[...Array(12).keys()].map(i=>i+1);
  page(`<h2>🖼️ الصور – ${esc(s)}</h2><p style="color:var(--mut);margin:0">صور شرائح كل محاضرة، يمكن تكبير أي صورة وتحميلها.</p><div class="list">${ns.map(n=>{const c=imgsOf(s,n).length;return`<button class="opt">المحاضرة ${n}${c?`<small>${c} صورة ✓</small>`:""}</button>`}).join("")}</div>`,()=>subject(s));
