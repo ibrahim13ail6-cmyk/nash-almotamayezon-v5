@@ -35,10 +35,17 @@ function home(){
  const go=()=>{const v=nm.value.trim();if(!v){nm.style.borderColor="#dc2626";nm.focus();return}user=v;try{localStorage.setItem("agri_name",v)}catch(e){}cloudName(v);subjects()};
  document.getElementById("go").onclick=go;nm.onkeydown=e=>{if(e.key==="Enter")go()};
 }
+function roadBar(){
+const T0=Date.UTC(2026,11,2,22,0,0),T1=Date.UTC(2027,0,20,21,59,59),df=T1-Date.now();
+const card=(inner)=>`<div style="margin:12px 0 10px;padding:8px 12px;background:#fff;border-radius:14px;border:2px solid rgba(15,90,65,.18);box-shadow:0 4px 12px rgba(15,90,65,.08)">${inner}</div>`;
+if(df<=0)return card(`<div style="font-size:12px;font-weight:bold;color:#0f5a41">🏁 نهاية الطريق — وصلنا 🎓</div><div style="margin-top:6px;height:10px;background:#e6efea;border-radius:99px"></div>`);
+const pct=Math.max(0,Math.min(100,df/(T1-T0)*100));
+return card(`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;font-weight:bold;color:#0f5a41;white-space:nowrap"><span>🏁 نهاية الطريق</span><span>متبقي ${Math.ceil(df/864e5)} يوم · ${Math.round(pct)}٪</span></div><div style="margin-top:6px;height:10px;background:#e6efea;border-radius:99px;overflow:hidden"><div style="height:100%;width:${pct.toFixed(1)}%;background:linear-gradient(90deg,#1b7f5c,#34b283);border-radius:99px"></div></div>`);
+}
 function subjects(){
  page(`<h2>أهلًا ${esc(user)} 👋</h2><p class="welcome" style="margin:0">أهلًا بكم في الفرقة الأولى</p><p style="color:var(--mut);margin:4px 0 0">اختر المادة:</p>
  <button class="bk2" id="ch" style="margin-top:12px"><span>⚔️</span>تحدّي الأصحاب<small class="fr-badge"></small></button><button class="bk2" id="mtOpen" style="margin-top:8px"><span>📚</span>بنك أسئلة ميد ترم</button><button class="bk2" id="oralOpen" style="margin-top:8px"><span>🎤</span>امتحان شفوي بالصوت</button><button class="bk2" id="guideOpen" style="margin-top:8px"><span>📘</span>دليل الاستخدام</button><button class="bk2" id="supOpen" style="margin-top:8px"><span>🎧</span>الدعم الفني</button>
- <div class="grid">${SUBJECTS.map(s=>`<button class="sub"><span>${s[1]}</span>${s[0]}</button>`).join("")}</div>
+ ${roadBar()}<div class="grid">${SUBJECTS.map(s=>`<button class="sub"><span>${s[1]}</span>${s[0]}</button>`).join("")}</div>
  <button class="bk2" id="tp"><span>⏰</span>تنظيم الوقت</button><button class="bk2" id="tm"><span>🎯</span>مؤقت المذاكرة والإنجازات</button><button class="back" id="out" style="margin-top:14px">تغيير الاسم</button>${UID?`<button class="back" id="lo" style="margin-top:14px;margin-right:8px">🚪 تسجيل الخروج</button>`:""}`);
  btns(SUBJECTS,"sub",s=>subject(s[0]));document.getElementById("out").onclick=home;if(UID)document.getElementById("lo").onclick=()=>auth.signOut();document.getElementById("tp").onclick=planner;document.getElementById("tm").onclick=timer;
  {const go=document.getElementById("guideOpen");if(go)go.onclick=()=>typeof openGuide==="function"&&openGuide()}{const sp=document.getElementById("supOpen");if(sp)sp.onclick=()=>typeof openSupport==="function"&&openSupport()}{const mt=document.getElementById("mtOpen");if(mt)mt.onclick=()=>typeof openMinterm==="function"&&openMinterm()}{const or_=document.getElementById("oralOpen");if(or_)or_.onclick=()=>window.__oral?window.__oral.open():toast("جاري تحميل الامتحان الشفوي… جرّب بعد ثانية")}{const ch=document.getElementById("ch");if(ch)ch.onclick=()=>typeof openChallenge==="function"?openChallenge():toast("جاري تحميل التحدّي… جرّب بعد ثانية")}
