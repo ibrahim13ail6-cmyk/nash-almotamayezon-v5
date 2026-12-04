@@ -30,3 +30,26 @@ ZDEEP.forEach(function(x){(FILES["حيوان زراعي|lec|pdf|"+x[0]]=FILES["�
 var CRDRV=[["1","شرح المحاضرة 1 – مقدمة علم المحاصيل: تاريخ الزراعة ومواطن المحاصيل وتقسيمها","1n2LNoSxj_ZAWdOfW2rEPOVZcFEfo_wX2"],["2","شرح المحاضرة 2 – بيئة المحصول: الضوء والحرارة","1KKY-HzhujeKqI1ATNegkAnZbJDf83mFv"],["3","شرح المحاضرة 3 – الرطوبة والأمطار والغازات والرياح","15HyTwaE9uZV-xFJcd6IK_jRCZi7I4VUt"],["4","شرح المحاضرة 4 – بيئة المحصول الأرضية: التربة وخصائصها","1y9Z6lBpI82bt69tdK-gw0NSUH8UktZMI"],["5","شرح المحاضرتين 5 و6 – التربة والماء والأرض والنبات","1xtiv7nUu8S-0E8Vf4FwCQRa5T-GHb1JM"],["6","شرح المحاضرتين 5 و6 – التربة والماء والأرض والنبات","1xtiv7nUu8S-0E8Vf4FwCQRa5T-GHb1JM"],["7","شرح خدمة الأرض قبل الزراعة – الحرث والتمشيط والتزحيف والتسوية","1cjVi2a9hK21oWWhaGJucG6tLrrdOZh8x"],["8","شرح المحاضرة 8 – مواعيد الزراعة وطرقها وعمقها","1xyejvTYHQKbQiWIcvAtv4hLtrF3oBsQ_"],["9","شرح المحاضرة 9 – التقاوي: جودتها ومعدلها وكثافة النباتات","1KCvMa6lkakskupOm0wMB0SXeEdIPv_3_"],["10","شرح المحاضرة 10 – الري والتسميد","1eiGWkx4Tu-A4jSeyraUlsW5C1idFpDSZ"],["11","شرح المحاضرة 11 – مقاومة الحشائش والآفات والدورة الزراعية","13_7ykoy-CJ8uwzaf6mwJjfQ8Ia_Hqk6G"],["12","شرح المحاضرة 12 – الحصاد وما بعده","1aXz2k-DVf7nQrsQEqdDpNmgsy6MWLw4K"]];
 CRDRV.forEach(function(x){(FILES["محاصيل|lec|pdf|"+x[0]]=FILES["محاصيل|lec|pdf|"+x[0]]||[]).push({"id":"cr-expl-"+x[0],"name":x[1],"view":"https://drive.google.com/file/d/"+x[2]+"/view?usp=drivesdk","dl":"https://drive.google.com/uc?export=download&id="+x[2]});});
 })();
+
+/* ===== نبات زراعي: محاضرات المورفولوجي (شرح أحمد جاسر) — 13 ملف PDF من درايف، كل محاضرة في السكشن اللي بموضوعها ===== */
+(function(){
+"use strict";
+if(window.__nabatDrvLoaded) return; window.__nabatDrvLoaded = true;
+var NB=[
+ ["1","شرح المحاضرة الأولى — دورة حياة النباتات الزهرية","1SELEbzhRmyP0H04tBsNmqyoa39zUc45u"],
+ ["2","شرح المحاضرة الثانية — مورفولوجيا الجذر","1eaQvFb7O56cKjiKfT_RaiXVifPnmjOyP"],
+ ["3","شرح المحاضرة الثالثة — مورفولوجيا الساق","1eqFchZZIL9F_CKohdHWmT8uHKcpODCE1"],
+ ["4","شرح المحاضرة الرابعة — مورفولوجيا الورقة","1zRzcGVE3nITfj6oQ9ulW98nHzeM9W9ZC"],
+ ["5","شرح المحاضرة الخامسة — الخلية النباتية","1gin9Tka7e77mHmo2jKyN0OyvmS2UFVmu"],
+ ["6","شرح المحاضرة السابعة — الأنسجة النباتية","1oeuiQjTA5RlnCTV6uEHACWlrexrelF_O"],
+ ["7","شرح المحاضرة الثامنة — التركيب التشريحي للجذر والساق والورقة","1tf-cKCRZhfH_WS_5OG01pM-Fh6ss84PW"],
+ ["8","شرح المحاضرة العاشرة — مقدمة في تقسيم النبات","1YrBAwtCHOzD9wT8ZK2XMYAwi02UE3AKk"],
+ ["9","شرح المحاضرة الحادية عشرة — الزهرة","1ZWMow0KtBkBf8FP2DYOEwWIRtRYhbPEm"],
+ ["10","شرح المحاضرة الثانية عشرة — النورات","1EAqBkQc58ZTrxhT3RZHpMEP6IUJTP32_"],
+ ["11","شرح المحاضرة الثالثة عشرة — الثمار","1bhfLA5c0dl3GeGZtU8PbH-4cMC15IFUj"],
+ ["12","شرح المحاضرة الرابعة عشرة — دراسة بعض العائلات الزهرية","1RvNd8qwMiNY7t10UnSZlj5k32zr1rSq3"]
+];
+var NB_APX=["1","ملحق عملي — مراجعة الشرائح الميكروسكوبية","1q9LXxvFXOg5_JcYoUfh-8tEJNR6ox9D9"];
+function nbPush(x){var k="نبات|sec|pdf|"+x[0],arr=FILES[k]=FILES[k]||[];if(arr.some(function(o){return o&&o.id==="nb-drv-"+x[2].slice(0,8)}))return;arr.push({"id":"nb-drv-"+x[2].slice(0,8),"name":x[1],"view":"https://drive.google.com/file/d/"+x[2]+"/view?usp=drivesdk","dl":"https://drive.google.com/uc?export=download&id="+x[2]});}
+NB.forEach(nbPush);nbPush(NB_APX);
+})();
