@@ -414,8 +414,8 @@
     /* حفظ موحّد: كل التغييرات بتتجمّع في كتابة واحدة كل 45 ثانية بالكتير.
        كمان بنكتب فورًا عند الخروج من السؤال أو قفل الصفحة أو التسليم.
        ولو مفيش تغيير حقيقي في الإجابات مفيش أي كتابة (توفير لحد الكتابة اليومي). */
-    const SAVE_MS = 45000;
-    let saveT = null, lastSig = "";
+    const SAVE_MS = 45000, MIN_WRITE_GAP = 5000;
+    let saveT = null, lastSig = "", lastWriteAt = 0;
     const doSave = () => {
       saveT = null;
       try { document.querySelectorAll(".cp-ta").forEach(ta => { es[ta.dataset.i] = ta.value; }); } catch (e) { }
@@ -423,10 +423,16 @@
       try { sig = JSON.stringify([ans, es]); } catch (e) { sig = String(now()); }
       if (sig === lastSig) return;
       lastSig = sig;
+      lastWriteAt = now();
       A().saveEntry(ex.id, { mcq: ans, essay: es, savedAt: now() }).catch(() => { lastSig = ""; });
     };
     const save = () => { if (saveT) return; saveT = setTimeout(doSave, SAVE_MS); };
-    const saveNow = () => { if (saveT) { clearTimeout(saveT); saveT = null; } doSave(); };
+    /* أرضية 5 ثواني بين أي كتابتين: لو حد نقر أو خرج من السؤال بسرعة، الكتابة بتتأجل مش بتتكرر */
+    const saveNow = () => {
+      if (saveT) { clearTimeout(saveT); saveT = null; }
+      if (now() - lastWriteAt < MIN_WRITE_GAP) { save(); return; }
+      doSave();
+    };
     /* بصمة المحاولة في المتصفح: بتتحدّث مع كل تغيير، عشان لو الصفحة رجعت خلال 30 ثانية نكمل نفس المحاولة */
     const mark = left => actSave({ id: ex.id, hash: ex.hash || null, att: ex.test ? window.__cpTestAtt : null, ts: now(), left: left ? 1 : 0 });
     /* حفظ فوري: بننقل اللي في المربعات لـ es قبل أي حفظ، عشان مفيش حرف يتضيع لو الصفحة اتقفلت */
