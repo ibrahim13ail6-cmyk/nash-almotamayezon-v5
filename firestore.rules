@@ -20,5 +20,41 @@ service cloud.firestore {
         && request.resource.data.studySecs is number && request.resource.data.studySecs >= 0 && request.resource.data.studySecs <= 2000000;
       allow delete: if false;
     }
+
+    // ===== المسابقات =====
+    // المشرف: حساب واحد بس بيتفعّل بكود لمرة واحدة (admins/{uid})، والكتابة في القواعد بس مش في الكود.
+    function signedIn(){ return request.auth != null; }
+    function isAdmin(){ return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function examDoc(id){ return get(/databases/$(database)/documents/comp/$(id)).data; }
+
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code','at'])
+        && request.resource.data.code == 'MZ-7Q4K-2026';
+      allow update, delete: if false;
+    }
+
+    match /comp/{examId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+      // رد الطالب: بيبدأ ويعدّل في وقته هو بس، ومحدش يقراه غير صاحبه أو المشرف
+      match /entries/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.time.toMillis() >= examDoc(examId).startAt
+          && request.time.toMillis() <= examDoc(examId).endAt + 600000;
+        allow delete: if false;
+      }
+      // سطر الترتيب العام: الاسم والدرجة والوقت بس، وبيظهر للطلبة بعد وقت المسابقة + مدة التأخير
+      match /board/{uid} {
+        allow read: if isAdmin() || (signedIn()
+          && request.time.toMillis() >= examDoc(examId).endAt + examDoc(examId).boardDelayMin * 60000);
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['uid','name','total','mcqScore','essayScore','timeSec','submittedAt'])
+          && request.time.toMillis() <= examDoc(examId).endAt + 600000;
+        allow delete: if false;
+      }
+    }
   }
 }
