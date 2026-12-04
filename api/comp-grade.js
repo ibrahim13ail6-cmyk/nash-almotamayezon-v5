@@ -97,6 +97,6 @@ ${has ? "وفيه صورة إجابة بخط اليد مرفقة بعد الكل
     });
     return res.status(200).json({ items: out });
   } catch (e) {
-    return res.status(500).json({ error: "تعذّر الاتصال بخدمة التصحيح" });
+    return res.status(500).json({ error: "تعذّر الاتصال بخدمة التصحيح", debug: String((e && e.message) || e).slice(0, 300) });
   }
 };
