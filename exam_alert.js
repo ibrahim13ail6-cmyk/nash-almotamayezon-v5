@@ -9,8 +9,7 @@ window.EXAM_ALERT=window.EXAM_ALERT||{
 };
 (function(){
  var C=window.EXAM_ALERT;if(!C||!C.on)return;
- try{if(C.until&&Date.now()>new Date(C.until).getTime())return;
- var k="exam_alert_"+new Date().toISOString().slice(0,10);if(localStorage.getItem(k))return}catch(e){}
+ try{if(C.until&&Date.now()>new Date(C.until).getTime())return}catch(e){}
  function go(){
   if(document.getElementById("exa-ov"))return;
   var st=document.createElement("style");
@@ -26,7 +25,7 @@ window.EXAM_ALERT=window.EXAM_ALERT||{
   o.innerHTML='<div class="b" role="alertdialog" aria-modal="true"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><h2></h2>'+lines.join("")+'<button type="button">تمام</button></div>';
   var h=o.querySelector("h2");h.textContent=C.title;
   var ps=o.querySelectorAll("p");[C.date,C.time,C.duration].filter(Boolean).forEach(function(t,i){ps[i].textContent=t});
-  function close(){try{localStorage.setItem("exam_alert_"+new Date().toISOString().slice(0,10),"1")}catch(e){}o.remove()}
+  function close(){o.remove()}
   o.querySelector("button").onclick=close;o.addEventListener("click",function(e){if(e.target===o)close()});
   document.body.appendChild(o)
  }
