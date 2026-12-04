@@ -111,6 +111,14 @@ async function openStats(){
  const A=analyze(hist,S),started=A.filter(a=>a.cnt),tot=hist.reduce((o,h)=>(o.sc+=h.sc,o.n+=h.n,o),{sc:0,n:0});
  const T={pct:tot.n?tot.sc/tot.n:null,cnt:hist.filter(h=>h.n>0).length,cov:(()=>{const d=A.reduce((x,a)=>x+a.done,0),t=A.reduce((x,a)=>x+a.total,0);return t?d/t:0})()};
  let mins=0,pts=0;try{const ss=ld("agri_sess","[]");mins=ss.reduce((x,y)=>x+(y.m||0),0);pts=ss.reduce((x,y)=>x+(y.p||0),0)}catch(e){}
+ let std=null;try{if(typeof window.studyReport==="function")std=await window.studyReport()}catch(e){}
+ const fmtT=window.studyFmt||(x=>Math.round(x/60)+" دقيقة");
+ const studyRows=std?SUBJECTS.filter(sb=>std.per[sb[0]]).map(sb=>`<li>${sb[1]} ${E(sb[0])} — <b>${E(fmtT(std.per[sb[0]]))}</b></li>`):[];
+ const todayTot=std?Object.keys(std.day).reduce((a,k)=>a+std.day[k],0):0;
+ const studyHtml=std?`<div class="stsec">⏱️ وقت المذاكرة على المنصة (تلقائي)</div><div class="sts open"><div style="padding:12px">
+  <ul style="margin:0;padding:0 18px 0 0;font-size:14.5px;line-height:1.9"><li><b>الإجمالي: ${E(fmtT(std.tot))}</b>${todayTot?" · النهارده: "+E(fmtT(todayTot)):""}</li>${studyRows.join("")}</ul>
+  ${std.tot?"":'<p style="color:var(--mut);font-size:13px;margin:6px 0 0">ابدأ تصفح أي مادة وهتلاقي وقتك بيتجمع هنا لوحده.</p>'}
+  <p style="color:var(--mut);font-size:12px;margin:8px 0 0">بيتحسب بس وانت داخل صفحة مادة والشاشة مفتوحة، وبياخد راحة لو سبتها. ${std.cloud?"محفوظ في حسابك.":"محفوظ على جهازك، ومع تسجيل الدخول بيتحفظ في حسابك."}</p></div></div>`:"";
  const weakest=started.slice().sort((a,b)=>a.pct-b.pct)[0],strongest=started.slice().sort((a,b)=>b.pct-a.pct)[0];
  const pri=[];
  started.filter(a=>a.pct<.8).sort((a,b)=>a.pct-b.pct).slice(0,3).forEach(a=>pri.push(["🔴",`<b>${E(a.s)}</b> — ${a.weakUnits.length?"ابدأ بـ «"+E(a.weakUnits[0].u.replace(/\s*\(.*?\)\s*$/,""))+"»":"راجع الأساسيات وأعد الاختبار"} (نسبتك ${pc(a.pct)})`]));
@@ -120,6 +128,7 @@ async function openStats(){
  const html=`<div class="stp"><div class="sthd"><div class="strg"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="fg" id="stfg" cx="50" cy="50" r="42"/></svg><b><span class="cu" data-v="${T.pct==null?0:Math.round(T.pct*100)}">0</span>٪</b></div>
   <div><h3>📊 إحصائياتي وتقريري</h3><small>${E(typeof user!=="undefined"?user:"")}</small><small>${T.pct==null?"ابدأ أول اختبار لتظهر نتائجك":(strongest?"الأقوى: "+E(strongest.s):"")+(weakest&&weakest!==strongest?" · الأضعف: "+E(weakest.s):"")}</small></div></div>
   <div class="stt"><div class="stc" style="animation-delay:.1s"><b class="cu" data-v="${T.cnt}">0</b><span>محاولة اختبار</span></div><div class="stc" style="animation-delay:.18s"><b><span class="cu" data-v="${Math.round(T.cov*100)}">0</span>٪</b><span>تغطية الاختبارات</span></div><div class="stc" style="animation-delay:.26s"><b class="cu" data-v="${mins}">0</b><span>دقيقة مذاكرة</span></div><div class="stc" style="animation-delay:.34s"><b class="cu" data-v="${pts}">0</b><span>نقاط المؤقت</span></div></div>
+  ${studyHtml}
   <div class="stsec">🎯 أولوياتك الآن</div>${pri.map((p,i)=>`<div class="stpr" style="animation-delay:${.1*i+.3}s"><i>${p[0]}</i><span>${p[1]}</span></div>`).join("")}
   <div class="stsec">📚 تقرير كل مادة</div>
   ${A.map((a,i)=>{const b=band(a.pct);return `<div class="sts ${a===weakest?"open":""}" data-i="${i}" style="animation-delay:${.08*i+.4}s"><button class="sth"><span class="ic">${a.ic}</span>${E(a.s)}<span class="chip" style="background:${b.c}">${b.e} ${b.t}</span><span class="pp" style="color:${b.c}">${a.pct==null?"—":pc(a.pct)}</span><span class="ar">‹</span></button>
