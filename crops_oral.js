@@ -105,14 +105,22 @@ function speak(id,text,cb){
   wdog=setTimeout(function(){if(!done&&gen===playGen)back()},45000);
  }catch(e){back()}
 }
+/* نطق مباشر للنصوص المتغيرة (ردود تقييم الذكاء الاصطناعي) بدون ملف مسجل */
+function speakText(text,cb){
+ var gen=++playGen;
+ if(wdog){clearTimeout(wdog);wdog=null}
+ if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}
+ try{speechSynthesis.cancel()}catch(e){}
+ tts(text,cb,gen);
+}
 function speakSeq(items,cb){
  var i=0;
- function nx(){if(i>=items.length){if(cb)cb();return}var it=items[i++];speak(it[0],it[1],nx)}
+ function nx(){if(i>=items.length){if(cb)cb();return}var it=items[i++];if(it[0]===null)speakText(it[1],nx);else speak(it[0],it[1],nx)}
  nx();
 }
 
 /* ---------- واجهة ---------- */
-var ov=null,S=null,QSEC=60;
+var ov=null,S=null,QSEC=90;
 function mk(t,p,pa){var e=document.createElement(t);for(var k in p)e[k]=p[k];if(pa)pa.appendChild(e);return e}
 var CARD="display:block;width:100%;box-sizing:border-box;text-align:right;padding:12px 14px;margin:8px 0;border-radius:12px;border:2px solid #e3dcc3;background:#fff;color:#1d2b22;font:inherit;cursor:pointer";
 var MAIN="display:block;width:100%;box-sizing:border-box;padding:13px;margin:10px 0;border-radius:12px;border:0;background:#0f4d36;color:#fff;font:inherit;font-weight:700;cursor:pointer";
@@ -152,11 +160,11 @@ function start(sub){
 function askQ(){
  var b=bodyEl(),q=S.qs[S.i];b.innerHTML="";S.answered=false;S.qLeft=undefined;S.lastTxt="";
  mk("small",{textContent:"سؤال "+(S.i+1)+" من "+S.qs.length+" — "+S.sub},b);
- var tm=mk("div",{id:"orTm",textContent:"⏱ 60"},b);tm.style.cssText="font-size:26px;font-weight:800;color:#b3261e;text-align:center;margin:6px 0";
+ var tm=mk("div",{id:"orTm",textContent:"⏱ "+QSEC},b);tm.style.cssText="font-size:26px;font-weight:800;color:#b3261e;text-align:center;margin:6px 0";
  var box=mk("div",{},b);box.style.cssText="background:#fff;border:2px solid #0f4d36;border-radius:12px;padding:14px;margin:10px 0";
  mk("h3",{textContent:q.q},box).style.cssText="margin:0;line-height:1.9";
  var st=mk("p",{id:"orSay",textContent:"الممتحن بيسأل… 🎧"},b);st.style.cssText="font-size:13px;color:#0f4d36;font-weight:700";
- speakSeq([[qid(S.i,"ask"),q.q],["turn_01",TURN]],function(){say("دورك — دوس الميكروفون وجاوب بصوتك 🎙️");startQTimer()});
+ speakSeq([[qid(S.i,"ask"),q.q],["turn_01",TURN]],function(){say("دورك — جاوب بصوتك 🎙️");startQTimer();if(SR&&S&&S.micOk)toggleRec()});
  var mic=mk("button",{textContent:"🎙️ ابدأ الكلام",id:"orMic"},b);mic.style.cssText=MAIN+";background:#c9a227;color:#1d2b22";
  mic.onclick=toggleRec;
  var ans=mk("div",{id:"orAns"},b);ans.style.cssText="min-height:40px;background:#fff;border:1px dashed #c9a227;border-radius:10px;padding:10px;margin-top:10px;font-size:15px;line-height:1.8";
@@ -168,15 +176,15 @@ function askQ(){
   mic.style.display="none";
  }
 }
-var rec=null,silT=null,qT=null;
-function clearTimers(){if(silT){clearTimeout(silT);silT=null}if(qT){clearInterval(qT);qT=null}}
+var rec=null,silT=null,qT=null,endG=null;
+function clearTimers(){if(silT){clearTimeout(silT);silT=null}if(qT){clearInterval(qT);qT=null}if(endG){clearTimeout(endG);endG=null}}
 function startQTimer(){
  if(!S)return;clearTimers();
  S.qLeft=QSEC;var tm=document.getElementById("orTm");
  if(tm)tm.textContent="⏱ "+S.qLeft;
  qT=setInterval(function(){
   if(!S){clearTimers();return}
-  S.qLeft--;var el=document.getElementById("orTm");
+  if(!S.listening)S.qLeft--;var el=document.getElementById("orTm");
   if(el){el.textContent="⏱ "+Math.max(0,S.qLeft);el.style.color=S.qLeft<=10?"#b3261e":"#c9a227"}
   if(S.qLeft<=0){
    clearTimers();
@@ -186,8 +194,19 @@ function startQTimer(){
  },1000);
 }
 function stopRec(){try{if(rec){var r=rec;rec=null;r.stop()}}catch(e){}rec=null;if(S)S.listening=false}
+/* ضمان الرد: على موبايلات كتير rec.onend مش بتتنادى بعد stop() فيفضل الممتحن ساكت.
+   لو مفيش رد خلال ثانية ونص من وقف التسجيل، نكمّل بالنص اللي اتسمع لحد دلوقتي */
+function armEndGuard(){
+ if(endG)clearTimeout(endG);
+ endG=setTimeout(function(){
+  if(!S||S.answered||S.listening)return;
+  var t=(S.lastTxt||"").trim();
+  if(t){evaluate(t)}
+  else{var mic=document.getElementById("orMic");if(mic){mic.textContent="🎙️ ابدأ الكلام";mic.style.background="#c9a227";mic.style.color="#1d2b22"}}
+ },1600);
+}
 function toggleRec(){
- if(S&&S.listening){stopRec();return}
+ if(S&&S.listening){stopRec();armEndGuard();return}
  if(!SR)return;
  /* قطع أي كلام للممتحن شغال عشان الرد يبدأ فورًا بعد الطالب */
  stopAudio();
@@ -195,7 +214,7 @@ function toggleRec(){
  var ans=document.getElementById("orAns"),mic=document.getElementById("orMic");
  rec=new SR();rec.lang="ar-EG";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
  var finalTxt="";
- rec.onstart=function(){S.listening=true;mic.textContent="⏹ خلّصت كلامي";mic.style.background="#b3261e";mic.style.color="#fff";ans.textContent="";say("بسمعك… اتكلم براحتك 🎙️")};
+ rec.onstart=function(){S.listening=true;S.micOk=true;mic.textContent="⏹ خلّصت كلامي";mic.style.background="#b3261e";mic.style.color="#fff";ans.textContent="";say("بسمعك… اتكلم براحتك 🎙️")};
  rec.onresult=function(ev){
   var interim="";
   for(var i=ev.resultIndex;i<ev.results.length;i++){if(ev.results[i].isFinal)finalTxt+=ev.results[i][0].transcript+" ";else interim+=ev.results[i][0].transcript}
@@ -203,9 +222,18 @@ function toggleRec(){
   S.lastTxt=(finalTxt+interim).trim();
   /* كشف الصمت: لو الطالب سكت ثانيتين ونص ننهي الإجابة فورًا ويرد الممتحن */
   if(silT)clearTimeout(silT);
-  silT=setTimeout(function(){if(S&&S.listening)stopRec()},2500);
+  silT=setTimeout(function(){if(S&&S.listening){stopRec();armEndGuard()}},2500);
  };
- rec.onerror=function(){stopRec();speak("micerr_01",MICERR);say(MICERR);if(mic){mic.textContent="🎙️ ابدأ الكلام";mic.style.background="#c9a227";mic.style.color="#1d2b22"}};
+ rec.onerror=function(ev){
+  var code=ev&&ev.error,msg=MICERR;
+  if(code==="no-speech")msg=NOHEAR;
+  else if(code==="not-allowed"||code==="service-not-allowed")msg="الميكروفون محتاج إذن — اسمح باستخدام الميكروفون من المتصفح وجرّب تاني.";
+  stopRec();say(msg);
+  if(code==="no-speech")speak("nohear_01",NOHEAR);
+  else if(msg!==MICERR)speakText(msg);
+  else speak("micerr_01",MICERR);
+  if(mic){mic.textContent="🎙️ ابدأ الكلام";mic.style.background="#c9a227";mic.style.color="#1d2b22"}
+ };
  rec.onend=function(){
   S.listening=false;
   if(finalTxt.trim()){evaluate(finalTxt.trim())}
@@ -218,31 +246,56 @@ function hitPoints(q,txt){
  q.pts.forEach(function(p){(n.indexOf(normAr(p))>=0?hit:miss).push(p)});
  return{hit:hit,miss:miss}
 }
+/* تقييم بالذكاء الاصطناعي عبر نفس مفتاح المساعد الذكي (api/oral-grade). لو مش متاح أو الطالب مش مسجل، يرجع null فنستخدم التقييم المحلي */
+function aiGrade(q,txt,cb){
+ if(typeof auth==="undefined"||!auth||!auth.currentUser){cb(null);return}
+ var done=false;function fin(v){if(done)return;done=true;cb(v)}
+ setTimeout(function(){fin(null)},7000);
+ auth.currentUser.getIdToken().then(function(tok){
+  return fetch("/api/oral-grade",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify({question:q.q,modelAnswer:q.model,transcript:txt})});
+ }).then(function(r){return r.ok?r.json():null}).then(function(j){fin(j&&typeof j.score==="number"?j:null)}).catch(function(){fin(null)});
+}
 function evaluate(txt){
  if(!S||S.answered)return;S.answered=true;
  clearTimers();stopRec();
  if(!txt||!txt.trim())txt="لم تُجب في الوقت المحدد";
- var q=S.qs[S.i],r=hitPoints(q,txt),ratio=r.hit.length/q.pts.length;
+ var q=S.qs[S.i];
+ say("الممتحن بيراجع إجابتك… 🤔");
+ aiGrade(q,txt,function(ai){renderVerdict(q,txt,ai)});
+}
+function renderVerdict(q,txt,ai){
+ if(!S)return;
+ var r=hitPoints(q,txt),ratio=r.hit.length/q.pts.length,seq=null,fb="",aiUsed=false;
+ if(ai){
+  var sc=Math.max(0,Math.min(10,ai.score));
+  fb=String(ai.feedback||"");
+  var fu=String(ai.followup||"");
+  seq=[];
+  if(fb.trim())seq.push([null,fb]);
+  if(fu.trim())seq.push([null,fu]);
+  if(seq.length){aiUsed=true;ratio=sc/10;if(fu.trim())fb=(fb?fb+" ":"")+fu}
+ }
+ if(!aiUsed){
+  var pk=PRAISES[Math.floor(Math.random()*PRAISES.length)];
+  if(ratio>=0.75){fb=pk[1];seq=[[pk[0],pk[1]]]}
+  else if(ratio>=0.4){fb=MID[1]+" "+q.fu;seq=[[MID[0],MID[1]],[qid(S.i,"fu"),q.fu]]}
+  else{fb=BAD[1]+" "+q.fu;seq=[[BAD[0],BAD[1]],[qid(S.i,"fu"),q.fu]]}
+ }
  S.res.push({q:q.q,got:txt,ratio:ratio});
- var verdict,fb,seq;
- var pk=PRAISES[Math.floor(Math.random()*PRAISES.length)];
- if(ratio>=0.75){verdict="ممتاز 👏 إجابة شاملة!";fb=pk[1];seq=[[pk[0],pk[1]]]}
- else if(ratio>=0.4){verdict="كويس 👍 بس ناقصه حتة";fb=MID[1]+" "+q.fu;seq=[[MID[0],MID[1]],[qid(S.i,"fu"),q.fu]]}
- else{verdict="محتاج تركيز أكتر 🧐";fb=BAD[1]+" "+q.fu;seq=[[BAD[0],BAD[1]],[qid(S.i,"fu"),q.fu]]}
+ var verdict=ratio>=0.75?"ممتاز 👏 إجابة شاملة!":ratio>=0.4?"كويس 👍 بس ناقصه حتة":"محتاج تركيز أكتر 🧐";
  var b=bodyEl();b.innerHTML="";
  mk("small",{textContent:"سؤال "+(S.i+1)+" من "+S.qs.length},b);
  mk("div",{textContent:"❓ "+q.q},b).style.cssText="background:#fff;border-radius:10px;padding:10px;margin:8px 0;font-weight:700;line-height:1.8";
  mk("div",{textContent:"🗣️ إجابتك: "+txt},b).style.cssText="background:#fff;border-right:6px solid #c9a227;border-radius:10px;padding:10px;margin:8px 0;line-height:1.8";
  var v=mk("div",{textContent:verdict},b);v.style.cssText="font-weight:800;font-size:18px;margin:10px 0;color:"+(ratio>=0.4?"#0f7a43":"#b3261e");
  mk("div",{textContent:"💬 الممتحن: "+fb},b).style.cssText="background:#fff6d6;border-radius:10px;padding:10px;margin:8px 0;line-height:1.9";
+ if(aiUsed)mk("small",{textContent:"التقييم ده بالذكاء الاصطناعي 🤖"},b).style.cssText="color:#666;display:block;margin:2px 0 6px";
+ mk("div",{textContent:"✅ الإجابة النموذجية: "+q.model},b).style.cssText="background:#eef7f0;border:1px solid #0f7a43;border-radius:10px;padding:10px;margin:8px 0;line-height:1.9";
+ /* زرار التالي والإجابة النموذجية بيظهروا فورًا — الصوت بيكمل في الخلفية ومش بيعطّل الشاشة */
+ var nx=mk("button",{textContent:S.i+1<S.qs.length?"السؤال التالي ⬅":"إنهاء الامتحان 🏁"},b);nx.style.cssText=MAIN;
+ nx.onclick=function(){if(nx.disabled)return;nx.disabled=true;S.i++;if(S.i<S.qs.length)askQ();else finish()};
  say("الممتحن بيرد… 🎧");
- speakSeq(seq,function(){
-  say("");
-  mk("div",{textContent:"✅ الإجابة النموذجية: "+q.model},b).style.cssText="background:#eef7f0;border:1px solid #0f7a43;border-radius:10px;padding:10px;margin:8px 0;line-height:1.9";
-  speakSeq([["model_lead",MLEAD],[qid(S.i,"model"),q.model]]);
-  var nx=mk("button",{textContent:S.i+1<S.qs.length?"السؤال التالي ⬅":"إنهاء الامتحان 🏁"},b);nx.style.cssText=MAIN;
-  nx.onclick=function(){if(nx.disabled)return;nx.disabled=true;S.i++;if(S.i<S.qs.length)askQ();else finish()};
- });
+ speakSeq(seq,function(){say("");speakSeq([["model_lead",MLEAD],[qid(S.i,"model"),q.model]])});
 }
 function finish(){
  var b=bodyEl();b.innerHTML="";
