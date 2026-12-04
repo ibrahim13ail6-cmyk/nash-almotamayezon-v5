@@ -39,10 +39,12 @@
     name() { try { return (typeof user !== "undefined" && user) || "طالب"; } catch (e) { return "طالب"; } },
     ok() { try { return typeof db !== "undefined" && !!db && !!UID; } catch (e) { return false; } },
     async list() {
-      const s = await db.collection("comp").get();
-      return s.docs.map(d => Object.assign({ id: d.id }, d.data()));
+      // المسابقات بتيجي من ملف comp_exams.js في الريبو (بنشرها إحنا)، وأي مستندات في comp/ لو موجودة بتتضاف.
+      const local = (window.COMP_EXAMS || []).map(x => Object.assign({}, x));
+      let remote = [];
+      try { const sn = await db.collection("comp").get(); remote = sn.docs.map(d => Object.assign({ id: d.id }, d.data())); } catch (e) { remote = []; }
+      return local.concat(remote);
     },
-    async get(id) { const d = await db.doc("comp/" + id).get(); return d.exists ? Object.assign({ id: d.id }, d.data()) : null; },
     async myEntry(id) {
       if (!UID) return null;
       const d = await db.doc("comp/" + id + "/entries/" + UID).get();
@@ -58,12 +60,6 @@
       const s = await db.collection("comp/" + id + "/board").get();
       return s.docs.map(d => d.data());
     },
-    async isAdmin() {
-      // القواعد بتسمح للمشرف بس بقراءة كل ردود المسابقات، فمحاولة قراءة مجموعة ردود = اختبار صلاحية.
-      try { if (!UID) return false; await db.collection("comp/_probe/entries").limit(1).get(); return true; } catch (e) { return false; }
-    },
-    async saveExam(id, ex) { if (id) await db.doc("comp/" + id).set(ex, { merge: true }); else await db.collection("comp").add(ex); },
-    async delExam(id) { await db.doc("comp/" + id).delete(); }
   };
   const A = () => window.__COMP_ADAPTER || real;
 
@@ -112,9 +108,7 @@
 
   /* ---------- شاشة القائمة ---------- */
   async function open() {
-    P('<h2>🏆 المسابقات</h2><p class="msg" style="margin:0 0 8px">امتحان بوقت محدد: تدخل في الوقت بس، ولك مؤقت خاص، والترتيب بالدرجة ثم السرعة.</p><div class="list" id="cp-list"><div class="empty">جاري التحميل…</div></div><button class="back" id="cp-adm" style="margin-top:14px">⚙️ إدارة المسابقات</button>', () => { if (typeof subjects === "function") subjects(); });
-    const adm = document.getElementById("cp-adm");
-    if (adm) adm.onclick = () => adminGate();
+    P('<h2>🏆 المسابقات</h2><p class="msg" style="margin:0 0 8px">امتحان بوقت محدد: تدخل في الوقت بس، ولك مؤقت خاص، والترتيب بالدرجة ثم السرعة.</p><div class="list" id="cp-list"><div class="empty">جاري التحميل…</div></div>', () => { if (typeof subjects === "function") subjects(); });
     const box = document.getElementById("cp-list");
     if (!A().ok()) { box.innerHTML = '<div class="empty">سجّل دخولك الأول عشان تشوف المسابقات.</div>'; return; }
     try {
@@ -390,153 +384,48 @@
   }
   function fmtShort(sec) { const s = Math.max(0, Math.round(sec || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 
-  /* ---------- الإدارة ---------- */
-  function adminGate() {
-    P('<h2>⚙️ إدارة المسابقات</h2><div id="cp-g"><div class="empty">جاري التحقق…</div></div><button class="btn alt" id="cp-gb">رجوع</button>', () => open());
-    document.getElementById("cp-gb").onclick = () => open();
-    A().isAdmin().then(yes => {
-      if (yes) return adminHome();
-      const u = (function () { try { return (typeof auth !== "undefined" && auth && auth.currentUser) || {}; } catch (e) { return {}; } })();
-      const g = document.getElementById("cp-g");
-      g.innerHTML = '<div class="empty">الصفحة دي للمشرف بس.<br>لو انت المشرف: ابعت «معرّف الحساب» اللي تحت مرة واحدة ويتفعّل حسابك.</div>' +
-        '<div class="q" style="text-align:center"><div class="msg" style="margin:0">حسابك</div><b dir="ltr" style="font-size:13px;word-break:break-all">' + E(u.email || "—") + '</b>' +
-        '<div class="msg" style="margin:8px 0 0">معرّف الحساب (UID)</div><b dir="ltr" style="font-size:13px;word-break:break-all">' + E(A().uid() || "—") + '</b></div>' +
-        '<button class="btn alt" id="cp-cp">📋 نسخ معرّف الحساب</button>';
-      const b = document.getElementById("cp-cp");
-      if (b) b.onclick = () => {
-        const id = String(A().uid() || "");
-        const done = () => T("اتنسخ ✓ ابعته للمشرف");
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id).then(done, () => T(id));
-          else T(id);
-        } catch (e) { T(id); }
-      };
-    }).catch(() => { const g = document.getElementById("cp-g"); if (g) g.innerHTML = '<div class="empty">تعذر التحقق. سجّل دخولك الأول.</div>'; });
-  }
-
-  async function adminHome() {
-    P('<h2>⚙️ المسابقات — إدارة</h2><div class="list" id="cp-ah"><div class="empty">جاري التحميل…</div></div><button class="btn" id="cp-new" style="margin-top:12px">➕ مسابقة جديدة</button><button class="btn alt" id="cp-hb">رجوع</button>', () => open());
-    document.getElementById("cp-hb").onclick = () => open();
-    document.getElementById("cp-new").onclick = () => adminEdit(null);
-    const box = document.getElementById("cp-ah");
-    try {
-      const all = (await A().list()).sort((a, b) => (+b.startAt || 0) - (+a.startAt || 0));
-      if (!all.length) { box.innerHTML = '<div class="empty">مفيش مسابقات. اضغط «مسابقة جديدة».</div>'; return; }
-      box.innerHTML = all.map((ex, i) => '<button class="opt cp-ae" data-i="' + i + '"><span>' + (ex.published === false ? "📝" : "✅") + '</span>' + E(ex.title || "مسابقة") +
-        '<small>' + E(fmtWhen(ex.startAt)) + ' · ' + E(statusText(ex)) + '</small></button>').join("");
-      box.querySelectorAll(".cp-ae").forEach((b, i) => b.onclick = () => adminExam(all[i]));
-    } catch (e) { box.innerHTML = '<div class="empty">تعذر التحميل (' + E(e && e.code || "خطأ") + '). اتأكد من نشر قواعد Firestore.</div>'; }
-  }
-
-  function adminExam(ex) {
-    P('<h2>' + E(ex.title || "مسابقة") + '</h2><div class="msg" style="margin:0 0 8px">' + E(fmtWhen(ex.startAt)) + ' ← ' + E(fmtWhen(ex.endAt)) + ' · ' + E(statusText(ex)) + '</div>' +
-      '<button class="btn" id="cp-ar">📊 النتايج والترتيب</button><button class="btn alt" id="cp-ae2">✏️ تعديل المسابقة</button><button class="btn alt" id="cp-ad">🗑️ حذف</button><button class="btn alt" id="cp-ab">رجوع</button>', () => adminHome());
-    document.getElementById("cp-ar").onclick = () => adminResults(ex);
-    document.getElementById("cp-ae2").onclick = () => adminEdit(ex);
-    document.getElementById("cp-ab").onclick = () => adminHome();
-    document.getElementById("cp-ad").onclick = async () => {
-      if (!confirm("حذف المسابقة وكل ردودها؟ مش هينفع نرجّعها.")) return;
-      try { await A().delExam(ex.id); T("اتحذفت"); adminHome(); } catch (e) { T("تعذر الحذف (" + (e && e.code || "خطأ") + ")"); }
-    };
-  }
-
-  async function adminResults(ex) {
-    P('<h2>📊 نتايج: ' + E(ex.title || "مسابقة") + '</h2><div class="msg" id="cp-rm">جاري التحميل…</div><div id="cp-rx"></div><button class="btn alt" id="cp-rb">رجوع</button>', () => adminExam(ex));
-    document.getElementById("cp-rb").onclick = () => adminExam(ex);
-    const m = document.getElementById("cp-rm"), box = document.getElementById("cp-rx");
-    try {
-      const all = (await A().allEntries(ex.id)).filter(r => r && r.status === "submitted");
-      const rows = rank(all);
-      if (!rows.length) { m.textContent = "محدش سلّم لسه."; return; }
-      const done = rows.length, started = (await A().allEntries(ex.id)).length;
-      const avg = rows.reduce((a, r) => a + (+r.total || 0), 0) / rows.length;
-      m.innerHTML = "سلّم " + done + " من " + started + " دخلوا · متوسط الدرجات " + (Math.round(avg * 10) / 10) + " من " + totalPoints(ex) +
-        (boardOpen(ex) ? " · <b>الترتيب ظاهر للطلبة دلوقتي</b>" : " · الترتيب هيظهر للطلبة بعد " + fmtLeft(boardAt(ex) - now()));
-      box.innerHTML = '<div class="msg" style="margin:10px 0 4px;color:var(--ink);font-weight:bold">العشرة الأوائل</div>' +
-        rows.slice(0, 10).map((r, i) => rowHtml(r, i + 1, false, ex, flag(r))).join("") +
-        (rows.length > 10 ? '<div class="msg" style="margin:12px 0 4px;color:var(--ink);font-weight:bold">كل المشاركين</div>' + rows.map((r, i) => rowHtml(r, i + 1, false, ex, flag(r))).join("") : "") +
-        '<button class="btn alt" id="cp-csv" style="margin-top:12px">⬇️ حفظ النتايج (CSV)</button>';
-      const csv = document.getElementById("cp-csv");
-      if (csv) csv.onclick = () => {
-        const head = ["الترتيب", "الاسم", "الدرجة", "من", "الاختياري", "المقالي", "الوقت (ث)", "مرات الخروج", "ثواني الخروج", "وقت التسليم"];
-        const lines = [head.join(",")].concat(rows.map((r, i) => [i + 1, q(r.name), r.total, totalPoints(ex), r.mcqScore, r.essayScore, r.timeSec, +r.awayCount || 0, +r.awaySec || 0, new Date(+r.submittedAt || 0).toLocaleString("ar-EG")].map(q).join(",")));
-        const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
-        if (typeof save === "function") save("نتايج_مسابقة.csv", blob).then(x => T(x || "تم الحفظ")).catch(() => T("تعذر الحفظ"));
-        else { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = "results.csv"; a.click(); }
-      };
-    } catch (e) { m.textContent = "تعذر تحميل النتايج (" + E(e && e.code || "خطأ") + ")."; }
-  }
   const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
   function flag(r) {
     const n = +r.awayCount || 0, sec = +r.awaySec || 0;
     return n ? "⚠️ خرج من الصفحة " + n + " مرة (" + sec + " ث)" : "";
   }
 
-  /* ---------- إنشاء/تعديل مسابقة ---------- */
-  const toLocal = ms => { const d = new Date(ms || now()); const p = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); };
-  const fromLocal = s => { const t = new Date(s).getTime(); return isNaN(t) ? 0 : t; };
-
-  function adminEdit(ex) {
-    const isNew = !ex;
-    const x = ex || { title: "", subject: (typeof SUBJECTS !== "undefined" && SUBJECTS[0] && SUBJECTS[0][0]) || "محاصيل", startAt: now() + 3600000, endAt: now() + 3600000 + 7200000, durMin: 60, boardDelayMin: 120, published: false, questions: [] };
-    const qs = JSON.parse(JSON.stringify(x.questions || []));
-    const subj = (typeof SUBJECTS !== "undefined" ? SUBJECTS.map(s => s[0]) : ["محاصيل"]);
-    P('<h2>' + (isNew ? "➕ مسابقة جديدة" : "✏️ تعديل المسابقة") + '</h2>' +
-      '<label>عنوان المسابقة</label><input type="text" id="f-t" value="' + E(x.title || "") + '" placeholder="مثال: مسابقة المحاصيل — المحاضرة الأولى">' +
-      '<label>المادة</label><select id="f-s">' + subj.map(s => '<option' + (s === x.subject ? " selected" : "") + '>' + E(s) + '</option>').join("") + '</select>' +
-      '<label>تبدأ</label><input type="datetime-local" id="f-a" value="' + toLocal(x.startAt) + '">' +
-      '<label>تنتهي (بعد كده مفيش دخول)</label><input type="datetime-local" id="f-e" value="' + toLocal(x.endAt) + '">' +
-      '<label>مدة الامتحان للطالب (دقيقة)</label><input type="number" id="f-d" min="1" max="600" value="' + (+x.durMin || 60) + '">' +
-      '<label>الترتيب يظهر للطلبة بعد نهاية المسابقة بـ (دقيقة)</label><input type="number" id="f-b" min="0" max="10080" value="' + (+x.boardDelayMin == null ? 120 : +x.boardDelayMin) + '">' +
-      '<label>الحالة</label><select id="f-p"><option value="0"' + (x.published === false ? " selected" : "") + '>مسودة (الطلبة مش شايفينها)</option><option value="1"' + (x.published !== false ? " selected" : "") + '>منشورة</option></select>' +
-      '<div class="msg" style="margin:12px 0 4px;color:var(--ink);font-weight:bold">الأسئلة</div><div id="f-qs"></div>' +
-      '<div class="row" style="border:none;padding:0"><button class="btn alt" id="f-mcq" style="margin:0">➕ اختياري</button><button class="btn alt" id="f-ess" style="margin:0">➕ مقالي</button></div>' +
-      '<button class="btn" id="f-save" style="margin-top:14px">💾 حفظ</button><button class="btn alt" id="f-bk">إلغاء</button>', () => adminHome());
-    document.getElementById("f-bk").onclick = () => adminHome();
-
-    const drawQ = () => {
-      const box = document.getElementById("f-qs");
-      box.innerHTML = qs.map((q, i) => '<div class="q"><div class="msg" style="margin:0;text-align:right">سؤال ' + (i + 1) + ' · ' + (q.t === "essay" ? "مقالي" : "اختياري") + '</div>' +
-        '<textarea data-i="' + i + '" data-f="q" rows="2" style="width:100%;margin-top:6px;padding:9px;font-family:inherit;font-size:14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)">' + E(q.q || "") + '</textarea>' +
-        (q.t === "essay" ?
-          '<div class="msg" style="text-align:right;margin:6px 0 2px">الإجابة النموذجية (للتصحيح)</div><textarea data-i="' + i + '" data-f="m" rows="3" style="width:100%;padding:9px;font-family:inherit;font-size:14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)">' + E(q.m || "") + '</textarea>' +
-          '<div class="msg" style="text-align:right;margin:6px 0 2px">كلمات مفتاحية (بينهم فاصلة) — للتصحيح البديل لو الذكاء الاصطناعي فشل</div><input type="text" data-i="' + i + '" data-f="k" value="' + E((q.k || []).join(", ")) + '">' :
-          [0, 1, 2, 3].map(j => '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="radio" name="c' + i + '" data-i="' + i + '" data-f="c" value="' + j + '"' + (+q.c === j ? " checked" : "") + '><input type="text" data-i="' + i + '" data-f="o' + j + '" value="' + E((q.o || [])[j] || "") + '" placeholder="' + LET[j] + '" style="flex:1;margin:0"></div>').join("") +
-          '<div class="msg" style="text-align:right;margin-top:4px">اختار دايرة الإجابة الصح</div>') +
-        '<div style="display:flex;gap:8px;margin-top:8px"><label style="flex:1;margin:0"><span class="msg">درجة السؤال</span><input type="number" min="0.5" step="0.5" data-i="' + i + '" data-f="p" value="' + (+q.p || 1) + '"></label><button class="tb" data-del="' + i + '" style="align-self:flex-end;color:var(--bad)">🗑️</button></div></div>').join("");
-      box.querySelectorAll("[data-f]").forEach(el => el.onchange = el.oninput = () => {
-        const i = +el.dataset.i, f = el.dataset.f, v = el.value;
-        if (f === "q") qs[i].q = v;
-        else if (f === "m") qs[i].m = v;
-        else if (f === "p") qs[i].p = +v || 1;
-        else if (f === "k") qs[i].k = v.split(/[,،]/).map(s => s.trim()).filter(Boolean);
-        else if (f === "c") qs[i].c = +v;
-        else if (f.indexOf("o") === 0) { qs[i].o = qs[i].o || ["", "", "", ""]; qs[i].o[+f.slice(1)] = v; }
+  /* ---------- صفحة النتايج (خاصة، مش مربوطة بالمنصة) ---------- */
+  const ROWS = {};
+  async function resultsPage() {
+    P('<h2>📊 نتايج المسابقات</h2><div class="msg" style="margin:0 0 8px">صفحة خاصة — بتقرا سطور الترتيب المنشورة بعد كل مسابقة.</div><div id="rp"><div class="empty">جاري التحميل…</div></div>', null);
+    const box = document.getElementById("rp");
+    if (!A().ok()) { box.innerHTML = '<div class="empty">سجّل دخولك الأول، وبعدين افتح الصفحة تاني.</div>'; return; }
+    try {
+      const exs = (await A().list()).filter(x => x && x.published !== false).sort((a, b) => (+b.startAt || 0) - (+a.startAt || 0));
+      if (!exs.length) { box.innerHTML = '<div class="empty">مفيش مسابقات.</div>'; return; }
+      let html = "";
+      for (const ex of exs) {
+        let rows = [];
+        try { rows = rank(await A().boardRows(ex.id)).filter(r => r && r.uid); } catch (e) { rows = []; }
+        ROWS[ex.id] = rows;
+        html += '<div class="q"><b>' + E(ex.title || "مسابقة") + '</b><div class="msg" style="margin:2px 0 8px">' + E(fmtWhen(ex.startAt)) + ' · ' + E(statusText(ex)) + ' · ' + rows.length + ' مشارك</div>';
+        if (!rows.length) html += '<div class="empty">مفيش نتايج منشورة لسه' + (boardOpen(ex) ? "" : " (بتظهر بعد " + fmtLeft(boardAt(ex) - now()) + ")") + '.</div>';
+        else {
+          html += rows.slice(0, 10).map((r, i) => rowHtml(r, i + 1, false, ex, flag(r))).join("");
+          if (rows.length > 10) html += '<details style="margin-top:8px"><summary>كل المشاركين (' + rows.length + ')</summary>' + rows.map((r, i) => rowHtml(r, i + 1, false, ex, flag(r))).join("") + '</details>';
+          html += '<button class="btn alt rp-csv" data-i="' + E(ex.id) + '" style="margin-top:10px">⬇️ حفظ CSV</button>';
+        }
+        html += '</div>';
+      }
+      box.innerHTML = html;
+      box.querySelectorAll(".rp-csv").forEach(b => b.onclick = () => {
+        const ex = exs.find(x => x.id === b.dataset.i), rows = ROWS[b.dataset.i] || [];
+        const head = ["الترتيب", "الاسم", "الدرجة", "من", "الاختياري", "المقالي", "الوقت (ث)", "مرات الخروج", "ثواني الخروج", "وقت التسليم"];
+        const lines = [head.join(",")].concat(rows.map((r, i) => [i + 1, q(r.name), r.total, totalPoints(ex), r.mcqScore, r.essayScore, r.timeSec, +r.awayCount || 0, +r.awaySec || 0, new Date(+r.submittedAt || 0).toLocaleString("ar-EG")].map(q).join(",")));
+        const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+        if (typeof save === "function") save("نتايج_مسابقة.csv", blob).then(x => T(x || "تم الحفظ")).catch(() => T("تعذر الحفظ"));
+        else { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = "results.csv"; a.click(); }
       });
-      box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { qs.splice(+b.dataset.del, 1); drawQ(); });
-    };
-    drawQ();
-    document.getElementById("f-mcq").onclick = () => { qs.push({ t: "mcq", q: "", o: ["", "", "", ""], c: 0, p: 1 }); drawQ(); };
-    document.getElementById("f-ess").onclick = () => { qs.push({ t: "essay", q: "", m: "", k: [], p: 5 }); drawQ(); };
-    document.getElementById("f-save").onclick = async () => {
-      const title = document.getElementById("f-t").value.trim();
-      const startAt = fromLocal(document.getElementById("f-a").value), endAt = fromLocal(document.getElementById("f-e").value);
-      const durMin = +document.getElementById("f-d").value || 60, boardDelayMin = +document.getElementById("f-b").value;
-      const published = document.getElementById("f-p").value === "1";
-      if (!title) return T("اكتب عنوان المسابقة");
-      if (!startAt || !endAt) return T("حدد وقت البداية والنهاية");
-      if (endAt <= startAt) return T("وقت النهاية لازم يكون بعد البداية");
-      const bad = qs.findIndex(q => !String(q.q || "").trim());
-      if (bad >= 0) return T("سؤال " + (bad + 1) + " فاضي");
-      if (!qs.length) return T("ضيف سؤال واحد على الأقل");
-      const doc = { title, subject: document.getElementById("f-s").value, startAt, endAt, durMin, boardDelayMin, published, questions: qs, updatedAt: now() };
-      if (isNew) doc.createdAt = now();
-      try { await A().saveExam(isNew ? null : ex.id, doc); T("تم الحفظ ✓"); adminHome(); }
-      catch (e) { T("تعذر الحفظ (" + (e && e.code || "خطأ") + ")"); }
-    };
+    } catch (e) { box.innerHTML = '<div class="empty">تعذر تحميل النتايج (' + E(e && e.code || "خطأ") + ').</div>'; }
   }
 
-  window.__comp = { open, board, adminGate };
+  window.__comp = { open, board, resultsPage };
   /* زرار في قائمة المواد/الرئيسية */
   function tile() {
     try {

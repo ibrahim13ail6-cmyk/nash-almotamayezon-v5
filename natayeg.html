@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>نتايج المسابقات</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo.jpg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>نتايج المسابقات</h1></header>
+<main><div class="card" id="app"><div class="empty">جاري التحميل…</div></div></main>
+<footer><b>كلية الزراعة – نحن المتميزون</b></footer>
+<script src="core.js"></script>
+<script src="comp.js"></script>
+<script>
+(function () {
+  function go() { try { if (window.__comp && window.__comp.resultsPage) window.__comp.resultsPage(); } catch (e) { } }
+  try {
+    if (typeof auth !== "undefined" && auth) auth.onAuthStateChanged(function (u) { if (u) setTimeout(go, 400); });
+    else setTimeout(go, 400);
+  } catch (e) { setTimeout(go, 600); }
+})();
+</script>
+</body>
+</html>

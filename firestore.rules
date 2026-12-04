@@ -22,30 +22,36 @@ service cloud.firestore {
     }
 
     // ===== المسابقات =====
-    // المشرف: معرّف حسابه (UID) مكتوب هنا بس، مفيش كود سري في الكود أو في الريبو.
-    // تحط الـUID بتاع حساب المشرف مكان ADMIN_UID_1 (وتقدر تضيف أكتر من واحد بنفس الشكل).
+    // أسئلة المسابقات بتتنشر من الريبو (comp_exams.js) — مفيش حد بيكتب مستندات المسابقة من الموقع.
+    // الطالب بيكتب رده وسطر ترتيبه بس، وفي وقته بس. ومحدش يقرا رد حد غير صاحبه.
     function signedIn(){ return request.auth != null; }
-    function isAdmin(){ return signedIn() && request.auth.uid in ['ADMIN_UID_1']; }
-    function examDoc(id){ return get(/databases/$(database)/documents/comp/$(id)).data; }
+    // لو فيه مستند للمسابقة في comp/{id} نستخدم وقته في القواعد؛ ولو المسابقة متعرّفة في comp_exams.js بس
+    // (الحالة الحالية) القواعد مش بتعرف وقتها، فالتوقيت بيتفرض في التطبيق نفسه.
+    function hasExam(id){ return exists(/databases/$(database)/documents/comp/$(id)); }
+    function examStart(id){ return hasExam(id) ? get(/databases/$(database)/documents/comp/$(id)).data.startAt : 0; }
+    function examEnd(id){ return hasExam(id) ? get(/databases/$(database)/documents/comp/$(id)).data.endAt : 0; }
+    function examDelay(id){ return hasExam(id) ? get(/databases/$(database)/documents/comp/$(id)).data.boardDelayMin : 0; }
 
     match /comp/{examId} {
       allow read: if signedIn();
-      allow create, update, delete: if isAdmin();
+      allow create, update, delete: if false;
       // رد الطالب: بيبدأ ويعدّل في وقته هو بس، ومحدش يقراه غير صاحبه أو المشرف
       match /entries/{uid} {
-        allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow read: if signedIn() && request.auth.uid == uid;
         allow create, update: if signedIn() && request.auth.uid == uid
-          && request.time.toMillis() >= examDoc(examId).startAt
-          && request.time.toMillis() <= examDoc(examId).endAt + 600000;
+          && (examEnd(examId) == 0
+            || (request.time.toMillis() >= examStart(examId)
+              && request.time.toMillis() <= examEnd(examId) + 600000));
         allow delete: if false;
       }
       // سطر الترتيب العام: الاسم والدرجة والوقت بس، وبيظهر للطلبة بعد وقت المسابقة + مدة التأخير
       match /board/{uid} {
-        allow read: if isAdmin() || (signedIn()
-          && request.time.toMillis() >= examDoc(examId).endAt + examDoc(examId).boardDelayMin * 60000);
+        allow read: if signedIn()
+          && (examEnd(examId) == 0
+            || request.time.toMillis() >= examEnd(examId) + examDelay(examId) * 60000);
         allow create, update: if signedIn() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['uid','name','total','mcqScore','essayScore','timeSec','submittedAt'])
-          && request.time.toMillis() <= examDoc(examId).endAt + 600000;
+          && request.resource.data.keys().hasOnly(['uid','name','total','mcqScore','essayScore','timeSec','submittedAt','awayCount','awaySec'])
+          && (examEnd(examId) == 0 || request.time.toMillis() <= examEnd(examId) + 600000);
         allow delete: if false;
       }
     }
