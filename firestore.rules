@@ -22,18 +22,11 @@ service cloud.firestore {
     }
 
     // ===== المسابقات =====
-    // المشرف: حساب واحد بس بيتفعّل بكود لمرة واحدة (admins/{uid})، والكتابة في القواعد بس مش في الكود.
+    // المشرف: معرّف حسابه (UID) مكتوب هنا بس، مفيش كود سري في الكود أو في الريبو.
+    // تحط الـUID بتاع حساب المشرف مكان ADMIN_UID_1 (وتقدر تضيف أكتر من واحد بنفس الشكل).
     function signedIn(){ return request.auth != null; }
-    function isAdmin(){ return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function isAdmin(){ return signedIn() && request.auth.uid in ['ADMIN_UID_1']; }
     function examDoc(id){ return get(/databases/$(database)/documents/comp/$(id)).data; }
-
-    match /admins/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
-      allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['code','at'])
-        && request.resource.data.code == 'MZ-7Q4K-2026';
-      allow update, delete: if false;
-    }
 
     match /comp/{examId} {
       allow read: if signedIn();

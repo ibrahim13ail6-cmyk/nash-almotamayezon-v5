@@ -58,8 +58,10 @@
       const s = await db.collection("comp/" + id + "/board").get();
       return s.docs.map(d => d.data());
     },
-    async isAdmin() { try { if (!UID) return false; const d = await db.doc("admins/" + UID).get(); return d.exists; } catch (e) { return false; } },
-    async claim(code) { await db.doc("admins/" + UID).set({ code: String(code || ""), at: Date.now() }); },
+    async isAdmin() {
+      // القواعد بتسمح للمشرف بس بقراءة كل ردود المسابقات، فمحاولة قراءة مجموعة ردود = اختبار صلاحية.
+      try { if (!UID) return false; await db.collection("comp/_probe/entries").limit(1).get(); return true; } catch (e) { return false; }
+    },
     async saveExam(id, ex) { if (id) await db.doc("comp/" + id).set(ex, { merge: true }); else await db.collection("comp").add(ex); },
     async delExam(id) { await db.doc("comp/" + id).delete(); }
   };
@@ -390,17 +392,24 @@
 
   /* ---------- الإدارة ---------- */
   function adminGate() {
-    P('<h2>⚙️ إدارة المسابقات</h2><div class="msg" style="margin:0 0 8px">الصفحة دي للمشرف بس.</div><div id="cp-g"><div class="empty">جاري التحقق…</div></div><button class="btn alt" id="cp-gb">رجوع</button>', () => open());
+    P('<h2>⚙️ إدارة المسابقات</h2><div id="cp-g"><div class="empty">جاري التحقق…</div></div><button class="btn alt" id="cp-gb">رجوع</button>', () => open());
     document.getElementById("cp-gb").onclick = () => open();
     A().isAdmin().then(yes => {
-      const g = document.getElementById("cp-g");
       if (yes) return adminHome();
-      g.innerHTML = '<label for="cp-code">كود المشرف (مرة واحدة بس على حسابك)</label><input type="text" id="cp-code" placeholder="الكود" autocomplete="off"><button class="btn" id="cp-claim">تأكيد</button>';
-      document.getElementById("cp-claim").onclick = async () => {
-        const c = (document.getElementById("cp-code").value || "").trim();
-        if (!c) return T("اكتب الكود");
-        try { await A().claim(c); if (await A().isAdmin()) { T("تم تفعيل حسابك كمشرف ✓"); adminHome(); } else T("الكود غير صحيح"); }
-        catch (e) { T("الكود غير صحيح أو غير مفعّل (" + (e && e.code || "خطأ") + ")"); }
+      const u = (function () { try { return (typeof auth !== "undefined" && auth && auth.currentUser) || {}; } catch (e) { return {}; } })();
+      const g = document.getElementById("cp-g");
+      g.innerHTML = '<div class="empty">الصفحة دي للمشرف بس.<br>لو انت المشرف: ابعت «معرّف الحساب» اللي تحت مرة واحدة ويتفعّل حسابك.</div>' +
+        '<div class="q" style="text-align:center"><div class="msg" style="margin:0">حسابك</div><b dir="ltr" style="font-size:13px;word-break:break-all">' + E(u.email || "—") + '</b>' +
+        '<div class="msg" style="margin:8px 0 0">معرّف الحساب (UID)</div><b dir="ltr" style="font-size:13px;word-break:break-all">' + E(A().uid() || "—") + '</b></div>' +
+        '<button class="btn alt" id="cp-cp">📋 نسخ معرّف الحساب</button>';
+      const b = document.getElementById("cp-cp");
+      if (b) b.onclick = () => {
+        const id = String(A().uid() || "");
+        const done = () => T("اتنسخ ✓ ابعته للمشرف");
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id).then(done, () => T(id));
+          else T(id);
+        } catch (e) { T(id); }
       };
     }).catch(() => { const g = document.getElementById("cp-g"); if (g) g.innerHTML = '<div class="empty">تعذر التحقق. سجّل دخولك الأول.</div>'; });
   }
