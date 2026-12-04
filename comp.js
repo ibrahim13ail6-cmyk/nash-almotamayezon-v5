@@ -434,9 +434,22 @@
     };
     const onHid = () => { if (document.hidden) flush(); };
     document.addEventListener("visibilitychange", onHid);
-    window.addEventListener("pagehide", flush);
-    window.addEventListener("beforeunload", flush);
-    CLEAN.push(function () { document.removeEventListener("visibilitychange", onHid); window.removeEventListener("pagehide", flush); window.removeEventListener("beforeunload", flush); });
+    /* الخروج من صفحة الامتحان = قفل المحاولة: بنحفظ اللي في المربعات وبنسلّم باللي اتحفظ،
+       فمفيش رجوع تلقائي للمحاولة بعد الخروج. (تبديل التطبيق أو قفل الشاشة مش خروج، المحاولة بتفضل مفتوحة.) */
+    let leaving = false;
+    const onLeave = () => {
+      if (leaving) return;
+      leaving = true;
+      flush();
+      const t = now();
+      try {
+        A().saveEntry(ex.id, { mcq: ans, essay: es, savedAt: t, status: "submitted", submittedAt: t, timeSec: Math.max(0, Math.round((t - (+entry.startedAt || t)) / 1000)) }).catch(() => { });
+      } catch (e) { }
+      actClear();
+    };
+    window.addEventListener("pagehide", onLeave);
+    window.addEventListener("beforeunload", onLeave);
+    CLEAN.push(function () { document.removeEventListener("visibilitychange", onHid); window.removeEventListener("pagehide", onLeave); window.removeEventListener("beforeunload", onLeave); });
     /* فتح الكاميرا/الاستوديو: بنحفظ الأول وبعدين بنفتح، ومفيش أي تنقّل في الصفحة */
     const pick = i => {
       flush();
@@ -802,46 +815,6 @@
       });
     } catch (e) { box.innerHTML = '<div class="empty">تعذر تحميل النتايج (' + E(e && e.code || "خطأ") + ').</div>'; }
   }
-
-  /* ---------- رجوع تلقائي للامتحان ---------- */
-  /* لو الطالب كان بيحل والصفحة اتعملهلها reload أو الموبايل قفل التاب (كاميرا/مكالمة/ذاكرة)،
-     بنرجّعه لنفس المحاولة من السيرفر. الوقت من deadline المحفوظ، فمفيش وقت زيادة. */
-  let autoDone = false;
-  (function autoResume() {
-    const a = actGet();
-    if (!a || !a.id || autoDone) return;
-    let tries = 0;
-    const tk = setInterval(async () => {
-      tries++;
-      if (autoDone) { clearInterval(tk); return; }
-      try { if (typeof A().ok === "function" && !A().ok()) { if (tries > 60) clearInterval(tk); return; } } catch (e) { }
-      clearInterval(tk); autoDone = true;
-      try {
-        if (a.att) window.__cpTestAtt = a.att;
-        let ex = null;
-        if (String(a.id).indexOf("T:") === 0) {
-          if (typeof A().testDoc !== "function") return actClear();
-          const d = await A().testDoc(a.hash);
-          if (!d) return actClear();
-          const t = now();
-          ex = { id: a.id, hash: a.hash, test: true, srv: true, title: (d.title || "مسابقة") + " (تجربة)", subject: d.subject || "", startAt: t - 1000, endAt: t + 86400000, durMin: +d.durMin || 60, questions: d.questions || [], nQ: (d.questions || []).length, totalPts: 0 };
-        } else {
-          const all = await A().list();
-          ex = (all || []).filter(x => x && x.id === a.id)[0] || null;
-        }
-        if (!ex) return actClear();
-        const entry = await A().myEntry(a.id);
-        if (!entry || entry.status === "submitted") return actClear();
-        if (now() > (+entry.deadline || 0)) {
-          /* الوقت خلص وهو بره الصفحة: بنسلّم اللي اتحفظ بدل ما نسيب المحاولة معلقة */
-          try { await submit(ex, entry, entry.mcq || {}, entry.essay || {}, true, { n: +entry.awayCount || 0, ms: (+entry.awaySec || 0) * 1000 }); } catch (e) { }
-          return actClear();
-        }
-        if (typeof toast === "function") toast("رجعت لنفس الامتحان، الوقت ماشي");
-        await enter(ex);
-      } catch (e) { actClear(); }
-    }, 500);
-  })();
 
   /* ---------- نتيجتي: مكان مخصص لدرجة الطالب + ترتيب المسابقة، وبيظهر بس بعد اعتماد المدرّس ---------- */
   function lbBlock(ex) {
