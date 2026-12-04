@@ -427,6 +427,8 @@
     };
     const save = () => { if (saveT) return; saveT = setTimeout(doSave, SAVE_MS); };
     const saveNow = () => { if (saveT) { clearTimeout(saveT); saveT = null; } doSave(); };
+    /* بصمة المحاولة في المتصفح: بتتحدّث مع كل تغيير، عشان لو الصفحة رجعت خلال 30 ثانية نكمل نفس المحاولة */
+    const mark = left => actSave({ id: ex.id, hash: ex.hash || null, att: ex.test ? window.__cpTestAtt : null, ts: now(), left: left ? 1 : 0 });
     /* حفظ فوري: بننقل اللي في المربعات لـ es قبل أي حفظ، عشان مفيش حرف يتضيع لو الصفحة اتقفلت */
     const flush = () => {
       try { document.querySelectorAll(".cp-ta").forEach(ta => { es[ta.dataset.i] = ta.value; }); } catch (e) { }
@@ -441,11 +443,7 @@
       if (leaving) return;
       leaving = true;
       flush();
-      const t = now();
-      try {
-        A().saveEntry(ex.id, { mcq: ans, essay: es, savedAt: t, status: "submitted", submittedAt: t, timeSec: Math.max(0, Math.round((t - (+entry.startedAt || t)) / 1000)) }).catch(() => { });
-      } catch (e) { }
-      actClear();
+      mark(1);
     };
     window.addEventListener("pagehide", onLeave);
     window.addEventListener("beforeunload", onLeave);
@@ -474,7 +472,7 @@
       const i = +l.dataset.i, j = +l.dataset.j;
       ans[i] = j;
       document.querySelectorAll('.q label[data-i="' + i + '"]').forEach(x => x.classList.toggle("sel", +x.dataset.j === j));
-      upd(); save();
+      upd(); mark(0); save();
     });
     const showPv = i => {
       const pv = document.querySelector('.cp-pv[data-i="' + i + '"]'), pk = document.querySelector('.cp-pick[data-i="' + i + '"]');
@@ -547,7 +545,7 @@
     document.querySelectorAll(".cp-ta").forEach(ta => {
       ta.oninput = () => {
         const i = ta.dataset.i; es[i] = ta.value;
-        save();
+        mark(0); save();
         upd();
       };
       ta.onblur = () => { es[ta.dataset.i] = ta.value; saveNow(); };
@@ -815,6 +813,49 @@
       });
     } catch (e) { box.innerHTML = '<div class="empty">تعذر تحميل النتايج (' + E(e && e.code || "خطأ") + ').</div>'; }
   }
+
+  /* ---------- مهلة الرجوع: 30 ثانية ---------- */
+  /* خرج من صفحة الامتحان؟ المحاولة بتفضل مفتوحة 30 ثانية بس:
+     رجع خلالها (reload أو قفل التاب أو الموبايل قطع) => بيكمل نفس المحاولة بنفس الوقت المتبقي.
+     عدّى الـ30 ثانية => المحاولة بتتقفل وتتسلّم باللي اتحفظ، ومفيش رجوع. */
+  const GRACE_MS = 30000;
+  let autoDone = false;
+  (function graceResume() {
+    const a = actGet();
+    if (!a || !a.id || autoDone) return;
+    let tries = 0;
+    const tk = setInterval(async () => {
+      tries++;
+      if (autoDone) { clearInterval(tk); return; }
+      try { if (typeof A().ok === "function" && !A().ok()) { if (tries > 60) clearInterval(tk); return; } } catch (e) { }
+      clearInterval(tk); autoDone = true;
+      try {
+        if (a.att) window.__cpTestAtt = a.att;
+        let ex = null;
+        if (String(a.id).indexOf("T:") === 0) {
+          if (typeof A().testDoc !== "function") return actClear();
+          const d = await A().testDoc(a.hash);
+          if (!d) return actClear();
+          const t = now();
+          ex = { id: a.id, hash: a.hash, test: true, srv: true, title: (d.title || "مسابقة") + " (تجربة)", subject: d.subject || "", startAt: t - 1000, endAt: t + 86400000, durMin: +d.durMin || 90, questions: d.questions || [] };
+        } else {
+          const all = await A().list();
+          ex = (all || []).filter(x => x && x.id === a.id)[0] || null;
+        }
+        if (!ex) return actClear();
+        const entry = await A().myEntry(a.id);
+        if (!entry || entry.status === "submitted") return actClear();
+        const age = now() - (+a.ts || 0);
+        if (age <= GRACE_MS && now() <= (+entry.deadline || 0)) {
+          if (typeof toast === "function") toast("رجعت لنفس المحاولة، الوقت ماشي");
+          await enter(ex);
+          return;
+        }
+        try { await submit(ex, entry, entry.mcq || {}, entry.essay || {}, true, { n: +entry.awayCount || 0, ms: (+entry.awaySec || 0) * 1000 }); } catch (e) { }
+        actClear();
+      } catch (e) { actClear(); }
+    }, 500);
+  })();
 
   /* ---------- نتيجتي: مكان مخصص لدرجة الطالب + ترتيب المسابقة، وبيظهر بس بعد اعتماد المدرّس ---------- */
   function lbBlock(ex) {
