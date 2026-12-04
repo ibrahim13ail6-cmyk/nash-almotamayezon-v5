@@ -45,7 +45,8 @@ var T=[
 "https://www.fao.org/4/ag127e/ag127e05.pdf",
 1
 ]
-]
+],
+"lec"
 ],
 [
 "التربة والحموضة والملوحة والماء",
@@ -106,7 +107,8 @@ var T=[
 "https://openknowledge.fao.org/server/api/core/bitstreams/00d8e499-f526-45e5-ac83-42d43d13037e/content",
 1
 ]
-]
+],
+"lec"
 ],
 [
 "تجهيز الأرض",
@@ -135,7 +137,8 @@ var T=[
 "https://www.fao.org/conservation-agriculture/in-practice/minimum-mechanical-soil-disturbance/en",
 0
 ]
-]
+],
+"sec"
 ],
 [
 "التقاوي والزراعة والخف",
@@ -188,7 +191,8 @@ var T=[
 "http://www.vercon.sci.eg/extpub/main.asp",
 0
 ]
-]
+],
+"sec"
 ],
 [
 "الري والصرف",
@@ -233,7 +237,8 @@ var T=[
 "https://www.fao.org/4/ai587e/ai587e.pdf",
 1
 ]
-]
+],
+"sec"
 ],
 [
 "التسميد والتغذية",
@@ -254,7 +259,8 @@ var T=[
 "https://openknowledge.fao.org/server/api/core/bitstreams/7d94c601-c597-4825-869a-0541b56d4ca9/content",
 1
 ]
-]
+],
+"sec"
 ],
 [
 "الحشائش",
@@ -283,7 +289,8 @@ var T=[
 "https://growiwm.org/wp-content/uploads/2019/11/IWMguide.pdf",
 1
 ]
-]
+],
+"sec"
 ],
 [
 "الدورة الزراعية",
@@ -304,7 +311,8 @@ var T=[
 "https://extension.wsu.edu/yakima/2025/03/22/crop-rotation/",
 0
 ]
-]
+],
+"lec"
 ],
 [
 "الحصاد وما بعده",
@@ -325,7 +333,8 @@ var T=[
 "https://www.fao.org/fileadmin/user_upload/inpho/docs/Post_Harvest_Compendium_-_WHEAT.pdf",
 1
 ]
-]
+],
+"sec"
 ],
 [
 "منظمات النمو",
@@ -346,25 +355,27 @@ var T=[
 "https://extension.missouri.edu/publications/g4258",
 0
 ]
-]
+],
+"lec"
 ]
 ];
 var n0=numbers;
 numbers=function(s,k,c){
- if(s!=="محاصيل"||c!=="src")return n0.apply(this,arguments);
- var back=function(){cats(s,k)},tot=0;
- var h='<h2>\ud83d\udd17 \u0642\u0633\u0645 \u0627\u0644\u0645\u0635\u0627\u062f\u0631 \u2013 \u0627\u0644\u0645\u062d\u0627\u0635\u064a\u0644</h2><p class="msg" style="margin:0 0 6px">\u0645\u0635\u0627\u062f\u0631 \u062e\u0627\u0631\u062c\u064a\u0629 \u0644\u0644\u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0625\u0636\u0627\u0641\u064a\u0629 \u0641\u0642\u0637\u060c \u0645\u0634 \u062c\u0632\u0621 \u0645\u0646 \u0645\u0646\u0647\u062c \u0627\u0644\u0643\u0644\u064a\u0629. \u0627\u0644\u0631\u0648\u0627\u0628\u0637 \u0628\u062a\u0641\u062a\u062d \u0641\u064a \u062a\u0627\u0628 \u062c\u062f\u064a\u062f \u0639\u0644\u0649 \u0645\u0648\u0627\u0642\u0639\u0647\u0627 \u0627\u0644\u0623\u0635\u0644\u064a\u0629.</p>';
+ if(s!=="محاصيل"||c!=="src"||(k!=="lec"&&k!=="sec"))return n0.apply(this,arguments);
+ var back=function(){cats(s,k)},tot=0,isL=k==="lec";
+ var h='<h2>\ud83d\udd17 '+(isL?'\u0642\u0633\u0645 \u0645\u0635\u0627\u062f\u0631 \u0627\u0644\u0645\u062d\u0627\u0636\u0631\u0627\u062a':'\u0642\u0633\u0645 \u0645\u0635\u0627\u062f\u0631 \u0627\u0644\u0633\u0643\u0627\u0634\u0646')+'</h2><p class="msg" style="margin:0 0 6px">\u0645\u0635\u0627\u062f\u0631 \u062e\u0627\u0631\u062c\u064a\u0629 \u0644\u0644\u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0625\u0636\u0627\u0641\u064a\u0629 \u0641\u0642\u0637\u060c \u0645\u0634 \u062c\u0632\u0621 \u0645\u0646 \u0645\u0646\u0647\u062c \u0627\u0644\u0643\u0644\u064a\u0629. \u0627\u0644\u0631\u0648\u0627\u0628\u0637 \u0628\u062a\u0641\u062a\u062d \u0641\u064a \u062a\u0627\u0628 \u062c\u062f\u064a\u062f \u0639\u0644\u0649 \u0645\u0648\u0627\u0642\u0639\u0647\u0627 \u0627\u0644\u0623\u0635\u0644\u064a\u0629.</p>';
  var chip=function(t,bg){return '<span style="display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;background:'+bg+';color:var(--ink);margin-inline-start:6px;font-weight:normal">'+t+'</span>'};
  T.forEach(function(g){
+  if(g[2]!==k)return;
   h+='<h3 style="margin:16px 0 6px;color:var(--pri)">'+esc(g[0])+'</h3><div class="list">';
   g[1].forEach(function(x){tot++;
    h+='<a class="opt" href="'+x[4]+'" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:var(--ink)"><span style="display:block;font-weight:bold;line-height:1.5" dir="auto">'+esc(x[0])+'</span><span style="display:block;font-size:13px;color:var(--mut);margin-top:3px" dir="auto">'+esc(x[1])+' \u00b7 '+esc(x[3])+'</span><span style="display:block;margin-top:5px">'+chip(x[2]==="ar"?"\u0639\u0631\u0628\u064a":"\u0625\u0646\u062c\u0644\u064a\u0632\u064a","rgba(0,0,0,.07)")+(x[5]?chip("PDF","rgba(220,38,38,.15)"):"")+'</span></a>'});
   h+='</div>'});
  page(h,back)};
-/* رابط مباشر: crops.html#sources يفتح قسم المصادر بعد دخول الطالب */
+var hk=function(){var m=/^#sources(-sec)?$/i.exec(location.hash||"");return m?(m[1]?"sec":"lec"):null};
 if(typeof subjects==="function"){var s0=subjects,jumped=false;
- subjects=function(){var r=s0.apply(this,arguments);
-  if(!jumped&&/^#sources$/i.test(location.hash||"")){jumped=true;try{numbers("محاصيل","lec","src")}catch(e){}}
+ subjects=function(){var r=s0.apply(this,arguments),k=hk();
+  if(!jumped&&k){jumped=true;try{numbers("محاصيل",k,"src")}catch(e){}}
   return r};
- window.addEventListener("hashchange",function(){if(/^#sources$/i.test(location.hash||"")){try{numbers("محاصيل","lec","src")}catch(e){}}})}
+ window.addEventListener("hashchange",function(){var k=hk();if(k){try{numbers("محاصيل",k,"src")}catch(e){}}})}
 })();
