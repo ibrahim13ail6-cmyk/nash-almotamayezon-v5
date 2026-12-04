@@ -64,7 +64,17 @@
   const A = () => window.__COMP_ADAPTER || real;
 
   /* ---------- أدوات ---------- */
-  const now = () => Date.now();
+  /* وقت موثوق: فرق الساعة بين جهاز الطالب وسيرفر الموقع (من ترويسة Date)، فتغيير ساعة الجهاز مايقدّمش ولا يأخّر العدّاد */
+  let OFF = 0;
+  (async function () {
+    try {
+      const t0 = Date.now();
+      const r = await fetch(location.pathname + "?_t=" + t0, { method: "HEAD", cache: "no-store" });
+      const t1 = Date.now(), d = r.headers.get("date");
+      if (d) { const sv = new Date(d).getTime(); if (sv > 0) OFF = sv - (t0 + t1) / 2; }
+    } catch (e) { }
+  })();
+  const now = () => Date.now() + OFF;
   function fmtLeft(ms) {
     if (ms < 0) ms = 0;
     const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
@@ -107,8 +117,29 @@
   }
 
   /* ---------- شاشة القائمة ---------- */
+  /* عدّاد تنازلي لبداية المسابقة (window.COMP_COUNTDOWN = {title, startAt}) في صفحة المسابقات */
+  let cdT = null;
+  function cdInit() {
+    if (cdT) { clearInterval(cdT); cdT = null; }
+    const c = window.COMP_COUNTDOWN, el = document.getElementById("cp-cd");
+    if (!c || !el || !(+c.startAt > 0)) return;
+    if (now() >= +c.startAt) { el.innerHTML = ""; return; }
+    const cell = (id, l) => '<div style="flex:1;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 2px"><div id="' + id + '" style="font-size:26px;font-weight:bold;color:var(--pri)">0</div><div style="font-size:12px;color:var(--mut)">' + l + '</div></div>';
+    el.innerHTML = '<div class="q" style="text-align:center;border:2px solid #dc2626;margin:0 0 10px"><b>' + E(c.title || "المسابقة") + ' تبدأ بعد</b>' +
+      '<div style="display:flex;gap:6px;margin-top:8px;direction:rtl">' + cell("cd-d", "يوم") + cell("cd-h", "ساعة") + cell("cd-m", "دقيقة") + cell("cd-s", "ثانية") + '</div>' +
+      '<div class="msg" style="margin:8px 0 0">' + E(fmtWhen(+c.startAt)) + ' · الامتحان بيفتح لوحده أول ما العدّاد يوصل للصفر</div></div>';
+    const set = (id, v) => { const x = document.getElementById(id); if (x) x.textContent = String(v); };
+    const tk = () => {
+      const left = Math.max(0, +c.startAt - now()), t = Math.floor(left / 1000);
+      set("cd-d", Math.floor(t / 86400)); set("cd-h", Math.floor(t % 86400 / 3600)); set("cd-m", Math.floor(t % 3600 / 60)); set("cd-s", t % 60);
+      if (left <= 0) { clearInterval(cdT); cdT = null; if (document.getElementById("cp-cd")) open(); }
+    };
+    tk(); cdT = setInterval(tk, 500);
+    CLEAN.push(() => { if (cdT) { clearInterval(cdT); cdT = null; } });
+  }
   async function open() {
-    P('<h2>🏆 المسابقات</h2><p class="msg" style="margin:0 0 8px">امتحان بوقت محدد: تدخل في الوقت بس، ولك مؤقت خاص، والترتيب بالدرجة ثم السرعة.</p><div class="list" id="cp-list"><div class="empty">جاري التحميل…</div></div>', () => { if (typeof subjects === "function") subjects(); });
+    P('<h2>🏆 المسابقات</h2><p class="msg" style="margin:0 0 8px">امتحان بوقت محدد: تدخل في الوقت بس، ولك مؤقت خاص، والترتيب بالدرجة ثم السرعة.</p><div id="cp-cd"></div><div class="list" id="cp-list"><div class="empty">جاري التحميل…</div></div>', () => { if (typeof subjects === "function") subjects(); });
+    cdInit();
     const box = document.getElementById("cp-list");
     if (!A().ok()) { box.innerHTML = '<div class="empty">سجّل دخولك الأول عشان تشوف المسابقات.</div>'; return; }
     try {
