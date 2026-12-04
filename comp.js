@@ -214,7 +214,7 @@
     P('<h2>' + E(ex.title || "مسابقة") + '</h2>' +
       '<div class="msg" style="margin:0 0 8px;color:var(--ink)">' + E(ex.subject || "") + ' · ' + (+ex.nQ || (ex.questions || []).length) + ' سؤال · ' + totalPoints(ex) + ' درجة</div>' +
       '<div class="q" style="text-align:right">' +
-      (ex.srv && !ex.test ? '<p><b>الوقت:</b> الدخول من ' + E(fmtWhen(ex.startAt)) + ' لحد منتصف الليل (آخر دخول)</p>' : '<p><b>الوقت:</b> من ' + E(fmtWhen(ex.startAt)) + ' إلى ' + E(fmtWhen(ex.endAt)) + '</p>') +
+      (ex.test ? '' : ex.srv ? '<p><b>الوقت:</b> الدخول من ' + E(fmtWhen(ex.startAt)) + ' لحد منتصف الليل (آخر دخول)</p>' : '<p><b>الوقت:</b> من ' + E(fmtWhen(ex.startAt)) + ' إلى ' + E(fmtWhen(ex.endAt)) + '</p>') +
       '<p><b>مدة الامتحان لك:</b> ' + (+ex.durMin || 0) + ' دقيقة من لحظة ما تبدأ' + (ex.srv ? '.' : ' (أو لحد ما وقت المسابقة يخلص، الأقرب).') + '</p>' +
       (ex.srv ? '<ul style="line-height:1.9;padding-inline-start:20px"><li>إجابة واحدة لكل سؤال، وإجاباتك بتتحفظ تلقائيًا. بعد التسليم مفيش رجوع.</li><li>محاولة واحدة بس.</li><li>لو الوقت خلص بيتسلّم اللي كتبته تلقائي.</li>' + (ex.test ? '<li>ده امتحان تجربة: مفيش تصحيح ولا درجة.</li>' : '<li>النتيجة (الدرجة بس) بتظهر بعد ما المدرّس يراجعها ويعتمدها.</li>') + '</ul></div>' :
       '<ul style="line-height:1.9;padding-inline-start:20px"><li>الاختياري بيتصحح فورًا، والمقالي بيتصحح بالذكاء الاصطناعي.</li><li>الترتيب: الدرجة الأعلى، ولو تساوت الدرجات الأسرع.</li><li>لو الوقت خلص بيتسلّم اللي كتبته تلقائي.</li><li>الترتيب بينزل للطلبة بعد انتهاء المسابقة بـ ' + (+ex.boardDelayMin == null ? 120 : +ex.boardDelayMin) + ' دقيقة.</li></ul></div>') +
