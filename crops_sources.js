@@ -372,7 +372,7 @@ numbers=function(s,k,c){
    h+='<a class="opt" href="'+x[4]+'" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:var(--ink)"><span style="display:block;font-weight:bold;line-height:1.5" dir="auto">'+esc(x[0])+'</span><span style="display:block;font-size:13px;color:var(--mut);margin-top:3px" dir="auto">'+esc(x[1])+' \u00b7 '+esc(x[3])+'</span><span style="display:block;margin-top:5px">'+chip(x[2]==="ar"?"\u0639\u0631\u0628\u064a":"\u0625\u0646\u062c\u0644\u064a\u0632\u064a","rgba(0,0,0,.07)")+(x[5]?chip("PDF","rgba(220,38,38,.15)"):"")+'</span></a>'});
   h+='</div>'});
  page(h,back)};
-var hk=function(){var m=/^#sources(-sec)?$/i.exec(location.hash||"");return m?(m[1]?"sec":"lec"):null};
+var hk=function(){if(!/crops(\.html)?$/i.test(location.pathname))return null;var m=/^#sources(-sec)?$/i.exec(location.hash||"");return m?(m[1]?"sec":"lec"):null};
 if(typeof subjects==="function"){var s0=subjects,jumped=false;
  subjects=function(){var r=s0.apply(this,arguments),k=hk();
   if(!jumped&&k){jumped=true;try{numbers("محاصيل",k,"src")}catch(e){}}
