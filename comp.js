@@ -65,8 +65,13 @@
     async testDoc(hash) { const d = await db.doc("comp_test/" + hash).get(); return d.exists ? d.data() : null; },
     async myResult(id) { const d = await db.doc("comp/" + id + "/results/" + UID).get(); return d.exists ? d.data() : null; },
     async myEntry(id) {
-      if (String(id).indexOf("T:") === 0) return null;
       if (!UID) return null;
+      if (String(id).indexOf("T:") === 0) {
+        const att = window.__cpTestAtt;
+        if (!att) return null;
+        const d = await db.doc("comp_test/" + id.slice(2) + "/entries/" + UID + "_" + att).get();
+        return d.exists ? d.data() : null;
+      }
       const d = await db.doc("comp/" + id + "/entries/" + UID).get();
       return d.exists ? d.data() : null;
     },
@@ -98,6 +103,13 @@
     } catch (e) { }
   })();
   const now = () => Date.now() + OFF;
+
+  /* ---------- جلسة نشطة: بنحفظها في المتصفح عشان لو الصفحة اتعملهلها reload أو الموبايل قفل التاب
+     (بيحصل كتير لما تفتح الكاميرا) الطالب يرجع لنفس الامتحان بنفس الوقت المتبقي ---------- */
+  const ACT_KEY = "cp_act";
+  const actSave = o => { try { localStorage.setItem(ACT_KEY, JSON.stringify(o)); } catch (e) { } };
+  const actGet = () => { try { const s = localStorage.getItem(ACT_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } };
+  const actClear = () => { try { localStorage.removeItem(ACT_KEY); } catch (e) { } };
   function fmtLeft(ms) {
     if (ms < 0) ms = 0;
     const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
@@ -199,30 +211,49 @@
   }
   /* ضغط الصورة في المتصفح: أقصى بعد 1400px ثم جودة JPEG، والحد 550 ألف حرف عشان يدخل في حد القواعد (600 ألف) */
   function compressImage(file) {
-    return new Promise((res, rej) => {
-      const url = URL.createObjectURL(file), img = new Image();
-      img.onload = () => {
+    return new Promise(async (res, rej) => {
+      let src = null, w = 0, h = 0, bmp = null;
+      /* الصور من موبايل بتبقى كبيرة (12 ميجا بكسل = ذاكرة ضخمة). createImageBitmap بيصغّرها وهي بتتفك،
+         فمش بنحمّل الصورة كاملة في الذاكرة وده اللي بيخلي أندرويد يقفل التاب. لو المتصفح مش داعم بنرجع للطريقة القديمة. */
+      try {
+        if (typeof createImageBitmap === "function") {
+          try { bmp = await createImageBitmap(file, { resizeWidth: 1400, resizeHeight: 1400, resizeQuality: "medium" }); }
+          catch (e1) { try { bmp = await createImageBitmap(file); } catch (e2) { bmp = null; } }
+          if (bmp) { src = bmp; w = bmp.width; h = bmp.height; }
+        }
+      } catch (e) { src = null; }
+      if (!src) {
         try {
-          let max = 1400, q = 0.62, out = "";
-          for (let k = 0; k < 6; k++) {
-            const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-            const c = document.createElement("canvas");
-            c.width = Math.max(1, Math.round(img.naturalWidth * r)); c.height = Math.max(1, Math.round(img.naturalHeight * r));
-            const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-            out = c.toDataURL("image/jpeg", q);
-            if (out.length <= 550000) break;
-            q = Math.max(0.35, q - 0.1); max = Math.round(max * 0.8);
-          }
-          URL.revokeObjectURL(url);
-          if (out.length > 590000) rej(new Error("big")); else res(out);
-        } catch (e) { rej(e); }
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("img")); };
-      img.src = url;
+          src = await new Promise((r2, j2) => {
+            const url = URL.createObjectURL(file), img = new Image();
+            img.onload = () => { URL.revokeObjectURL(url); r2(img); };
+            img.onerror = () => { URL.revokeObjectURL(url); j2(new Error("img")); };
+            img.src = url;
+          });
+          w = src.naturalWidth || src.width; h = src.naturalHeight || src.height;
+        } catch (e) { return rej(e); }
+      }
+      try {
+        let max = 1400, q = 0.62, out = "";
+        for (let k = 0; k < 6; k++) {
+          const r = Math.min(1, max / Math.max(w, h));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(w * r)); c.height = Math.max(1, Math.round(h * r));
+          const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+          out = c.toDataURL("image/jpeg", q);
+          c.width = 0; c.height = 0;
+          if (out.length <= 550000) break;
+          q = Math.max(0.35, q - 0.1); max = Math.round(max * 0.8);
+        }
+        if (out.length > 590000) return rej(new Error("big"));
+        res(out);
+      } catch (e) { rej(e); }
+      finally { try { if (bmp && bmp.close) bmp.close(); } catch (e) { } }
     });
   }
   async function showPending(ex, entry) {
     stopTick();
+    actClear();
     let res = null;
     if (!ex.test) { try { res = await A().myResult(ex.id); } catch (e) { res = null; } }
     P('<h2>' + E(ex.title || "مسابقة") + '</h2>' + (res ?
@@ -274,6 +305,8 @@
       const entry = { uid: A().uid(), name: A().name(), startedAt, deadline: startedAt + (+ex.durMin || 0) * MIN, submittedAt: null, status: "open", mcq: {}, essay: {} };
       try { await A().saveEntry(ex.id, entry); } catch (e) { return T("تعذر بدء المسابقة (" + (e && e.code || "خطأ") + "). لو كنت بدأت قبل كده افتحها تاني."); }
       ex.questions = qs;
+      if (ex.test) window.__cpTestAtt = window.__cpTestAtt || Date.now();
+      actSave({ id: ex.id, hash: ex.hash || null, att: ex.test ? window.__cpTestAtt : null, ts: startedAt });
       return run(ex, entry);
     }
     if (!confirm("المؤقت بيبدأ من دلوقتي (" + (+ex.durMin || 0) + " دقيقة). تبدأ؟")) return;
@@ -305,10 +338,26 @@
       const patch = { mcq: ans, essay: es, savedAt: now() };
       A().saveEntry(ex.id, patch).catch(() => { });
     };
+    /* حفظ فوري: بننقل اللي في المربعات لـ es قبل أي حفظ، عشان مفيش حرف يتضيع لو الصفحة اتقفلت */
+    const flush = () => {
+      try { document.querySelectorAll(".cp-ta").forEach(ta => { es[ta.dataset.i] = ta.value; }); } catch (e) { }
+      save();
+    };
+    const onHid = () => { if (document.hidden) flush(); };
+    document.addEventListener("visibilitychange", onHid);
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", flush);
+    CLEAN.push(function () { document.removeEventListener("visibilitychange", onHid); window.removeEventListener("pagehide", flush); window.removeEventListener("beforeunload", flush); });
+    /* فتح الكاميرا/الاستوديو: بنحفظ الأول وبعدين بنفتح، ومفيش أي تنقّل في الصفحة */
+    const pick = i => {
+      flush();
+      const f = document.querySelector('.cp-file[data-i="' + i + '"]');
+      if (f) { try { f.click(); } catch (e) { T("مش قادر يفتح الكاميرا، جرّب تاني."); } }
+    };
     P('<div class="bar" style="justify-content:space-between"><b>' + E(ex.title || "مسابقة") + '</b><span class="tb" id="cp-t">--:--</span></div>' +
       '<div class="msg" id="cp-p" style="margin:0 0 6px"></div>' +
       qs.map((q, i) => q.t === "essay" ?
-        '<div class="q"><b>' + (i + 1) + '. ' + qTxt(q.q) + '</b>' + AINOTE + '<div class="msg" style="margin:2px 0 0">مقالي · ' + (+q.p || 1) + ' درجة</div><textarea class="cp-ta" data-i="' + i + '" rows="6" placeholder="اكتب إجابتك هنا…" style="width:100%;margin-top:8px;padding:11px;font-size:15px;font-family:inherit;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)">' + E(es[i] || "") + '</textarea>' + (ex.srv ? '<div class="cp-ph" data-i="' + i + '" style="margin-top:8px"><div class="msg" style="margin:0 0 4px">أو صوّر إجابتك بخط إيدك (اختياري):</div><input type="file" accept="image/*" class="cp-file" data-i="' + i + '" hidden><button type="button" class="btn alt cp-pick" data-i="' + i + '">📷 صوّر / ارفع صورة</button><div class="cp-pv" data-i="' + i + '"></div></div>' : '') + '</div>' :
+        '<div class="q"><b>' + (i + 1) + '. ' + qTxt(q.q) + '</b>' + AINOTE + '<div class="msg" style="margin:2px 0 0">مقالي · ' + (+q.p || 1) + ' درجة</div><textarea class="cp-ta" data-i="' + i + '" rows="6" placeholder="اكتب إجابتك هنا…" style="width:100%;margin-top:8px;padding:11px;font-size:15px;font-family:inherit;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)">' + E(es[i] || "") + '</textarea>' + (ex.srv ? '<div class="cp-ph" data-i="' + i + '" style="margin-top:8px"><div class="msg" style="margin:0 0 4px">أو صوّر إجابتك بخط إيدك (اختياري):</div><input type="file" accept="image/*" class="cp-file" data-i="' + i + '" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;border:0;padding:0;margin:0"><button type="button" class="btn alt cp-pick" data-i="' + i + '">📷 صوّر / ارفع صورة</button><div class="cp-pv" data-i="' + i + '"></div></div>' : '') + '</div>' :
         '<div class="q"><b>' + (i + 1) + '. ' + qTxt(q.q) + '</b>' + AINOTE + '' + (q.o || []).map((o, j) => '<label data-i="' + i + '" data-j="' + j + '" class="' + (ans[i] === j ? "sel" : "") + '">' + LET[j] + ') ' + E(o) + '</label>').join("") + '</div>').join("") +
       '<button class="btn" id="cp-sub">✅ تسليم المسابقة</button><div class="msg" id="cp-m">إجاباتك بتتحفظ تلقائيًا. متقدرش ترجع بعد التسليم.<br>⚠️ الخروج من الصفحة أو محاولة النسخ أو التصوير بيتسجل ويظهر للمشرف، والأسئلة بتختفي لما تخرج.</div>', null);
     const ph = {};
@@ -331,7 +380,7 @@
       if (ph[i]) {
         pv.innerHTML = '<img alt="" style="max-width:100%;max-height:260px;border-radius:12px;margin-top:8px;display:block"><div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="btn alt cp-re" data-i="' + i + '" style="flex:1">إعادة التصوير</button><button type="button" class="btn alt cp-del" data-i="' + i + '" style="flex:1">حذف الصورة</button></div>';
         pv.querySelector("img").src = ph[i];
-        pv.querySelector(".cp-re").onclick = () => document.querySelector('.cp-file[data-i="' + i + '"]').click();
+        pv.querySelector(".cp-re").onclick = () => pick(i);
         pv.querySelector(".cp-del").onclick = async () => {
           if (!confirm("تحذف الصورة؟")) return;
           upl++; try { await A().savePhoto(ex.id, i, ""); delete ph[i]; showPv(i); upd(); } catch (e) { T("تعذر الحذف، جرّب تاني."); } upl--;
@@ -340,7 +389,7 @@
       } else { pv.innerHTML = ""; if (pk) pk.style.display = ""; }
     };
     if (ex.srv && A().loadPhotos) A().loadPhotos(ex.id).then(m => { Object.keys(m).forEach(k => { ph[k] = m[k]; showPv(k); }); upd(); }).catch(() => { });
-    document.querySelectorAll(".cp-pick").forEach(b => b.onclick = () => document.querySelector('.cp-file[data-i="' + b.dataset.i + '"]').click());
+    document.querySelectorAll(".cp-pick").forEach(b => b.onclick = () => pick(+b.dataset.i));
     document.querySelectorAll(".cp-file").forEach(f => f.onchange = async () => {
       const i = f.dataset.i, file = f.files && f.files[0];
       f.value = "";
@@ -388,17 +437,21 @@
       wm.innerHTML = "<i>" + new Array(24).join("<span>" + E(who) + "</span>") + "</i>";
       const hide = document.createElement("div");
       hide.className = "cp-hide";
-      hide.innerHTML = "الأسئلة مخفية لأنك خرجت من الصفحة.<br>الخروج بيتسجل ويظهر للمشرف.";
+      hide.innerHTML = "الأسئلة مخفية لأنك خرجت من الصفحة.<br>الخروج بيتسجل ويظهر للمشرف.<br><span style=\"font-size:13px;font-weight:normal;opacity:.85\">رجعت من الكاميرا؟ دوس على الشاشة تكمل.</span>";
       document.body.appendChild(wm);
       document.body.appendChild(hide);
       CLEAN.push(function () { try { wm.remove(); } catch (e) { } try { hide.remove(); } catch (e) { } try { appEl.classList.remove("cp-sec"); appEl.style.filter = ""; } catch (e) { } });
-      const blurred = () => {
-        if (document.hidden || !document.hasFocus()) { appEl.style.filter = "blur(9px)"; hide.style.display = "flex"; }
-        else { appEl.style.filter = ""; hide.style.display = "none"; }
-      };
+      const showBlur = () => { appEl.style.filter = "blur(9px)"; hide.style.display = "flex"; };
+      const clearBlur = () => { appEl.style.filter = ""; hide.style.display = "none"; };
+      const blurred = () => { if (document.hidden || !document.hasFocus()) showBlur(); else clearBlur(); };
       const onHide = () => { away.n++; away.t = now(); blurred(); };
       const onShow = () => { if (away.t) { away.ms += now() - away.t; away.t = 0; } blurred(); };
-      document.addEventListener("visibilitychange", () => { if (document.hidden) onHide(); else onShow(); });
+      /* الرجوع من الكاميرا على أندرويد/آيفون مش بيطلق focus دايمًا، فالشاشة كانت تفضل متغطية. أي دوسة بترجّع الأسئلة. */
+      hide.onclick = () => { if (!document.hidden) clearBlur(); };
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) onHide();
+        else { onShow(); setTimeout(() => { if (!document.hidden) clearBlur(); }, 600); }
+      });
       window.addEventListener("blur", onHide);
       window.addEventListener("focus", onShow);
       CLEAN.push(function () { window.removeEventListener("blur", onHide); window.removeEventListener("focus", onShow); });
@@ -471,6 +524,7 @@
       let ok = false;
       for (let k = 0; k < 3 && !ok; k++) { try { await A().saveEntry(ex.id, out); ok = true; } catch (e) { await new Promise(r => setTimeout(r, 1200)); } }
       if (!ok) T("تعذر التسليم، جرّب تاني.");
+      actClear();
       return showPending(ex, Object.assign({}, entry, out));
     }
     const qs = ex.questions || [];
@@ -597,6 +651,46 @@
       });
     } catch (e) { box.innerHTML = '<div class="empty">تعذر تحميل النتايج (' + E(e && e.code || "خطأ") + ').</div>'; }
   }
+
+  /* ---------- رجوع تلقائي للامتحان ---------- */
+  /* لو الطالب كان بيحل والصفحة اتعملهلها reload أو الموبايل قفل التاب (كاميرا/مكالمة/ذاكرة)،
+     بنرجّعه لنفس المحاولة من السيرفر. الوقت من deadline المحفوظ، فمفيش وقت زيادة. */
+  let autoDone = false;
+  (function autoResume() {
+    const a = actGet();
+    if (!a || !a.id || autoDone) return;
+    let tries = 0;
+    const tk = setInterval(async () => {
+      tries++;
+      if (autoDone) { clearInterval(tk); return; }
+      try { if (typeof A().ok === "function" && !A().ok()) { if (tries > 60) clearInterval(tk); return; } } catch (e) { }
+      clearInterval(tk); autoDone = true;
+      try {
+        if (a.att) window.__cpTestAtt = a.att;
+        let ex = null;
+        if (String(a.id).indexOf("T:") === 0) {
+          if (typeof A().testDoc !== "function") return actClear();
+          const d = await A().testDoc(a.hash);
+          if (!d) return actClear();
+          const t = now();
+          ex = { id: a.id, hash: a.hash, test: true, srv: true, title: (d.title || "مسابقة") + " (تجربة)", subject: d.subject || "", startAt: t - 1000, endAt: t + 86400000, durMin: +d.durMin || 60, questions: d.questions || [], nQ: (d.questions || []).length, totalPts: 0 };
+        } else {
+          const all = await A().list();
+          ex = (all || []).filter(x => x && x.id === a.id)[0] || null;
+        }
+        if (!ex) return actClear();
+        const entry = await A().myEntry(a.id);
+        if (!entry || entry.status === "submitted") return actClear();
+        if (now() > (+entry.deadline || 0)) {
+          /* الوقت خلص وهو بره الصفحة: بنسلّم اللي اتحفظ بدل ما نسيب المحاولة معلقة */
+          try { await submit(ex, entry, entry.mcq || {}, entry.essay || {}, true, { n: +entry.awayCount || 0, ms: (+entry.awaySec || 0) * 1000 }); } catch (e) { }
+          return actClear();
+        }
+        if (typeof toast === "function") toast("رجعت لنفس الامتحان، الوقت ماشي");
+        await enter(ex);
+      } catch (e) { actClear(); }
+    }, 500);
+  })();
 
   window.__comp = { open, board, resultsPage };
   /* زرار في قائمة المواد/الرئيسية */
