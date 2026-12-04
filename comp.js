@@ -215,13 +215,17 @@
       let src = null, w = 0, h = 0, bmp = null;
       /* الصور من موبايل بتبقى كبيرة (12 ميجا بكسل = ذاكرة ضخمة). createImageBitmap بيصغّرها وهي بتتفك،
          فمش بنحمّل الصورة كاملة في الذاكرة وده اللي بيخلي أندرويد يقفل التاب. لو المتصفح مش داعم بنرجع للطريقة القديمة. */
+      let cib = typeof createImageBitmap === "function";
       try {
-        if (typeof createImageBitmap === "function") {
-          try { bmp = await createImageBitmap(file, { resizeWidth: 1400, resizeHeight: 1400, resizeQuality: "medium" }); }
-          catch (e1) { try { bmp = await createImageBitmap(file); } catch (e2) { bmp = null; } }
-          if (bmp) { src = bmp; w = bmp.width; h = bmp.height; }
+        if (cib) {
+          /* بنفك الصورة على المقاس النهائي على طول (1200px) عشان مفيش لحظة بنشيل فيها صورة 12 ميجا بكسل في الذاكرة.
+             لو فشلت (ذاكرة قليلة) بنجرب 600px. لو فشلت برضه بنرفض برسالة واضحة بدل ما نعمل decode كامل ونجازف بقفل التاب. */
+          try { bmp = await createImageBitmap(file, { resizeWidth: 1200, resizeHeight: 1200, resizeQuality: "medium" }); }
+          catch (e1) { try { bmp = await createImageBitmap(file, { resizeWidth: 600, resizeHeight: 600, resizeQuality: "low" }); } catch (e2) { bmp = null; } }
+          if (!bmp) return rej({ code: "oom" });
+          src = bmp; w = bmp.width; h = bmp.height;
         }
-      } catch (e) { src = null; }
+      } catch (e) { src = null; if (cib) return rej({ code: "oom" }); }
       if (!src) {
         try {
           src = await new Promise((r2, j2) => {
@@ -409,7 +413,8 @@
       } catch (e) {
         showPv(i); save();
         const c = (e && e.code) || "";
-        T(c === "too-big" ? "الصورة كبيرة جدًا والسيرفر مش هيقبلها. صوّرها من بعيد شوية أو اكتب الإجابة نص."
+        T(c === "oom" ? "الموبايل مش قادر يفتح الصورة دي (ذاكرة قليلة). جرّب صورة أصغر أو اكتب الإجابة نص، وإجابتك محفوظة."
+          : c === "too-big" ? "الصورة كبيرة جدًا والسيرفر مش هيقبلها. صوّرها من بعيد شوية أو اكتب الإجابة نص."
           : c === "permission-denied" ? "السيرفر رفض يحفظ الصورة (الوقت خلص أو الحجم كبير). إجابتك النصية محفوظة."
           : c === "resource-exhausted" ? "مساحة الحفظ اليومية على السيرفر خلصت. اكتب إجابتك نص وهنبعت للمشرف."
           : c === "unavailable" || c === "deadline-exceeded" ? "النت ضعيف والصورة ما اترفعتش. جرّب تاني، وإجابتك النصية محفوظة."
