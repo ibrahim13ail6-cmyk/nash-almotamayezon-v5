@@ -45,12 +45,24 @@
       try { const sn = await db.collection("comp").get(); remote = sn.docs.map(d => Object.assign({ id: d.id }, d.data())); } catch (e) { remote = []; }
       return local.concat(remote);
     },
+    /* امتحان المسابقة من السيرفر: الأسئلة من comp_q (بعد وقت البداية بوقت السيرفر)، وامتحان التجربة من comp_test/{هاش الكود} */
+    async questions(ex) {
+      const d = await db.doc(ex.test ? "comp_test/" + ex.hash : "comp_q/" + ex.id).get();
+      if (!d.exists) throw { code: "not-found" };
+      return d.data().questions || [];
+    },
+    async testDoc(hash) { const d = await db.doc("comp_test/" + hash).get(); return d.exists ? d.data() : null; },
+    async myResult(id) { const d = await db.doc("comp/" + id + "/results/" + UID).get(); return d.exists ? d.data() : null; },
     async myEntry(id) {
+      if (String(id).indexOf("T:") === 0) return null;
       if (!UID) return null;
       const d = await db.doc("comp/" + id + "/entries/" + UID).get();
       return d.exists ? d.data() : null;
     },
-    async saveEntry(id, e) { await db.doc("comp/" + id + "/entries/" + UID).set(e, { merge: true }); },
+    async saveEntry(id, e) {
+      if (String(id).indexOf("T:") === 0) { await db.doc("comp_test/" + id.slice(2) + "/entries/" + UID + "_" + (window.__cpTestAtt || (window.__cpTestAtt = Date.now()))).set(e, { merge: true }); return; }
+      await db.doc("comp/" + id + "/entries/" + UID).set(e, { merge: true });
+    },
     async allEntries(id) {
       const s = await db.collection("comp/" + id + "/entries").get();
       return s.docs.map(d => d.data());
@@ -71,7 +83,7 @@
       const t0 = Date.now();
       const r = await fetch(location.pathname + "?_t=" + t0, { method: "HEAD", cache: "no-store" });
       const t1 = Date.now(), d = r.headers.get("date");
-      if (d) { const sv = new Date(d).getTime(); if (sv > 0) OFF = sv - (t0 + t1) / 2; }
+      if (d) { const sv = new Date(d).getTime(); if (sv > 0) OFF = Math.round(sv - (t0 + t1) / 2); }
     } catch (e) { }
   })();
   const now = () => Date.now() + OFF;
@@ -97,7 +109,7 @@
     const m = Math.floor(sec / 60), s = sec % 60;
     return m + " د " + String(s).padStart(2, "0") + " ث";
   }
-  function totalPoints(ex) { return (ex.questions || []).reduce((a, q) => a + (+q.p || 1), 0); }
+  function totalPoints(ex) { if (+ex.totalPts > 0) return +ex.totalPts; return (ex.questions || []).reduce((a, q) => a + (+q.p || 1), 0); }
   function statusOf(ex) {
     const t = now();
     if (t < ex.startAt) return "soon";
@@ -107,7 +119,7 @@
   function statusText(ex) {
     const t = now(), st = statusOf(ex);
     if (st === "soon") return "تبدأ بعد " + fmtLeft(ex.startAt - t);
-    if (st === "open") return "مفتوحة الآن · تقفل بعد " + fmtLeft(ex.endAt - t);
+    if (st === "open") return ex.srv ? "مفتوحة الآن · آخر دخول بعد " + fmtLeft(ex.endAt - t) : "مفتوحة الآن · تقفل بعد " + fmtLeft(ex.endAt - t);
     return "خلصت " + fmtWhen(ex.endAt);
   }
   function boardOpen(ex) { return now() > (+ex.endAt || 0) + (ex.boardDelayMin == null ? 120 : +ex.boardDelayMin) * MIN; }
@@ -138,8 +150,10 @@
     CLEAN.push(() => { if (cdT) { clearInterval(cdT); cdT = null; } });
   }
   async function open() {
-    P('<h2>🏆 المسابقات</h2><p class="msg" style="margin:0 0 8px">امتحان بوقت محدد: تدخل في الوقت بس، ولك مؤقت خاص، والترتيب بالدرجة ثم السرعة.</p><div id="cp-cd"></div><div class="list" id="cp-list"><div class="empty">جاري التحميل…</div></div>', () => { if (typeof subjects === "function") subjects(); });
+    P('<h2>🏆 المسابقات</h2><p class="msg" style="margin:0 0 8px">امتحان بوقت محدد: تدخل في الوقت بس، ولك مؤقت خاص، والترتيب بالدرجة ثم السرعة.</p><div id="cp-cd"></div><div class="list" id="cp-list"><div class="empty">جاري التحميل…</div></div><details style="margin-top:14px"><summary class="msg">عندك كود تجربة؟</summary><input type="text" id="cp-code" dir="ltr" placeholder="الكود" autocomplete="off" style="margin:8px 0"><button class="btn alt" id="cp-code-go">ادخل بالكود</button></details>', () => { if (typeof subjects === "function") subjects(); });
     cdInit();
+    const cg = document.getElementById("cp-code-go");
+    if (cg) cg.onclick = () => codeEnter(document.getElementById("cp-code").value);
     const box = document.getElementById("cp-list");
     if (!A().ok()) { box.innerHTML = '<div class="empty">سجّل دخولك الأول عشان تشوف المسابقات.</div>'; return; }
     try {
@@ -148,7 +162,7 @@
       if (!exs.length) { box.innerHTML = '<div class="empty">لا توجد مسابقات منشورة حاليًا.</div>'; return; }
       box.innerHTML = exs.map((ex, i) => {
         const st = statusOf(ex), pts = totalPoints(ex);
-        const n = (ex.questions || []).length;
+        const n = +ex.nQ || (ex.questions || []).length;
         return '<button class="opt cp-x" data-i="' + i + '"><span>' + (st === "open" ? "🟢" : st === "soon" ? "⏳" : "🏁") + '</span>' + E(ex.title || "مسابقة") +
           '<small>' + E(statusText(ex)) + '<br>' + n + ' سؤال · ' + pts + ' درجة · ' + (+ex.durMin || 0) + ' دقيقة</small></button>';
       }).join("");
@@ -156,19 +170,54 @@
     } catch (e) { box.innerHTML = '<div class="empty">تعذر تحميل المسابقات (' + E(e && e.code || "خطأ") + '). جرّب تحديث الصفحة.</div>'; }
   }
 
+  /* ---------- كود التجربة: الكود بيتحول لهاش SHA-256 ومعرفة الهاش هي اللي بتفتح مستند التجربة ---------- */
+  async function codeEnter(raw) {
+    const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (code.length < 8) return T("اكتب الكود كامل");
+    if (!A().ok()) return T("سجّل دخولك الأول");
+    let hash;
+    try {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+      hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    } catch (e) { return T("المتصفح مش بيدعم الكود ده"); }
+    let d = null;
+    try { d = await A().testDoc(hash); } catch (e) { d = null; }
+    if (!d) return T("الكود غلط");
+    const n = now();
+    enter({ id: "T:" + hash, hash, test: true, srv: true, title: (d.title || "مسابقة") + " (تجربة)", subject: d.subject || "", startAt: n - 1000, endAt: n + 86400000, durMin: +d.durMin || 60, questions: d.questions || [], nQ: (d.questions || []).length, totalPts: 0 });
+  }
+  async function showPending(ex, entry) {
+    stopTick();
+    let res = null;
+    if (!ex.test) { try { res = await A().myResult(ex.id); } catch (e) { res = null; } }
+    P('<h2>' + E(ex.title || "مسابقة") + '</h2>' + (res ?
+      '<div class="score"><span dir="ltr">' + (+res.total || 0) + " / " + (+res.max || totalPoints(ex)) + '</span></div><div class="msg" style="margin:0 0 8px;color:var(--ink)">اختياري ' + (+res.mcqScore || 0) + ' · مقالي ' + (+res.essayScore || 0) + '</div>' :
+      '<div class="q" style="text-align:right"><p><b>تم تسليم إجاباتك ✅</b></p><p>' + (ex.test ? 'ده امتحان تجربة، مفيش تصحيح ولا درجة.' : 'النتيجة بتظهر هنا بعد ما المدرّس يراجع التصحيح ويعتمدها. ادخل الصفحة دي تاني بعد الإعلان.') + '</p></div>') +
+      '<button class="btn alt" id="cp-bk3">رجوع للمسابقات</button>', () => open());
+    document.getElementById("cp-bk3").onclick = () => open();
+  }
+
   /* ---------- الدخول ---------- */
   async function enter(ex) {
     let entry = null;
     try { entry = await A().myEntry(ex.id); } catch (e) { entry = null; }
+    if (ex.srv) {
+      if (entry && (entry.status === "submitted" || (entry.status === "open" && now() > (+entry.deadline || 0)))) return showPending(ex, entry);
+      if (entry && entry.status === "open") {
+        try { ex.questions = await A().questions(ex); } catch (e) { return T("تعذر تحميل الأسئلة (" + (e && e.code || "خطأ") + ")"); }
+        return run(ex, entry);
+      }
+    }
     if (entry && entry.status === "submitted") return showResult(ex, entry);
     if (entry && entry.status === "open") return run(ex, entry);
     const st = statusOf(ex);
     P('<h2>' + E(ex.title || "مسابقة") + '</h2>' +
-      '<div class="msg" style="margin:0 0 8px;color:var(--ink)">' + E(ex.subject || "") + ' · ' + (ex.questions || []).length + ' سؤال · ' + totalPoints(ex) + ' درجة</div>' +
+      '<div class="msg" style="margin:0 0 8px;color:var(--ink)">' + E(ex.subject || "") + ' · ' + (+ex.nQ || (ex.questions || []).length) + ' سؤال · ' + totalPoints(ex) + ' درجة</div>' +
       '<div class="q" style="text-align:right">' +
-      '<p><b>الوقت:</b> من ' + E(fmtWhen(ex.startAt)) + ' إلى ' + E(fmtWhen(ex.endAt)) + '</p>' +
-      '<p><b>مدة الامتحان لك:</b> ' + (+ex.durMin || 0) + ' دقيقة من لحظة ما تبدأ (أو لحد ما وقت المسابقة يخلص، الأقرب).</p>' +
-      '<ul style="line-height:1.9;padding-inline-start:20px"><li>الاختياري بيتصحح فورًا، والمقالي بيتصحح بالذكاء الاصطناعي.</li><li>الترتيب: الدرجة الأعلى، ولو تساوت الدرجات الأسرع.</li><li>لو الوقت خلص بيتسلّم اللي كتبته تلقائي.</li><li>الترتيب بينزل للطلبة بعد انتهاء المسابقة بـ ' + (+ex.boardDelayMin == null ? 120 : +ex.boardDelayMin) + ' دقيقة.</li></ul></div>' +
+      (ex.srv && !ex.test ? '<p><b>الوقت:</b> الدخول من ' + E(fmtWhen(ex.startAt)) + ' لحد منتصف الليل (آخر دخول)</p>' : '<p><b>الوقت:</b> من ' + E(fmtWhen(ex.startAt)) + ' إلى ' + E(fmtWhen(ex.endAt)) + '</p>') +
+      '<p><b>مدة الامتحان لك:</b> ' + (+ex.durMin || 0) + ' دقيقة من لحظة ما تبدأ' + (ex.srv ? '.' : ' (أو لحد ما وقت المسابقة يخلص، الأقرب).') + '</p>' +
+      (ex.srv ? '<ul style="line-height:1.9;padding-inline-start:20px"><li>إجابة واحدة لكل سؤال، وإجاباتك بتتحفظ تلقائيًا. بعد التسليم مفيش رجوع.</li><li>محاولة واحدة بس.</li><li>لو الوقت خلص بيتسلّم اللي كتبته تلقائي.</li>' + (ex.test ? '<li>ده امتحان تجربة: مفيش تصحيح ولا درجة.</li>' : '<li>النتيجة (الدرجة بس) بتظهر بعد ما المدرّس يراجعها ويعتمدها.</li>') + '</ul></div>' :
+      '<ul style="line-height:1.9;padding-inline-start:20px"><li>الاختياري بيتصحح فورًا، والمقالي بيتصحح بالذكاء الاصطناعي.</li><li>الترتيب: الدرجة الأعلى، ولو تساوت الدرجات الأسرع.</li><li>لو الوقت خلص بيتسلّم اللي كتبته تلقائي.</li><li>الترتيب بينزل للطلبة بعد انتهاء المسابقة بـ ' + (+ex.boardDelayMin == null ? 120 : +ex.boardDelayMin) + ' دقيقة.</li></ul></div>') +
       (st === "open" ? '<button class="btn" id="cp-go">ابدأ المسابقة</button>' :
         st === "soon" ? '<div class="empty">المسابقة تبدأ بعد ' + fmtLeft(ex.startAt - now()) + '.</div>' :
           '<div class="empty">وقت المسابقة انتهى.</div><button class="btn alt" id="cp-bd">الترتيب</button>') +
@@ -182,6 +231,16 @@
 
   async function start(ex) {
     if (now() < ex.startAt || now() > ex.endAt) return T("المسابقة مش مفتوحة دلوقتي");
+    if (ex.srv) {
+      if (!confirm("المؤقت بيبدأ من دلوقتي (" + (+ex.durMin || 0) + " دقيقة) ومحاولة واحدة بس. تبدأ؟")) return;
+      let qs;
+      try { qs = await A().questions(ex); } catch (e) { return T(e && e.code === "permission-denied" ? "الأسئلة لسه مقفولة، حاول بعد ثواني." : "تعذر تحميل الأسئلة (" + (e && e.code || "خطأ") + ")"); }
+      const startedAt = now();
+      const entry = { uid: A().uid(), name: A().name(), startedAt, deadline: startedAt + (+ex.durMin || 0) * MIN, submittedAt: null, status: "open", mcq: {}, essay: {} };
+      try { await A().saveEntry(ex.id, entry); } catch (e) { return T("تعذر بدء المسابقة (" + (e && e.code || "خطأ") + "). لو كنت بدأت قبل كده افتحها تاني."); }
+      ex.questions = qs;
+      return run(ex, entry);
+    }
     if (!confirm("المؤقت بيبدأ من دلوقتي (" + (+ex.durMin || 0) + " دقيقة). تبدأ؟")) return;
     const startedAt = now();
     const deadline = Math.min(startedAt + (+ex.durMin || 0) * MIN, +ex.endAt);
@@ -343,6 +402,15 @@
   }
   async function submit(ex, entry, ans, es, auto, away) {
     stopTick();
+    if (ex.srv) {
+      const submittedAt = now();
+      const out = { mcq: ans, essay: es, status: "submitted", submittedAt, timeSec: Math.max(0, Math.round((submittedAt - (+entry.startedAt || submittedAt)) / 1000)), awayCount: (away && away.n) || 0, awaySec: Math.round(((away && away.ms) || 0) / 1000) };
+      P('<h2>جاري التسليم…</h2><div class="empty">متقفلش الصفحة</div>', null);
+      let ok = false;
+      for (let k = 0; k < 3 && !ok; k++) { try { await A().saveEntry(ex.id, out); ok = true; } catch (e) { await new Promise(r => setTimeout(r, 1200)); } }
+      if (!ok) T("تعذر التسليم، جرّب تاني.");
+      return showPending(ex, Object.assign({}, entry, out));
+    }
     const qs = ex.questions || [];
     let mcqScore = 0;
     qs.forEach((q, i) => { if (q.t !== "essay" && ans[i] != null && +ans[i] === +q.c) mcqScore += (+q.p || 1); });
