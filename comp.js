@@ -173,8 +173,10 @@
     CLEAN.push(() => { if (cdT) { clearInterval(cdT); cdT = null; } });
   }
   async function open() {
-    P('<h2>🏆 المسابقات</h2><p class="msg" style="margin:0 0 8px">امتحان بوقت محدد: تدخل في الوقت بس، ولك مؤقت خاص، والترتيب بالدرجة ثم السرعة.</p><div id="cp-cd"></div><div class="list" id="cp-list"><div class="empty">جاري التحميل…</div></div><details style="margin-top:14px"><summary class="msg">عندك كود تجربة؟</summary><input type="text" id="cp-code" dir="ltr" placeholder="الكود" autocomplete="off" style="margin:8px 0"><button class="btn alt" id="cp-code-go">ادخل بالكود</button></details>', () => { if (typeof subjects === "function") subjects(); });
+    P('<h2>🏆 المسابقات</h2><button class="btn alt" id="cp-myres" style="margin-bottom:10px">🏅 نتيجتي ودرجاتي</button><p class="msg" style="margin:0 0 8px">امتحان بوقت محدد: تدخل في الوقت بس، ولك مؤقت خاص، والترتيب بالدرجة ثم السرعة.</p><div id="cp-cd"></div><div class="list" id="cp-list"><div class="empty">جاري التحميل…</div></div><details style="margin-top:14px"><summary class="msg">عندك كود تجربة؟</summary><input type="text" id="cp-code" dir="ltr" placeholder="الكود" autocomplete="off" style="margin:8px 0"><button class="btn alt" id="cp-code-go">ادخل بالكود</button></details>', () => { if (typeof subjects === "function") subjects(); });
     cdInit();
+    const mr = document.getElementById("cp-myres");
+    if (mr) mr.onclick = () => myResults();
     const cg = document.getElementById("cp-code-go");
     if (cg) cg.onclick = () => codeEnter(document.getElementById("cp-code").value);
     const box = document.getElementById("cp-list");
@@ -829,7 +831,56 @@
     }, 500);
   })();
 
-  window.__comp = { open, board, resultsPage };
+  /* ---------- نتيجتي: مكان مخصص لدرجة الطالب + ترتيب المسابقة، وبيظهر بس بعد اعتماد المدرّس ---------- */
+  function lbBlock(ex) {
+    const rows = (ex.leaderboard || []).filter(r => r && (r.uid || r.name))
+      .slice().sort((a, b) => (+b.total || 0) - (+a.total || 0) || String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+    if (!rows.length) return '<div class="empty" style="margin-top:8px">مفيش ترتيب منشور.</div>';
+    const me = A().uid();
+    return '<div class="q" style="padding:6px;margin-top:8px">' + rows.map(function (r, i) {
+      const isMe = r.uid && r.uid === me;
+      return '<div class="cp-row"' + (isMe ? ' style="background:#eefaf1;border-color:#1b7f5c"' : '') + '>' +
+        '<b style="min-width:28px;text-align:center">' + (i + 1) + '</b>' +
+        '<span class="nm">' + E(r.name || "طالب") + (isMe ? " (أنت)" : "") + '</span>' +
+        '<span class="tb" dir="ltr">' + (+r.total || 0) + '</span></div>';
+    }).join("") + '</div>';
+  }
+
+  async function myResults() {
+    stopTick();
+    P('<h2>🏅 نتيجتي</h2><div class="empty">جاري التحميل…</div>', () => open());
+    if (!A().ok()) return P('<h2>🏅 نتيجتي</h2><div class="empty">سجّل دخولك الأول عشان تشوف نتيجتك.</div>', () => open());
+    let all = [];
+    try { all = await A().list(); } catch (e) { all = []; }
+    const got = [];
+    for (const ex of all) {
+      if (!ex || !ex.id) continue;
+      let r = null;
+      try { r = await A().myResult(ex.id); } catch (e) { r = null; }
+      if (r) got.push({ ex: ex, r: r });
+    }
+    let h = '<h2>🏅 نتيجتي</h2>';
+    if (!got.length) {
+      h += '<div class="q" style="text-align:right"><p><b>لسه مفيش نتيجة معتمدة.</b></p><p>درجتك ودرجة كل سؤال بتظهر هنا بعد ما المدرّس يراجع التصحيح ويعتمده.</p></div>';
+    } else {
+      got.forEach(function (o) {
+        const ex = o.ex, r = o.r, max = +r.max || totalPoints(ex), items = r.items || [];
+        h += '<div class="q"><b>' + E(ex.title || "مسابقة") + '</b>' +
+          '<div class="score" style="margin:6px 0"><span dir="ltr">' + (+r.total || 0) + ' / ' + max + '</span></div>' +
+          '<div class="msg" style="margin:0 0 8px;color:var(--ink)">اختياري ' + (+r.mcqScore || 0) + ' · مقالي ' + (+r.essayScore || 0) + '</div>' +
+          (items.length ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr>' +
+            '<th style="border:1px solid var(--line);padding:6px">س</th><th style="border:1px solid var(--line);padding:6px">درجتك</th><th style="border:1px solid var(--line);padding:6px">من</th></tr>' +
+            items.map(function (it) {
+              return '<tr><td style="border:1px solid var(--line);padding:6px;text-align:center">' + (+it.i + 1) + '</td><td style="border:1px solid var(--line);padding:6px;text-align:center">' + (+it.got || 0) + '</td><td style="border:1px solid var(--line);padding:6px;text-align:center">' + (+it.pts || 0) + '</td></tr>';
+            }).join("") + '</table></div>' : '') +
+          '<h2 style="margin:14px 0 4px">🏆 الترتيب</h2>' + lbBlock(ex) +
+          '</div>';
+      });
+    }
+    P(h, () => open());
+  }
+
+  window.__comp = { open, board, resultsPage, myResults };
   /* زرار في قائمة المواد/الرئيسية */
   function tile() {
     try {
