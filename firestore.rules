@@ -1,18 +1,24 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // كل مستخدم يقرأ ويكتب بياناته فقط
+
+    function signedIn(){ return request.auth != null; }
+    function inboxOwner(code){
+      return get(/databases/$(database)/documents/codes/$(code)).data.uid == request.auth.uid;
+    }
+
+    // ===== بيانات كل مستخدم: صاحبها بس (الاسم، الخطة، الملاحظات، الأصدقاء، كود الصداقة) =====
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if signedIn() && request.auth.uid == uid;
       match /{sub=**} {
-        allow read, write: if request.auth != null && request.auth.uid == uid;
+        allow read, write: if signedIn() && request.auth.uid == uid;
       }
     }
 
-    // لوحة الأوائل: يقرأها أي مستخدم مسجل، ويكتب كل طالب سطره فقط
+    // ===== لوحة الأوائل (النقاط وعدد الاختبارات وساعات المذاكرة) =====
     match /leaderboard/{uid} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name','points','quizzes','studySecs','updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 40
         && request.resource.data.points is number && request.resource.data.points >= 0 && request.resource.data.points <= 20000
@@ -21,12 +27,48 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ===== لوحة خطة الأيام السبعة: يقراها أي مسجل، وكل طالب يكتب سطره هو =====
+    match /plan7_board/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','tasks','days','at']);
+      allow delete: if false;
+    }
+
+    // ===== شات الدعم: الطالب يكتب رسايله ويقراها هو بس =====
+    match /support/{uid} {
+      allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+      match /messages/{msgId} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['from','name','text','page','createdAt'])
+          && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
+        allow update, delete: if false;
+      }
+    }
+
+    // ===== أكواد الأصحاب وتحدّي الأصحاب =====
+    // الكود يتقرا من أي مسجل (عشان تضيف صاحبك)، وكل واحد يكتب صندوق وارد صاحبه برسايل باسمه هو
+    match /codes/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid','name','at']);
+      allow update: if signedIn() && resource.data.uid == request.auth.uid;
+      allow delete: if false;
+      match /inbox/{msgId} {
+        allow read: if signedIn() && inboxOwner(code);
+        allow create: if signedIn() && request.resource.data.fromUid == request.auth.uid
+          && request.resource.data.kind is string && request.resource.data.name is string;
+        allow update: if signedIn() && resource.data.fromUid == request.auth.uid
+          && request.resource.data.fromUid == request.auth.uid;
+        allow delete: if signedIn() && inboxOwner(code);
+      }
+    }
+
     // ===== المسابقات =====
-    // أسئلة المسابقات بتتنشر من الريبو (comp_exams.js) — مفيش حد بيكتب مستندات المسابقة من الموقع.
-    // الطالب بيكتب رده وسطر ترتيبه بس، وفي وقته بس. ومحدش يقرا رد حد غير صاحبه.
-    function signedIn(){ return request.auth != null; }
-    // لو فيه مستند للمسابقة في comp/{id} نستخدم وقته في القواعد؛ ولو المسابقة متعرّفة في comp_exams.js بس
-    // (الحالة الحالية) القواعد مش بتعرف وقتها، فالتوقيت بيتفرض في التطبيق نفسه.
+    // الأسئلة بتتنشر من الريبو (comp_exams.js) — مفيش حد بيكتب مستند مسابقة من الموقع.
+    // الطالب بيكتب رده وسطر ترتيبه هو بس، ومحدش يقرا رد حد غير صاحبه.
     function hasExam(id){ return exists(/databases/$(database)/documents/comp/$(id)); }
     function examStart(id){ return hasExam(id) ? get(/databases/$(database)/documents/comp/$(id)).data.startAt : 0; }
     function examEnd(id){ return hasExam(id) ? get(/databases/$(database)/documents/comp/$(id)).data.endAt : 0; }
@@ -35,7 +77,6 @@ service cloud.firestore {
     match /comp/{examId} {
       allow read: if signedIn();
       allow create, update, delete: if false;
-      // رد الطالب: بيبدأ ويعدّل في وقته هو بس، ومحدش يقراه غير صاحبه أو المشرف
       match /entries/{uid} {
         allow read: if signedIn() && request.auth.uid == uid;
         allow create, update: if signedIn() && request.auth.uid == uid
@@ -44,7 +85,6 @@ service cloud.firestore {
               && request.time.toMillis() <= examEnd(examId) + 600000));
         allow delete: if false;
       }
-      // سطر الترتيب العام: الاسم والدرجة والوقت بس، وبيظهر للطلبة بعد وقت المسابقة + مدة التأخير
       match /board/{uid} {
         allow read: if signedIn()
           && (examEnd(examId) == 0
