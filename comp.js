@@ -430,14 +430,14 @@
   function tile() {
     try {
       if (!document.getElementById("app")) return;
-      if (document.querySelector(".cp-tile")) return;
-      const s = document.querySelectorAll("#app .bk2");
-      if (!s.length) return;
+      const anchor = document.getElementById("ch");
+      /* الزرار بس في الرئيسية (جنب تحدّي الأصحاب)، ولو بقى في مكان غلط (جوه صندوق تواصل معنا أو صفحة مادة) يتشال */
+      document.querySelectorAll(".cp-tile").forEach(function (x) { if (!anchor || x.previousElementSibling !== anchor || x.parentNode !== anchor.parentNode) x.remove(); });
+      if (!anchor || !anchor.parentNode || document.querySelector(".cp-tile")) return;
       const b = document.createElement("button");
       b.className = "bk2 cp-tile"; b.style.marginTop = "8px"; b.innerHTML = "<span>🏆</span>المسابقات";
       b.onclick = open;
-      const anchor = document.getElementById("ch") || s[0];
-      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(b, anchor.nextSibling);
+      anchor.parentNode.insertBefore(b, anchor.nextSibling);
     } catch (e) { }
   }
   try { if (typeof MutationObserver !== "undefined" && document.body) new MutationObserver(tile).observe(document.body, { childList: true, subtree: true }); tile(); } catch (e) { }

@@ -28,10 +28,10 @@ var orig=subjects;
 subjects=function(){
  orig.apply(this,arguments);
  var c=document.querySelector("#app .card");if(!c||document.getElementById("aboutOpen"))return;
- var w=document.createElement("div");w.style.cssText="margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)";var t=document.createElement("div");t.textContent="تواصل معنا";t.style.cssText="text-align:center;font-weight:bold;font-size:15px;color:var(--ink);margin-bottom:2px";var r=document.createElement("div");r.style.cssText="display:flex;gap:8px";
- var b=document.createElement("button");b.className="bk2";b.id="aboutOpen";b.style.cssText="flex:1;margin:10px 0 0;min-width:0";
+ var w=document.createElement("div");w.style.cssText="margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)";var t=document.createElement("div");t.textContent="تواصل معنا";t.style.cssText="text-align:center;font-weight:bold;font-size:15px;color:var(--ink);margin-bottom:2px";var r=document.createElement("div");r.style.cssText="display:flex;flex-wrap:wrap;gap:8px";r.id="contactRow";
+ var b=document.createElement("button");b.className="bk2";b.id="aboutOpen";b.style.cssText="flex:1 1 140px;margin:10px 0 0;min-width:0;width:auto";
  b.innerHTML="<span>ℹ️</span>من نحن";b.onclick=about;
- var y=document.createElement("a");y.className="bk2";y.id="ytOpen";y.href="https://youtube.com/@ibrahimali-f2o5z";y.target="_blank";y.rel="noopener";y.style.cssText="flex:1;margin:10px 0 0;min-width:0;text-decoration:none;color:inherit;font:inherit;font-weight:700";
+ var y=document.createElement("a");y.className="bk2";y.id="ytOpen";y.href="https://youtube.com/@ibrahimali-f2o5z";y.target="_blank";y.rel="noopener";y.style.cssText="flex:1 1 140px;margin:10px 0 0;min-width:0;width:auto;text-decoration:none;color:inherit;font:inherit;font-weight:700";
  y.innerHTML="<span>▶️</span>قناتنا يوتيوب";
  r.appendChild(b);r.appendChild(y);w.appendChild(t);w.appendChild(r);c.appendChild(w);
 };
