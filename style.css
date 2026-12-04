@@ -7,6 +7,23 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 html{height:100%}
 body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;display:flex;flex-direction:column;line-height:1.7}
 header{background:linear-gradient(135deg,var(--pri2),var(--pri));color:#fff;text-align:center;padding:20px 16px 16px;border-radius:0 0 24px 24px}
+header:has(svg.farm){position:relative;overflow:hidden}
+header>:not(svg.farm){position:relative;z-index:1}
+svg.farm{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.6}
+.fSun{animation:fSunGlow 5s ease-in-out infinite alternate}
+.fRays{transform-box:fill-box;transform-origin:center;animation:fSpin 26s linear infinite}
+.fCl{opacity:.35;animation:fDrift 34s linear infinite;animation-delay:var(--d)}
+.fCl2{opacity:.28;animation-duration:44s}
+.fBird{opacity:.55;animation:fBird 22s linear infinite;animation-delay:var(--d);transform:translate(240px,52px)}
+.fBird2{animation-duration:30s;transform:translate(300px,80px)}
+.fWheat{transform-box:fill-box;transform-origin:50% 100%;animation:fSway 3.8s ease-in-out infinite alternate;animation-delay:var(--d)}
+.fSprout{transform-box:fill-box;transform-origin:50% 100%;animation:fSway 4.6s ease-in-out infinite alternate;animation-delay:var(--d)}
+@keyframes fSway{from{rotate:-3.5deg}to{rotate:3.5deg}}
+@keyframes fDrift{from{transform:translateX(-90px)}to{transform:translateX(570px)}}
+@keyframes fBird{0%{transform:translate(-40px,52px)}50%{transform:translate(220px,38px)}100%{transform:translate(520px,52px)}}
+@keyframes fSpin{to{transform:rotate(360deg)}}
+@keyframes fSunGlow{from{opacity:.75}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){svg.farm *{animation:none!important}}
 header h1{margin:0;font-size:22px}header p{margin:2px 0 0;opacity:.9;font-size:14px}
 main{flex:1;width:100%;max-width:560px;margin:0 auto;padding:18px 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
