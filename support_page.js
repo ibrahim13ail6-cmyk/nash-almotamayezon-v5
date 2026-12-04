@@ -44,11 +44,23 @@ window.openSupport=function(){
  }catch(e){}
  S.onclick=async()=>{
   const t=T.value.trim();if(!t){T.style.borderColor="var(--bad,#d32f2f)";T.focus();return}
-  S.disabled=true;M.textContent="";
+  S.disabled=true;M.innerHTML="";
+  const nm=(typeof user!=="undefined"&&user)||"طالب";
+  let sent=false;
   try{
-   await db.collection("support/"+UID+"/messages").add({from:"student",name:(typeof user!=="undefined"&&user)||"طالب",text:t.slice(0,2000),page:"support",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-   T.value="";M.textContent="اتبعتت رسالتك ✅";
-  }catch(e){M.textContent="تعذّر الإرسال دلوقتي، جرّب بعد شوية."}
+   const tok=(typeof auth!=="undefined"&&auth&&auth.currentUser)?await auth.currentUser.getIdToken():"";
+   const r=await fetch("/api/support-mail",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:t,name:nm,token:tok})});
+   sent=r.ok;
+  }catch(e){}
+  try{
+   await db.collection("support/"+UID+"/messages").add({from:"student",name:nm,text:t.slice(0,2000),page:"support",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+   sent=true;
+  }catch(e){}
+  if(sent){T.value="";M.textContent="اتبعتت رسالتك ✅ هنرد عليك في أقرب وقت."}
+  else{
+   M.innerHTML='تعذّر الإرسال من المنصة دلوقتي. تقدر تبعتها بالإيميل: <a id="spMail" href="#" style="color:var(--pri2);font-weight:bold">افتح الإيميل</a>';
+   document.getElementById("spMail").onclick=ev=>{ev.preventDefault();location.href="mailto:ibrahim13ail6@gmail.com?subject="+encodeURIComponent("رسالة دعم من المنصة – "+nm)+"&body="+encodeURIComponent("الاسم: "+nm+"\n\n"+t)};
+  }
   S.disabled=false;
  };
 };
