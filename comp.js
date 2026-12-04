@@ -234,7 +234,7 @@
         } catch (e) { return rej(e); }
       }
       try {
-        let max = 1400, q = 0.62, out = "";
+        let max = 1200, q = 0.5, out = "";
         for (let k = 0; k < 6; k++) {
           const r = Math.min(1, max / Math.max(w, h));
           const c = document.createElement("canvas");
@@ -242,10 +242,10 @@
           const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
           out = c.toDataURL("image/jpeg", q);
           c.width = 0; c.height = 0;
-          if (out.length <= 550000) break;
-          q = Math.max(0.35, q - 0.1); max = Math.round(max * 0.8);
+          if (out.length <= 280000) break;
+          q = Math.max(0.32, q - 0.08); max = Math.round(max * 0.85);
         }
-        if (out.length > 590000) return rej(new Error("big"));
+        if (out.length > 560000) return rej({ code: "too-big" });
         res(out);
       } catch (e) { rej(e); }
       finally { try { if (bmp && bmp.close) bmp.close(); } catch (e) { } }
@@ -399,9 +399,23 @@
       upl++;
       try {
         const d = await compressImage(file);
-        await A().savePhoto(ex.id, i, d);
+        let done = false, last = null;
+        for (let k = 0; k < 2 && !done; k++) {
+          try { await A().savePhoto(ex.id, i, d); done = true; }
+          catch (e) { last = e; if ((e && e.code) !== "unavailable" && (e && e.code) !== "deadline-exceeded") break; await new Promise(r => setTimeout(r, 1500)); }
+        }
+        if (!done) throw last || { code: "unknown" };
         ph[i] = d; showPv(i); upd();
-      } catch (e) { showPv(i); T(e && e.code === "permission-denied" ? "الوقت خلص، مش هينفع ترفع صورة." : "تعذر رفع الصورة، جرّب صورة تانية أو اكتب الإجابة."); }
+      } catch (e) {
+        showPv(i); save();
+        const c = (e && e.code) || "";
+        T(c === "too-big" ? "الصورة كبيرة جدًا والسيرفر مش هيقبلها. صوّرها من بعيد شوية أو اكتب الإجابة نص."
+          : c === "permission-denied" ? "السيرفر رفض يحفظ الصورة (الوقت خلص أو الحجم كبير). إجابتك النصية محفوظة."
+          : c === "resource-exhausted" ? "مساحة الحفظ اليومية على السيرفر خلصت. اكتب إجابتك نص وهنبعت للمشرف."
+          : c === "unavailable" || c === "deadline-exceeded" ? "النت ضعيف والصورة ما اترفعتش. جرّب تاني، وإجابتك النصية محفوظة."
+          : "تعذر رفع الصورة (" + (c || "خطأ") + "). جرّب صورة تانية أو اكتب الإجابة.");
+        try { console.warn("photo-upload-failed", c, e && e.message); } catch (x) { }
+      }
       upl--;
     });
     document.querySelectorAll(".cp-ta").forEach(ta => {
