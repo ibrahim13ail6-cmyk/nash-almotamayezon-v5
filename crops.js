@@ -6,7 +6,12 @@ var SUBJ="محاصيل";
 var LINKS=[
  {kind:"lec",nums:[1],id:"1a77G6FazC_CeXvvuR4j1UPWk69UrK00q",name:"أساسيات علوم المحاصيل – المحاضرات 1 إلى 4"},
  {kind:"lec",nums:[5],id:"1MwOtbFW1Xu3mYgFhCYXHNvg0JSoT5zWm",name:"شرائح المحاضرتين 5 و6 مع الشرح"},
- {kind:"sec",nums:[1,2,3,4],id:"1yYzmi9CIzMquvM8VRPijNQU4mB0pNBZh",name:"خدمة الأرض قبل الزراعة"}
+ {kind:"sec",nums:[1,2,3,4],id:"1yYzmi9CIzMquvM8VRPijNQU4mB0pNBZh",name:"خدمة الأرض قبل الزراعة"},
+ {kind:"sec",nums:[1],id:"1EoRkWhp0GEQg_i5GnxPe19srSsQnEesW",tag:"p1",name:"ملخص العملي — الدروس 1 إلى 3 (الخدمة الأرضية)"},
+ {kind:"sec",nums:[2],id:"15-TLKWgoPBTGrrRBudN2ZCIvFxMG4Ozq",tag:"p2",name:"ملخص العملي — الدرس 4 (التقاوي وطرق وضعها)"},
+ {kind:"sec",nums:[3],id:"17tTiZnPcWSO1NjovnBRxwc0Wy6f75cbq",tag:"p3",name:"ملخص العملي — الدروس 5 إلى 7 (طرق الزراعة)"},
+ {kind:"sec",nums:[4],id:"1-F8Vi6rSzeduTmN0oQiA8ncLCHcG387v",tag:"p4",name:"ملخص العملي — الدروس 8 و9 (العزيق بعد الزراعة)"},
+ {kind:"sec",nums:[5],id:"1tCe0mDxHNU4Md1QwtJpVwWxGAljGhAi4",tag:"p5",name:"ملخص العملي — الدرسان 10 و11 (التسميد)"}
 ];
 var IMP={name:"أسئلة مهمة",id:"1ZyY_cAiSHWEtB1Uu3W64z739IqvZEaH_"};
 var LOG=[];function log(m){LOG.push(m);try{console.log("[crops.js]",m)}catch(e){}}
@@ -30,7 +35,7 @@ function fill(o,d,u){
  if(typeof o.view==="string"){o.view=u.view;if("dl" in o)o.dl=u.dl}
  for(var k in o){if(typeof o[k]==="object")fill(o[k],d+1,u)}}
 function make(tpl,L,n){
- var u=drv(L.id),id="cr-"+L.kind+n+"-"+(L.nums.length>1?L.nums[0]+"-"+L.nums[L.nums.length-1]:n);
+ var u=drv(L.id),id=mkId(L,n);
  if(!tpl)return{id:id,name:L.name,view:u.view,dl:u.dl,ext:u.view};
  var e=JSON.parse(JSON.stringify(tpl));e.id=id;e.name=L.name;fill(e,0,u);
  if("ext" in e)e.ext=u.view;return e}
@@ -43,6 +48,7 @@ function keyFor(F,kind,n){
   if(p[0]===SUBJ&&p.length>=4&&p[2]==="pdf"&&want.indexOf(p[1])>=0)return SUBJ+"|"+p[1]+"|pdf|"+n}
  return SUBJ+"|"+kind+"|pdf|"+n}
 
+function mkId(L,n){var t=L.tag||(L.nums.length>1?L.nums[0]+"-"+L.nums[L.nums.length-1]:n);return "cr-"+L.kind+n+"-"+t}
 var applied=0;
 function apply(){
  var F=getFiles(),t=apply.t=(apply.t||0)+1;
@@ -50,8 +56,9 @@ function apply(){
  var tpl=findTpl(F);
  if(!tpl&&t<12){setTimeout(apply,250);return}
  LINKS.forEach(function(L){L.nums.forEach(function(n){
-  var key=keyFor(F,L.kind,n),arr=F[key]||(F[key]=[]),pre="cr-"+L.kind+n+"-";
-  if(!arr.some(function(x){return x&&x.id&&String(x.id).indexOf(pre)===0})){arr.push(make(tpl,L,n));applied++}})});
+  var key=keyFor(F,L.kind,n),arr=F[key]||(F[key]=[]),id=mkId(L,n),t0=null;
+  for(var i=0;i<arr.length;i++){var x=arr[i];if(x&&typeof x.view==="string"&&x.view.indexOf("drive.google.com")>=0){t0=x;break}}
+  if(!arr.some(function(x){return x&&x.id===id})){arr.push(make(t0||tpl,L,n));applied++}})});
  log("تمت إضافة "+applied+" ملف · قالب الملفات: "+(tpl?"موجود":"غير موجود"))}
 
 /* ---------- أسئلة المحاصيل (من اختبار أساسيات المحاصيل) — اختبارات أول 4 سكاشن ---------- */
