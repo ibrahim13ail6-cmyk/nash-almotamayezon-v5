@@ -255,6 +255,77 @@
       finally { try { if (bmp && bmp.close) bmp.close(); } catch (e) { } }
     });
   }
+  /* فحص جودة محلي قبل الرفع: حجم + إضاءة + حدة. بيرجّع نص تحذير أو "" وبيحذّر بس، ما بيمنعش. */
+  function photoQuality(dataUrl) {
+    return new Promise(res => {
+      try {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const n = 220, c = document.createElement("canvas");
+            c.width = n; c.height = Math.max(1, Math.round(n * img.height / Math.max(1, img.width)));
+            const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height);
+            const px = g.getImageData(0, 0, c.width, c.height).data;
+            const N = c.width * c.height, gray = new Float32Array(N);
+            let sum = 0;
+            for (let i = 0, k = 0; i < px.length; i += 4, k++) { const v = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; gray[k] = v; sum += v; }
+            const mean = sum / N;
+            let ls = 0, lq = 0, cnt = 0;
+            for (let y = 1; y < c.height - 1; y++) for (let x = 1; x < c.width - 1; x++) {
+              const k = y * c.width + x;
+              const l = 4 * gray[k] - gray[k - 1] - gray[k + 1] - gray[k - c.width] - gray[k + c.width];
+              ls += l; lq += l * l; cnt++;
+            }
+            const lvar = cnt ? (lq / cnt) - Math.pow(ls / cnt, 2) : 0;
+            c.width = 0; c.height = 0;
+            const bad = [];
+            if (dataUrl.length < 70000) bad.push("الصورة صغيرة أو مش مفصلة");
+            if (mean < 50) bad.push("الإضاءة ضعيفة");
+            if (mean > 220) bad.push("الصورة فاتحة أوي");
+            if (lvar < 35) bad.push("الصورة مش واضحة");
+            res(bad.length ? bad.join(" · ") : "");
+          } catch (e) { res(""); }
+        };
+        img.onerror = () => res("");
+        img.src = dataUrl;
+      } catch (e) { res(""); }
+    });
+  }
+
+  /* نسخة محسّنة للقراءة بس (مش بنلمس الأصل المحفوظ): تدرّج رمادي + توسيع التباين + تكبير لو الكتابة صغيرة */
+  function prepForGrade(dataUrl) {
+    return new Promise(res => {
+      try {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const long = Math.max(img.width, img.height);
+            const scale = long < 1400 ? Math.min(2.2, 1600 / Math.max(1, long)) : Math.min(1, 1600 / long);
+            const w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+            const c = document.createElement("canvas"); c.width = w; c.height = h;
+            const g = c.getContext("2d"); g.drawImage(img, 0, 0, w, h);
+            const id = g.getImageData(0, 0, w, h), px = id.data;
+            let lo = 255, hi = 0;
+            for (let i = 0; i < px.length; i += 4) { const v = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; if (v < lo) lo = v; if (v > hi) hi = v; }
+            const rng = Math.max(1, hi - lo);
+            for (let i = 0; i < px.length; i += 4) {
+              const v = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+              let o = (v - lo) * 255 / rng;
+              o = Math.max(0, Math.min(255, (o - 128) * 1.18 + 128));
+              px[i] = px[i + 1] = px[i + 2] = o;
+            }
+            g.putImageData(id, 0, 0);
+            const out = c.toDataURL("image/jpeg", 0.72);
+            c.width = 0; c.height = 0;
+            res(out);
+          } catch (e) { res(dataUrl); }
+        };
+        img.onerror = () => res(dataUrl);
+        img.src = dataUrl;
+      } catch (e) { res(dataUrl); }
+    });
+  }
+
   async function showPending(ex, entry) {
     stopTick();
     actClear();
@@ -361,7 +432,7 @@
     P('<div class="bar" style="justify-content:space-between"><b>' + E(ex.title || "مسابقة") + '</b><span class="tb" id="cp-t">--:--</span></div>' +
       '<div class="msg" id="cp-p" style="margin:0 0 6px"></div>' +
       qs.map((q, i) => q.t === "essay" ?
-        '<div class="q"><b>' + (i + 1) + '. ' + qTxt(q.q) + '</b>' + AINOTE + '<div class="msg" style="margin:2px 0 0">مقالي · ' + (+q.p || 1) + ' درجة</div><textarea class="cp-ta" data-i="' + i + '" rows="6" placeholder="اكتب إجابتك هنا…" style="width:100%;margin-top:8px;padding:11px;font-size:15px;font-family:inherit;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)">' + E(es[i] || "") + '</textarea>' + (ex.srv ? '<div class="cp-ph" data-i="' + i + '" style="margin-top:8px"><div class="msg" style="margin:0 0 4px">أو صوّر إجابتك بخط إيدك (اختياري):</div><input type="file" accept="image/*" class="cp-file" data-i="' + i + '" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;border:0;padding:0;margin:0"><button type="button" class="btn alt cp-pick" data-i="' + i + '">📷 صوّر / ارفع صورة</button><div class="cp-pv" data-i="' + i + '"></div></div>' : '') + '</div>' :
+        '<div class="q"><b>' + (i + 1) + '. ' + qTxt(q.q) + '</b>' + AINOTE + '<div class="msg" style="margin:2px 0 0">مقالي · ' + (+q.p || 1) + ' درجة</div><textarea class="cp-ta" data-i="' + i + '" rows="6" placeholder="اكتب إجابتك هنا…" style="width:100%;margin-top:8px;padding:11px;font-size:15px;font-family:inherit;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)">' + E(es[i] || "") + '</textarea>' + (ex.srv ? '<div class="cp-ph" data-i="' + i + '" style="margin-top:8px"><div class="msg" style="margin:0 0 4px">أو صوّر إجابتك بخط إيدك (اختياري):<br><span style="font-size:12.5px;color:var(--mut)">صوّر الورقة من فوق في نور كويس والكتابة تملأ الصورة.<br>اكتب إجابتك في المربع فوق كمان — الصورة احتياط.</span></div><input type="file" accept="image/*" class="cp-file" data-i="' + i + '" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;border:0;padding:0;margin:0"><button type="button" class="btn alt cp-pick" data-i="' + i + '">📷 صوّر / ارفع صورة</button><div class="cp-pv" data-i="' + i + '"></div></div>' : '') + '</div>' :
         '<div class="q"><b>' + (i + 1) + '. ' + qTxt(q.q) + '</b>' + AINOTE + '' + (q.o || []).map((o, j) => '<label data-i="' + i + '" data-j="' + j + '" class="' + (ans[i] === j ? "sel" : "") + '">' + LET[j] + ') ' + E(o) + '</label>').join("") + '</div>').join("") +
       '<button class="btn" id="cp-sub">✅ تسليم المسابقة</button><div class="msg" id="cp-m">إجاباتك بتتحفظ تلقائيًا. متقدرش ترجع بعد التسليم.<br>⚠️ الخروج من الصفحة أو محاولة النسخ أو التصوير بيتسجل ويظهر للمشرف، والأسئلة بتختفي لما تخرج.</div>', null);
     const ph = {};
@@ -394,15 +465,19 @@
     };
     if (ex.srv && A().loadPhotos) A().loadPhotos(ex.id).then(m => { Object.keys(m).forEach(k => { ph[k] = m[k]; showPv(k); }); upd(); }).catch(() => { });
     document.querySelectorAll(".cp-pick").forEach(b => b.onclick = () => pick(+b.dataset.i));
-    document.querySelectorAll(".cp-file").forEach(f => f.onchange = async () => {
-      const i = f.dataset.i, file = f.files && f.files[0];
-      f.value = "";
-      if (!file) return;
+    /* التحذير قبل الرفع: بيوقف الرفع لحد ما الطالب يختار "ارفع برضه". مش بيمنع أبدًا. */
+    const showWarn = (i, d, warn, go) => {
       const pv = document.querySelector('.cp-pv[data-i="' + i + '"]');
-      if (pv) pv.innerHTML = '<div class="msg">جاري رفع الصورة…</div>';
+      if (!pv) return go(d);
+      pv.innerHTML = '<div class="msg" style="color:#b45309;margin-top:8px">⚠️ ' + E(warn) + '. لو الصورة مش واضحة المدرّس مش هيقدر يصححها.</div>' +
+        '<div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="btn cp-go2" style="flex:1">ارفع برضه</button><button type="button" class="btn alt cp-cn" style="flex:1">صوّر تاني</button></div>';
+      const g2 = pv.querySelector(".cp-go2"), c2 = pv.querySelector(".cp-cn");
+      if (g2) g2.onclick = () => { pv.innerHTML = ""; go(d); };
+      if (c2) c2.onclick = () => { showPv(i); pick(i); };
+    };
+    const up = async (i, d) => {
       upl++;
       try {
-        const d = await compressImage(file);
         let done = false, last = null;
         for (let k = 0; k < 2 && !done; k++) {
           try { await A().savePhoto(ex.id, i, d); done = true; }
@@ -413,15 +488,34 @@
       } catch (e) {
         showPv(i); save();
         const c = (e && e.code) || "";
-        T(c === "oom" ? "الموبايل مش قادر يفتح الصورة دي (ذاكرة قليلة). جرّب صورة أصغر أو اكتب الإجابة نص، وإجابتك محفوظة."
-          : c === "too-big" ? "الصورة كبيرة جدًا والسيرفر مش هيقبلها. صوّرها من بعيد شوية أو اكتب الإجابة نص."
-          : c === "permission-denied" ? "السيرفر رفض يحفظ الصورة (الوقت خلص أو الحجم كبير). إجابتك النصية محفوظة."
+        T(c === "permission-denied" ? "السيرفر رفض يحفظ الصورة (الوقت خلص أو الحجم كبير). إجابتك النصية محفوظة."
           : c === "resource-exhausted" ? "مساحة الحفظ اليومية على السيرفر خلصت. اكتب إجابتك نص وهنبعت للمشرف."
           : c === "unavailable" || c === "deadline-exceeded" ? "النت ضعيف والصورة ما اترفعتش. جرّب تاني، وإجابتك النصية محفوظة."
           : "تعذر رفع الصورة (" + (c || "خطأ") + "). جرّب صورة تانية أو اكتب الإجابة.");
         try { console.warn("photo-upload-failed", c, e && e.message); } catch (x) { }
       }
       upl--;
+    };
+    document.querySelectorAll(".cp-file").forEach(f => f.onchange = async () => {
+      const i = f.dataset.i, file = f.files && f.files[0];
+      f.value = "";
+      if (!file) return;
+      const pv = document.querySelector('.cp-pv[data-i="' + i + '"]');
+      if (pv) pv.innerHTML = '<div class="msg">جاري تجهيز الصورة…</div>';
+      let d = "";
+      try { d = await compressImage(file); }
+      catch (e) {
+        showPv(i); save();
+        const c = (e && e.code) || "";
+        T(c === "oom" ? "الموبايل مش قادر يفتح الصورة دي (ذاكرة قليلة). جرّب صورة أصغر أو اكتب الإجابة نص، وإجابتك محفوظة."
+          : c === "too-big" ? "الصورة كبيرة جدًا. صوّرها من بعيد شوية أو اكتب الإجابة نص."
+          : "تعذر تجهيز الصورة (" + (c || "خطأ") + "). جرّب صورة تانية أو اكتب الإجابة.");
+        try { console.warn("photo-compress-failed", c, e && e.message); } catch (x) { }
+        return;
+      }
+      const warn = await photoQuality(d);
+      if (warn) return showWarn(i, d, warn, dd => up(i, dd));
+      up(i, d);
     });
     document.querySelectorAll(".cp-ta").forEach(ta => {
       ta.oninput = () => {
@@ -522,7 +616,7 @@
     });
     return Math.round((hit / ks.length) * max * 10) / 10;
   }
-  async function aiGrade(items) {
+  async function aiGradeOnce(items) {
     let tok = "";
     try { if (typeof auth !== "undefined" && auth && auth.currentUser) tok = await auth.currentUser.getIdToken(); } catch (e) { tok = ""; }
     if (!tok) throw new Error("no-auth");
@@ -534,6 +628,16 @@
     if (!r.ok || j.error) throw new Error(j.error || ("HTTP " + r.status));
     return j.items || [];
   }
+  /* التصحيح على دفعات (4 أسئلة في الطلب) عشان الصور تتبعت من غير ما حجم الطلب يعدّي حد السيرفر */
+  async function aiGrade(items) {
+    const out = [];
+    for (let k = 0; k < items.length; k += 4) {
+      const got = await aiGradeOnce(items.slice(k, k + 4));
+      (got || []).forEach(x => out.push(x));
+    }
+    return out;
+  }
+
   async function submit(ex, entry, ans, es, auto, away) {
     stopTick();
     if (ex.srv) {
@@ -553,14 +657,28 @@
     P('<h2>جاري التصحيح…</h2><p class="msg" id="cp-pr">بيتصحح الاختياري…</p><div class="empty">متقفلش الصفحة</div>', null);
     let essayScore = 0, essayOut = {};
     if (essayQs.length) {
-      const items = essayQs.map(o => ({ i: o.i, q: o.q.q, model: o.q.m || "", answer: String(es[o.i] || ""), max: +o.q.p || 1, keywords: o.q.k || [] }));
+      const items = [];
+      for (const o of essayQs) {
+        const it = { i: o.i, q: o.q.q, model: o.q.m || "", answer: String(es[o.i] || ""), max: +o.q.p || 1, keywords: o.q.k || [] };
+        const pic = ph[o.i] || "";
+        if (pic.indexOf("data:image/jpeg;base64,") === 0) {
+          const prepped = await prepForGrade(pic);
+          it.photo = String(prepped).slice(23);
+        }
+        items.push(it);
+      }
       let got = null;
       try { got = await aiGrade(items); } catch (e) { got = null; }
       items.forEach(it => {
         const g = got && got.find(x => +x.i === +it.i);
         const sc = g ? Math.max(0, Math.min(+it.max, +g.score || 0)) : keyScore(it, it.answer);
         essayScore += sc;
-        essayOut[it.i] = { score: Math.round(sc * 10) / 10, note: g ? String(g.note || "") : (it.answer ? "تصحيح بالكلمات المفتاحية (الذكاء الاصطناعي مش متاح دلوقتي)." : "بدون إجابة.") };
+        if (g && g.review) {
+          /* مش قادر يقرا الخط بثقة: بنسيب الدرجة للمدرّس بدل ما نحط صفر */
+          essayOut[it.i] = { score: null, review: true, reason: String(g.reason || "الصورة مش واضحة"), note: String(g.note || ""), trans: String(g.trans || ""), used: String(g.used || "") };
+        } else {
+          essayOut[it.i] = { score: Math.round(sc * 4) / 4, note: g ? String(g.note || "") : (it.answer ? "تصحيح بالكلمات المفتاحية (الذكاء الاصطناعي مش متاح دلوقتي)." : "بدون إجابة."), trans: g ? String(g.trans || "") : "", used: g ? String(g.used || "") : "" };
+        }
       });
       const pr = document.getElementById("cp-pr");
       if (pr) pr.textContent = got ? "تم تصحيح المقالي بالذكاء الاصطناعي" : "تم تصحيح المقالي بالكلمات المفتاحية";
