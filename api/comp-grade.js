@@ -79,8 +79,8 @@ ${has ? "وفيه صورة إجابة بخط اليد مرفقة بعد الكل
     });
     const data = await r.json();
     if (!r.ok) return res.status(502).json({ error: "خطأ من خدمة التصحيح" });
-    const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-    const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join("");
+    const cparts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+    const text = cparts.filter(p => p.text && !p.thought).map(p => p.text).join("");
     let j;
     try { j = JSON.parse(text); } catch (e) { return res.status(502).json({ error: "رد غير مفهوم من التصحيح" }); }
     const arr = Array.isArray(j.items) ? j.items : [];
