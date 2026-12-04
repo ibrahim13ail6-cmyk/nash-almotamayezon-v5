@@ -32,7 +32,7 @@ function home(){
  <label for="nm">اكتب اسمك للدخول</label><input type="text" id="nm" placeholder="الاسم" value="${esc(user)}" autocomplete="name">
  <button class="btn" id="go">دخول</button>`);
  const nm=document.getElementById("nm");
- const go=()=>{const v=nm.value.trim();if(!v){nm.style.borderColor="#dc2626";nm.focus();return}user=v;try{localStorage.setItem("agri_name",v)}catch(e){}cloudName(v);subjects()};
+ const go=()=>{const v=nm.value.trim();if(!v){nm.style.borderColor="#dc2626";nm.focus();return}user=v;try{localStorage.setItem("agri_name",v)}catch(e){}cloudName(v);subjects();if(window.mxRender)window.mxRender()};
  document.getElementById("go").onclick=go;nm.onkeydown=e=>{if(e.key==="Enter")go()};
 }
 function roadBar(){
@@ -392,9 +392,9 @@ function boot(){
  if(!auth){home();return}
  page('<div class="empty">جاري التحقق من حسابك…</div>');
  auth.onAuthStateChanged(async u=>{
-  if(!u){UID=null;PEND={};clearLocal();user="";authScreen("in");return}
+  if(!u){UID=null;PEND={};clearLocal();user="";authScreen("in");if(window.mxRender)window.mxRender();return}
   UID=u.uid;page('<div class="empty">جاري تحميل بياناتك…</div>');
-  user=await loadCloud(u,PNAME);PNAME=null;subjects()});
+  user=await loadCloud(u,PNAME);PNAME=null;subjects();if(window.mxRender)window.mxRender()});
 }
 
 /* ===== تحميل تلقائي لتحديثات الكيمياء وخطة الأيام السبعة (لا يحتاج تعديل ملفات HTML) ===== */

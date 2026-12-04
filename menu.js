@@ -1,4 +1,4 @@
-/* ===== menu.js — شريط علوي + قائمة جانبية متحركة + لوحة «خدماتنا» + وضع ليلي/نهاري + لوجو شفاف ===== */
+/* ===== menu.js — شريط علوي ثابت بصفحات المنصة + لوحة «خدماتنا» + وضع ليلي/نهاري + لوجو شفاف ===== */
 (function(){
 "use strict";
 const root=document.documentElement;
@@ -25,40 +25,20 @@ function toggleTheme(){const b=document.getElementById("mxTheme");root.classList
 
 /* ---------- الأنماط ---------- */
 const css=`
-header{position:relative;padding-top:60px!important}
-.mxtb{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:5}
-.mxbtn{width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;padding:0;transition:transform .2s,background .2s;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.mxbtn{width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;color:#fff;font-size:19px;padding:0;transition:transform .2s,background .2s;flex:none}
 .mxbtn:hover{background:rgba(255,255,255,.28)}.mxbtn:active{transform:scale(.9)}
 .mxbtn.spin span{animation:mxSpin .7s cubic-bezier(.3,1.4,.5,1)}
-.mxham{flex-direction:column;gap:5px}
-.mxham i{display:block;width:22px;height:3px;border-radius:3px;background:#fff;transition:transform .35s,opacity .25s,width .25s}
-.mxham.open i:nth-child(1){transform:translateY(8px) rotate(45deg)}
-.mxham.open i:nth-child(2){opacity:0}
-.mxham.open i:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
-.mxbadge{position:absolute;top:-3px;left:-3px;width:11px;height:11px;border-radius:50%;background:#fcd34d;box-shadow:0 0 0 0 rgba(252,211,77,.8);animation:mxPing 2s infinite}
-.mxov{position:fixed;inset:0;background:rgba(3,15,10,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:900}
-.mxov.on{opacity:1;pointer-events:auto}
-.mxdr,.mxsv{position:fixed;top:0;bottom:0;right:0;width:min(84vw,330px);background:var(--card);color:var(--ink);transform:translateX(106%);transition:transform .42s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column;overflow:hidden;box-shadow:-12px 0 36px rgba(0,0,0,.35);border-radius:22px 0 0 22px}
-.mxdr{z-index:910}.mxsv{z-index:920;width:min(90vw,350px)}
-.mxdr.on,.mxsv.on{transform:none}
-.mxhd{position:relative;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 16px;background:linear-gradient(135deg,var(--pri2),var(--pri));color:#fff;text-align:center;overflow:hidden}
-.mxhd:before,.mxhd:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.12);animation:mxBub 7s ease-in-out infinite}
-.mxhd:before{width:110px;height:110px;top:-40px;left:-30px}.mxhd:after{width:80px;height:80px;bottom:-30px;right:-20px;animation-delay:-3s}
-.mxhd img{position:relative;display:block;width:130px;max-width:62%;margin:0 auto 6px;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 4px 8px rgba(0,0,0,.35));animation:mxFl 4s ease-in-out infinite}
-.mxhd b{position:relative;display:block;font-size:17px}.mxhd small{position:relative;opacity:.9;font-size:13px}
-.mxls{flex:1;overflow:auto;padding:12px 12px 16px;display:flex;flex-direction:column;gap:8px}
-.mxit{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font-size:16px;font-weight:700;text-align:right;opacity:0;transform:translateX(30px);transition:background .2s,transform .2s,border-color .2s}
-.mxdr.on .mxit{animation:mxIn .5s cubic-bezier(.2,.9,.3,1) forwards;animation-delay:calc(var(--k)*70ms + 150ms)}
-.mxit:hover{border-color:var(--pri);background:var(--card);transform:translateX(-4px)}
-.mxit:active{transform:scale(.97)}
-.mxit .ic{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(135deg,var(--pri2),var(--pri));flex:none}
-.mxit:hover .ic{animation:mxWig .6s}
-.mxit .ch{margin-right:auto;color:var(--mut);font-size:18px}
-.mxit.out{color:var(--bad);border-color:rgba(185,28,28,.35)}
-.mxit.out .ic{background:linear-gradient(135deg,#b91c1c,#ef4444)}
-.mxit.sv{border-color:#d4a843;background:linear-gradient(120deg,var(--bg),rgba(252,211,77,.14))}
-.mxit.sv .ic{background:linear-gradient(135deg,#d97706,#fcd34d)}
-.mxft{padding:10px;text-align:center;font-size:12px;color:var(--mut);border-top:1px solid var(--line)}
+.mxnv{position:sticky;top:0;z-index:890;display:flex;align-items:center;gap:8px;padding:7px 8px;background:linear-gradient(135deg,var(--pri2),var(--pri));box-shadow:0 4px 14px rgba(0,0,0,.20);border-bottom:1px solid rgba(255,255,255,.16)}
+.mxdr{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px}
+.mxdr::-webkit-scrollbar{display:none}
+.mxit{flex:none;display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid rgba(255,255,255,.30);border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+.mxit:hover{background:rgba(255,255,255,.24)}
+.mxit:active{transform:scale(.95)}
+.mxit .ic{font-size:15px}
+.mxit.out{border-color:rgba(255,170,170,.65)}
+.mxit.sv{border-color:rgba(252,211,77,.7);background:rgba(252,211,77,.16)}
+.mxsv{position:fixed;top:0;bottom:0;right:0;width:min(90vw,350px);background:var(--card);color:var(--ink);transform:translateX(106%);transition:transform .42s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column;overflow:hidden;box-shadow:-12px 0 36px rgba(0,0,0,.35);border-radius:22px 0 0 22px;z-index:920}
+.mxsv.on{transform:none}
 .mxsvh{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 12px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;font-weight:800;font-size:18px}
 .mxcl{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:2}
 .mxbk{width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.18);color:#fff;font-size:18px;padding:0}
@@ -75,13 +55,10 @@ ${HIDE_OLD_BUTTONS?'#tp,#tm,#lbb,#out,#lo{display:none!important}':''}
 .brand.lgok img{filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 7px rgba(255,255,255,.75)) drop-shadow(0 7px 10px rgba(0,0,0,.35))}
 html.mxtr *,html.mxtr body{transition:background-color .5s,color .5s,border-color .5s,fill .5s!important}
 @keyframes mxSpin{from{transform:rotate(-200deg) scale(.3);opacity:0}to{transform:none;opacity:1}}
-@keyframes mxIn{to{opacity:1;transform:none}}
 @keyframes mxUp{to{opacity:1;transform:none}}
 @keyframes mxFl{50%{transform:translateY(-5px)}}
-@keyframes mxWig{25%{transform:rotate(-14deg)}50%{transform:rotate(12deg)}75%{transform:rotate(-6deg)}}
 @keyframes mxBub{50%{transform:translate(14px,10px) scale(1.12)}}
 @keyframes mxSh{to{left:140%}}
-@keyframes mxPing{70%{box-shadow:0 0 0 9px rgba(252,211,77,0)}100%{box-shadow:0 0 0 0 rgba(252,211,77,0)}}
 @media (prefers-reduced-motion:reduce){.mxdr *,.mxsv *,.mxbtn *{animation:none!important}.mxit,.mxcd{opacity:1!important;transform:none!important}}
 `;
 const st=document.createElement("style");st.id="mxcss";st.textContent=css;document.head.appendChild(st);
@@ -135,41 +112,35 @@ const ITEMS=[
  {ic:"🌟",t:"خدماتنا",cls:"sv",chev:true,always:true,run:()=>openSv()},
  {ic:"🚪",t:"تسجيل الخروج",cls:"out",need:"uid",run:()=>{try{(0,eval)("auth").signOut()}catch(e){location.reload()}}}
 ];
-let ham,dr,sv,ov;
+let sv;
 function build(){
  const hd=document.querySelector("header");if(!hd||$("mxTheme"))return;
- const tb=document.createElement("div");tb.className="mxtb";
- tb.innerHTML=`<button class="mxbtn mxham" id="mxHam" aria-label="القائمة" aria-expanded="false"><i></i><i></i><i></i></button><button class="mxbtn" id="mxTheme"><span></span></button>`;
- hd.insertBefore(tb,hd.firstChild);
- ov=document.createElement("div");ov.className="mxov";
- dr=document.createElement("aside");dr.className="mxdr";dr.setAttribute("aria-label","القائمة الرئيسية");
+ const nv=document.createElement("nav");nv.className="mxnv";nv.setAttribute("aria-label","شريط المنصة");
+ nv.innerHTML=`<button class="mxbtn" id="mxTheme"><span></span></button><div class="mxdr" id="mxDr"></div>`;
+ hd.insertAdjacentElement("afterend",nv);
  sv=document.createElement("aside");sv.className="mxsv";sv.setAttribute("aria-label","خدماتنا");
  sv.innerHTML=`<div class="mxsvh"><button class="mxbk" id="mxBk" aria-label="رجوع">→</button><span>🌟 خدماتنا</span></div><div class="mxsc">${SERVICES.map((s,i)=>`<div class="mxcd" style="--k:${i}"><div class="ic">${s.i}</div><div><b>${s.t}</b><span>${s.d}</span></div></div>`).join("")}</div>`;
- document.body.append(ov,dr,sv);
- ham=$("mxHam");ham.onclick=()=>dr.classList.contains("on")?closeAll():openDr();
- $("mxTheme").onclick=toggleTheme;ov.onclick=closeAll;$("mxBk").onclick=()=>sv.classList.remove("on");
- document.addEventListener("keydown",e=>{if(e.key==="Escape"){sv.classList.contains("on")?sv.classList.remove("on"):closeAll()}});
- paintTheme();
+ document.body.append(sv);
+ $("mxTheme").onclick=toggleTheme;$("mxBk").onclick=()=>sv.classList.remove("on");
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")sv.classList.remove("on")});
+ paintTheme();render();[900,2500,5000].forEach(ms=>setTimeout(render,ms));
  if(window.matchMedia)try{matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{if(!root.getAttribute("data-theme"))paintTheme()})}catch(e){}
 }
 function render(){
- const u=hasUser(),uid=hasUID();let name="";try{name=(0,eval)("user")||""}catch(e){}
- const logo=LOGO||(document.querySelector(".brand img")||{}).src||"";
+ const d=$("mxDr");if(!d)return;
+ const u=hasUser(),uid=hasUID();
  const list=ITEMS.filter(i=>i.always||(u&&(!i.f||fnOk(i.f))&&(i.need!=="uid"||uid)));
- dr.innerHTML=`<div class="mxhd"><button class="mxbk mxcl" id="mxCl" aria-label="إغلاق">✕</button>${logo?`<img src="${logo}" alt="">`:""}<b>${name?"أهلًا "+String(name).replace(/[<>&"]/g,""):"كلية الزراعة"}</b><small>نحن المتميزون</small></div><div class="mxls">${list.map((i,k)=>`<button class="mxit ${i.cls||""}" style="--k:${k}" data-k="${ITEMS.indexOf(i)}"><span class="ic">${i.ic}</span>${i.t}${i.chev?'<span class="ch">‹</span>':""}</button>`).join("")}</div>`;
- $("mxCl").onclick=closeAll;
- dr.querySelectorAll(".mxit").forEach(b=>b.onclick=()=>{const it=ITEMS[+b.dataset.k];if(it.chev){it.run();return}closeAll();setTimeout(it.run,260)});
+ d.innerHTML=list.map((i,k)=>`<button class="mxit ${i.cls||""}" data-k="${ITEMS.indexOf(i)}"><span class="ic">${i.ic}</span>${i.t}</button>`).join("");
+ d.querySelectorAll(".mxit").forEach(b=>b.onclick=()=>{const it=ITEMS[+b.dataset.k];it.run()});
 }
-function openDr(){render();ov.classList.add("on");dr.classList.remove("on");void dr.offsetWidth;dr.classList.add("on");ham.classList.add("open");ham.setAttribute("aria-expanded","true");document.body.style.overflow="hidden"}
 function openSv(){sv.classList.remove("on");void sv.offsetWidth;sv.classList.add("on")}
-function closeAll(){sv.classList.remove("on");dr.classList.remove("on");ov.classList.remove("on");ham&&ham.classList.remove("open");ham&&ham.setAttribute("aria-expanded","false");document.body.style.overflow=""}
-function init(){build();cutLogo();paintTheme()}
+function init(){build();cutLogo();paintTheme();window.mxRender=render}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 /* تحميل قسم امتحانات المعمل تلقائيًا */
 if(!window.__zooLoaded&&!document.querySelector('script[src^="zoo.js"]')){var _zs=document.createElement("script");_zs.src="zoo.js?v=2";_zs.async=false;(document.head||document.documentElement).appendChild(_zs)}
 if(!window.openLab&&!document.querySelector('script[src^="lab.js"]')){var _ls=document.createElement("script");_ls.src="lab.js?v=6";_ls.async=false;(document.head||document.documentElement).appendChild(_ls)}
 if(!window.__cropsLoaded&&!document.querySelector('script[src^="crops.js"]')){var _cs=document.createElement("script");_cs.src="crops.js?v=3";_cs.async=false;(document.head||document.documentElement).appendChild(_cs)}
-window.openMenu=()=>{build();openDr()};
+window.openMenu=()=>{build();const d=$("mxDr");if(d)d.scrollIntoView({behavior:"smooth",block:"start"})};
 })();
 
 ;/* ===== جروب واتساب: كارت في الواجهة الأساسية (مدمج داخل menu.js) ===== */
