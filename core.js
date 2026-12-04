@@ -70,7 +70,7 @@ function cats(s,k){
  btns(cs,"opt",c=>numbers(s,k,c));
 }
 function numbers(s,k,c){
- const nmax=(s==="الكيمياء"&&k==="lec"&&c==="pdf")?15:12,ns=[...Array(nmax).keys()].map(i=>i+1),bk=c==="pdf"&&k==="lec"&&BOOKS[s];
+ const nmax=(s==="الكيمياء"&&k==="lec"&&c==="pdf")?15:(s==="محاصيل"&&k==="lec"&&c==="vid")?14:12,ns=[...Array(nmax).keys()].map(i=>i+1),bk=c==="pdf"&&k==="lec"&&BOOKS[s];
  page(`<h2>${CATS[c][1]} ${CATS[c][0]} – ${KINDS[k][0]}</h2>${bk?`<button class="bk2"><span>📖</span>كتب الكلية<small style="margin-right:auto;font-weight:normal;color:var(--mut)">${BOOKS[s].length} كتاب</small></button>`:""}<div class="list">${ns.map(n=>`<button class="opt">${KINDS[k][2]} ${n}${(FILES[[s,k,c,n].join("|")]||(c==="src"&&SRC[s]&&SRC[s][n]))?"<small>متاح ✓</small>":""}</button>`).join("")}</div>`,()=>cats(s,k));
  if(bk)app.querySelector(".bk2").onclick=()=>books(s,k,c);
  btns(ns,"opt",n=>item(s,k,c,n));
@@ -406,7 +406,7 @@ function boot(){
 }
 
 /* ===== تحميل تلقائي لتحديثات الكيمياء وخطة الأيام السبعة (لا يحتاج تعديل ملفات HTML) ===== */
-(function(){["chem.js","plan7.js","stats.js","friends.js","guide_page.js","support_page.js","minterm_bank.js","menu.js","videos.js","sources.js","footer.js","animal_term_tests.js","bank_animal_extra.js","bank_animal_lec4_extra.js","bank_econ_extra.js","bank_chem_extra.js","bank_crops_extra.js","bank_nabat_full.js","crops_oral.js","drive_adds.js","roadmap.js","tour.js","push.js","study.js","crops_imgs.js","comp_exams.js","comp.js","exam_alert.js"].forEach(function(f){var s=document.createElement("script");s.src=f;s.async=false;(document.head||document.documentElement).appendChild(s)})})();
+(function(){["chem.js","plan7.js","stats.js","friends.js","guide_page.js","support_page.js","minterm_bank.js","menu.js","videos.js","sources.js","footer.js","animal_term_tests.js","bank_animal_extra.js","bank_animal_lec4_extra.js","bank_econ_extra.js","bank_chem_extra.js","bank_crops_extra.js","bank_nabat_full.js","crops_oral.js","drive_adds.js","roadmap.js","tour.js","push.js","study.js","crops_imgs.js","comp_exams.js","comp.js","exam_alert.js","crops_videos.js"].forEach(function(f){var s=document.createElement("script");s.src=f;s.async=false;(document.head||document.documentElement).appendChild(s)})})();
 
 /* ===== تحسينات عامة (أداء/وصول/أخطاء) — لا تغيّر الشكل ===== */
 (function(){
