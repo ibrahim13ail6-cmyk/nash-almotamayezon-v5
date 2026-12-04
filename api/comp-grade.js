@@ -81,9 +81,15 @@ ${has ? "وفيه صورة إجابة بخط اليد مرفقة بعد الكل
     if (!r.ok) return res.status(502).json({ error: "خطأ من خدمة التصحيح" });
     const cparts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
     const text = cparts.filter(p => p.text && !p.thought).map(p => p.text).join("");
-    let j;
-    try { j = JSON.parse(text); } catch (e) { return res.status(502).json({ error: "رد غير مفهوم من التصحيح" }); }
-    const arr = Array.isArray(j.items) ? j.items : [];
+    /* الموديل ساعات بيرجّع مصفوفة على طول وساعات {"items":[...]} وساعات بيحطها في بلوك ```json */
+    let j = null;
+    const t2 = String(text || "").trim().replace(/^```[a-zA-Z]*\s*/, "").replace(/```\s*$/, "").trim();
+    try { j = JSON.parse(t2); } catch (e) {
+      const m = t2.match(/\[[\s\S]*\]/) || t2.match(/\{[\s\S]*\}/);
+      if (m) { try { j = JSON.parse(m[0]); } catch (e2) { j = null; } }
+    }
+    if (!j) return res.status(502).json({ error: "رد غير مفهوم من التصحيح" });
+    const arr = Array.isArray(j) ? j : (Array.isArray(j.items) ? j.items : []);
     const out = items.map((it, n) => {
       const max = Math.max(0.5, Math.min(20, Number(it.max) || 1));
       const g = arr.find(x => Number(x && x.i) === n) || {};
@@ -95,8 +101,8 @@ ${has ? "وفيه صورة إجابة بخط اليد مرفقة بعد الكل
       const score = raw == null || isNaN(raw) ? null : Math.round(Math.max(0, Math.min(max, raw)) * 4) / 4;
       return { i: Number(it.i != null ? it.i : n), score, note: String(g.note || "").slice(0, 400), trans, used, conf, review, reason: String(g.reason || "").slice(0, 300) };
     });
-    return res.status(200).json({ items: out, raw: text.slice(0, 700) });
+    return res.status(200).json({ items: out });
   } catch (e) {
-    return res.status(500).json({ error: "تعذّر الاتصال بخدمة التصحيح", debug: String((e && e.message) || e).slice(0, 300) });
+    return res.status(500).json({ error: "تعذّر الاتصال بخدمة التصحيح" });
   }
 };
