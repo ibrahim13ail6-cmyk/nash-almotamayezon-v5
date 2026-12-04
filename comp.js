@@ -51,6 +51,17 @@
       if (!d.exists) throw { code: "not-found" };
       return d.data().questions || [];
     },
+    photoPath(id, i) {
+      const t = String(id).indexOf("T:") === 0;
+      return t ? "comp_test/" + id.slice(2) + "/entries/" + UID + "_" + (window.__cpTestAtt || (window.__cpTestAtt = Date.now())) + "/photos/" + i : "comp/" + id + "/entries/" + UID + "/photos/" + i;
+    },
+    async savePhoto(id, i, dataUrl) { await db.doc(this.photoPath(id, i)).set({ dataUrl: dataUrl, savedAt: Date.now() }); },
+    async loadPhotos(id) {
+      const base = this.photoPath(id, 0).replace(/\/0$/, "");
+      const s = await db.collection(base).get(), o = {};
+      s.docs.forEach(d => { const u = (d.data() || {}).dataUrl; if (u) o[d.id] = u; });
+      return o;
+    },
     async testDoc(hash) { const d = await db.doc("comp_test/" + hash).get(); return d.exists ? d.data() : null; },
     async myResult(id) { const d = await db.doc("comp/" + id + "/results/" + UID).get(); return d.exists ? d.data() : null; },
     async myEntry(id) {
@@ -186,6 +197,30 @@
     const n = now();
     enter({ id: "T:" + hash, hash, test: true, srv: true, title: (d.title || "مسابقة") + " (تجربة)", subject: d.subject || "", startAt: n - 1000, endAt: n + 86400000, durMin: +d.durMin || 60, questions: d.questions || [], nQ: (d.questions || []).length, totalPts: 0 });
   }
+  /* ضغط الصورة في المتصفح: أقصى بعد 1400px ثم جودة JPEG، والحد 550 ألف حرف عشان يدخل في حد القواعد (600 ألف) */
+  function compressImage(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        try {
+          let max = 1400, q = 0.62, out = "";
+          for (let k = 0; k < 6; k++) {
+            const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+            const c = document.createElement("canvas");
+            c.width = Math.max(1, Math.round(img.naturalWidth * r)); c.height = Math.max(1, Math.round(img.naturalHeight * r));
+            const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+            out = c.toDataURL("image/jpeg", q);
+            if (out.length <= 550000) break;
+            q = Math.max(0.35, q - 0.1); max = Math.round(max * 0.8);
+          }
+          URL.revokeObjectURL(url);
+          if (out.length > 590000) rej(new Error("big")); else res(out);
+        } catch (e) { rej(e); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("img")); };
+      img.src = url;
+    });
+  }
   async function showPending(ex, entry) {
     stopTick();
     let res = null;
@@ -280,11 +315,14 @@
     P('<div class="bar" style="justify-content:space-between"><b>' + E(ex.title || "مسابقة") + '</b><span class="tb" id="cp-t">--:--</span></div>' +
       '<div class="msg" id="cp-p" style="margin:0 0 6px"></div>' +
       qs.map((q, i) => q.t === "essay" ?
-        '<div class="q"><b>' + (i + 1) + '. ' + qTxt(q.q) + '</b><div class="msg" style="margin:2px 0 0">مقالي · ' + (+q.p || 1) + ' درجة</div><textarea class="cp-ta" data-i="' + i + '" rows="6" placeholder="اكتب إجابتك هنا…" style="width:100%;margin-top:8px;padding:11px;font-size:15px;font-family:inherit;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)">' + E(es[i] || "") + '</textarea></div>' :
+        '<div class="q"><b>' + (i + 1) + '. ' + qTxt(q.q) + '</b><div class="msg" style="margin:2px 0 0">مقالي · ' + (+q.p || 1) + ' درجة</div><textarea class="cp-ta" data-i="' + i + '" rows="6" placeholder="اكتب إجابتك هنا…" style="width:100%;margin-top:8px;padding:11px;font-size:15px;font-family:inherit;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)">' + E(es[i] || "") + '</textarea>' + (ex.srv ? '<div class="cp-ph" data-i="' + i + '" style="margin-top:8px"><div class="msg" style="margin:0 0 4px">أو صوّر إجابتك بخط إيدك (اختياري):</div><input type="file" accept="image/*" class="cp-file" data-i="' + i + '" hidden><button type="button" class="btn alt cp-pick" data-i="' + i + '">📷 صوّر / ارفع صورة</button><div class="cp-pv" data-i="' + i + '"></div></div>' : '') + '</div>' :
         '<div class="q"><b>' + (i + 1) + '. ' + qTxt(q.q) + '</b>' + (q.o || []).map((o, j) => '<label data-i="' + i + '" data-j="' + j + '" class="' + (ans[i] === j ? "sel" : "") + '">' + LET[j] + ') ' + E(o) + '</label>').join("") + '</div>').join("") +
       '<button class="btn" id="cp-sub">✅ تسليم المسابقة</button><div class="msg" id="cp-m">إجاباتك بتتحفظ تلقائيًا. متقدرش ترجع بعد التسليم.<br>⚠️ الخروج من الصفحة أو محاولة النسخ أو التصوير بيتسجل ويظهر للمشرف، والأسئلة بتختفي لما تخرج.</div>', null);
+    const ph = {};
+    let upl = 0;
     const upd = () => {
-      const done = Object.keys(ans).length + Object.keys(es).filter(k => String(es[k] || "").trim()).length;
+      const eset = {}; Object.keys(es).forEach(k => { if (String(es[k] || "").trim()) eset[k] = 1; }); Object.keys(ph).forEach(k => { if (ph[k]) eset[k] = 1; });
+      const done = Object.keys(ans).length + Object.keys(eset).length;
       const p = document.getElementById("cp-p");
       if (p) p.textContent = "أجبت " + done + " من " + qs.length;
     };
@@ -293,6 +331,36 @@
       ans[i] = j;
       document.querySelectorAll('.q label[data-i="' + i + '"]').forEach(x => x.classList.toggle("sel", +x.dataset.j === j));
       upd(); save();
+    });
+    const showPv = i => {
+      const pv = document.querySelector('.cp-pv[data-i="' + i + '"]'), pk = document.querySelector('.cp-pick[data-i="' + i + '"]');
+      if (!pv) return;
+      if (ph[i]) {
+        pv.innerHTML = '<img alt="" style="max-width:100%;max-height:260px;border-radius:12px;margin-top:8px;display:block"><div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="btn alt cp-re" data-i="' + i + '" style="flex:1">إعادة التصوير</button><button type="button" class="btn alt cp-del" data-i="' + i + '" style="flex:1">حذف الصورة</button></div>';
+        pv.querySelector("img").src = ph[i];
+        pv.querySelector(".cp-re").onclick = () => document.querySelector('.cp-file[data-i="' + i + '"]').click();
+        pv.querySelector(".cp-del").onclick = async () => {
+          if (!confirm("تحذف الصورة؟")) return;
+          upl++; try { await A().savePhoto(ex.id, i, ""); delete ph[i]; showPv(i); upd(); } catch (e) { T("تعذر الحذف، جرّب تاني."); } upl--;
+        };
+        if (pk) pk.style.display = "none";
+      } else { pv.innerHTML = ""; if (pk) pk.style.display = ""; }
+    };
+    if (ex.srv && A().loadPhotos) A().loadPhotos(ex.id).then(m => { Object.keys(m).forEach(k => { ph[k] = m[k]; showPv(k); }); upd(); }).catch(() => { });
+    document.querySelectorAll(".cp-pick").forEach(b => b.onclick = () => document.querySelector('.cp-file[data-i="' + b.dataset.i + '"]').click());
+    document.querySelectorAll(".cp-file").forEach(f => f.onchange = async () => {
+      const i = f.dataset.i, file = f.files && f.files[0];
+      f.value = "";
+      if (!file) return;
+      const pv = document.querySelector('.cp-pv[data-i="' + i + '"]');
+      if (pv) pv.innerHTML = '<div class="msg">جاري رفع الصورة…</div>';
+      upl++;
+      try {
+        const d = await compressImage(file);
+        await A().savePhoto(ex.id, i, d);
+        ph[i] = d; showPv(i); upd();
+      } catch (e) { showPv(i); T(e && e.code === "permission-denied" ? "الوقت خلص، مش هينفع ترفع صورة." : "تعذر رفع الصورة، جرّب صورة تانية أو اكتب الإجابة."); }
+      upl--;
     });
     document.querySelectorAll(".cp-ta").forEach(ta => {
       ta.oninput = () => {
@@ -311,7 +379,8 @@
     tick = setInterval(timer, 500);
     upd();
     document.getElementById("cp-sub").onclick = () => {
-      const un = qs.filter((q, i) => q.t === "essay" ? !String(es[i] || "").trim() : ans[i] == null).length;
+      if (upl > 0) return T("استنى لحد ما الصورة تخلص رفع.");
+      const un = qs.filter((q, i) => q.t === "essay" ? (!String(es[i] || "").trim() && !ph[i]) : ans[i] == null).length;
       if (un && !confirm("فيه " + un + " سؤال بدون إجابة وهيزود صفر. تسلّم؟")) return;
       if (submitting) return;
       submit(ex, entry, ans, es, false, away);
