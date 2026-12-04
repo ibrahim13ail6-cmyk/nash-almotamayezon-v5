@@ -95,7 +95,7 @@ ${has ? "وفيه صورة إجابة بخط اليد مرفقة بعد الكل
       const score = raw == null || isNaN(raw) ? null : Math.round(Math.max(0, Math.min(max, raw)) * 4) / 4;
       return { i: Number(it.i != null ? it.i : n), score, note: String(g.note || "").slice(0, 400), trans, used, conf, review, reason: String(g.reason || "").slice(0, 300) };
     });
-    return res.status(200).json({ items: out });
+    return res.status(200).json({ items: out, raw: text.slice(0, 700) });
   } catch (e) {
     return res.status(500).json({ error: "تعذّر الاتصال بخدمة التصحيح", debug: String((e && e.message) || e).slice(0, 300) });
   }
