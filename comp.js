@@ -411,14 +411,26 @@
     const ans = entry.mcq || {}, es = entry.essay || {};
     let submitting = false, saved = {};
     const away = { n: 0, ms: 0, t: 0 };
-    const save = () => {
-      const patch = { mcq: ans, essay: es, savedAt: now() };
-      A().saveEntry(ex.id, patch).catch(() => { });
+    /* حفظ موحّد: كل التغييرات بتتجمّع في كتابة واحدة كل 45 ثانية بالكتير.
+       كمان بنكتب فورًا عند الخروج من السؤال أو قفل الصفحة أو التسليم.
+       ولو مفيش تغيير حقيقي في الإجابات مفيش أي كتابة (توفير لحد الكتابة اليومي). */
+    const SAVE_MS = 45000;
+    let saveT = null, lastSig = "";
+    const doSave = () => {
+      saveT = null;
+      try { document.querySelectorAll(".cp-ta").forEach(ta => { es[ta.dataset.i] = ta.value; }); } catch (e) { }
+      let sig = "";
+      try { sig = JSON.stringify([ans, es]); } catch (e) { sig = String(now()); }
+      if (sig === lastSig) return;
+      lastSig = sig;
+      A().saveEntry(ex.id, { mcq: ans, essay: es, savedAt: now() }).catch(() => { lastSig = ""; });
     };
+    const save = () => { if (saveT) return; saveT = setTimeout(doSave, SAVE_MS); };
+    const saveNow = () => { if (saveT) { clearTimeout(saveT); saveT = null; } doSave(); };
     /* حفظ فوري: بننقل اللي في المربعات لـ es قبل أي حفظ، عشان مفيش حرف يتضيع لو الصفحة اتقفلت */
     const flush = () => {
       try { document.querySelectorAll(".cp-ta").forEach(ta => { es[ta.dataset.i] = ta.value; }); } catch (e) { }
-      save();
+      saveNow();
     };
     const onHid = () => { if (document.hidden) flush(); };
     document.addEventListener("visibilitychange", onHid);
@@ -522,10 +534,10 @@
     document.querySelectorAll(".cp-ta").forEach(ta => {
       ta.oninput = () => {
         const i = ta.dataset.i; es[i] = ta.value;
-        clearTimeout(saved[i]);
-        saved[i] = setTimeout(save, 1200);
+        save();
         upd();
       };
+      ta.onblur = () => { es[ta.dataset.i] = ta.value; saveNow(); };
     });
     const timer = () => {
       const left = (+entry.deadline || 0) - now(), el = document.getElementById("cp-t");
