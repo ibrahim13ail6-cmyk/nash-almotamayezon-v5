@@ -24,7 +24,15 @@ const app=document.getElementById("app");
 let user="";try{user=localStorage.getItem("agri_name")||""}catch(e){}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const LET=["أ","ب","ج","د"];
-function page(inner,back){app.innerHTML=`<div class="card">${back?`<button class="back" id="bk">→ رجوع</button>`:""}${inner}</div>`;if(back)document.getElementById("bk").onclick=back}
+function page(inner,back){app.innerHTML=`<div class="card">${back?`<button class="back" id="bk">→ رجوع</button>`:""}${inner}</div>`;if(back)document.getElementById("bk").onclick=back;requestAnimationFrame(reveal)}
+/* ظهور العناصر بحركة ناعمة عند النزول لها في الشاشة */
+let _rvIO=null;
+function reveal(){try{
+ if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+ if(!("IntersectionObserver" in window))return;
+ if(!_rvIO)_rvIO=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");_rvIO.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px",threshold:.08});
+ app.querySelectorAll(".sub,.bk2,.opt").forEach((el,i)=>{if(el.classList.contains("rv"))return;el.classList.add("rv");el.style.setProperty("--rd",Math.min(i%8,7)*55+"ms");_rvIO.observe(el)});
+}catch(e){}}
 function btns(items,cls,fn){app.querySelectorAll("."+cls).forEach((b,i)=>b.onclick=()=>fn(items[i]))}
 
 function home(){

@@ -224,3 +224,8 @@ header h1{margin-top:2px}
 .tmr.low{background:linear-gradient(135deg,#b91c1c,#ef4444);animation:tmrP .7s ease-in-out infinite}
 @keyframes tmrP{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
 @media (prefers-reduced-motion:reduce){.tmr.low{animation:none}}
+/* ظهور العناصر بالتمرير */
+.rv{opacity:0;transform:translateY(20px);transition:opacity .55s ease var(--rd,0s),transform .55s cubic-bezier(.2,.7,.25,1) var(--rd,0s)}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1!important;transform:none!important;transition:none!important}}
+
