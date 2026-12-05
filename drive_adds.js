@@ -20,6 +20,8 @@ ZODRV.forEach(function(x){(FILES["حيوان زراعي|lec|pdf|"+x[0]]=FILES["�
 (FILES["اقتصاد|lec|pdf|7"]=FILES["اقتصاد|lec|pdf|7"]||[]).push({"id":"ec-f7-p2","name":"شرح الوحدة الرابعة – الإنتاج (الجزء 2) – القوانين والمراحل","link":"https://drive.google.com/file/d/1FVLnPpvses0HXD7GPHA72b8pWxV6sXVb/view"});
 (FILES["اقتصاد|lec|pdf|8"]=FILES["اقتصاد|lec|pdf|8"]||[]).push({"id":"ec-f8-p3","name":"شرح الوحدة الرابعة – الإنتاج (الجزء 3) – أقصى ربح والعلاقة بين موردين","link":"https://drive.google.com/file/d/1kCeLEwBBX-hoVkkH1dTJi9-kX3BYE3lc/view"});
 (FILES["اقتصاد|lec|pdf|9"]=FILES["اقتصاد|lec|pdf|9"]||[]).push({"id":"ec-f9-p4","name":"شرح الوحدة الرابعة – الإنتاج (الجزء 4) – التوليفة المثلى والمراجعة","link":"https://drive.google.com/file/d/1R26AzhM4dIBEC2rV2-4i7Iwmjkb4GI1F/view"});
+/* اقتصاد: بنك أسئلة الوحدة الرابعة (88 سؤالًا مع التفسير) — تحت مراجعة الوحدة (محاضرة 10) */
+(FILES["اقتصاد|lec|pdf|10"]=FILES["اقتصاد|lec|pdf|10"]||[]).push({"id":"ec-l10-bank","name":"بنك أسئلة الوحدة الرابعة – 88 سؤالًا مع التفسير","parts":[{"u":"3f7c1a9b2d4e.jpg","W":760,"H":9739,"pg":[[0,1075],[1083,1075],[2166,1075],[3249,1075],[4332,1075],[5415,1075],[6498,1075],[7581,1075],[8664,1075]]},{"u":"8c2d5e6f0a1b.jpg","W":760,"H":8656,"pg":[[0,1075],[1083,1075],[2166,1075],[3249,1075],[4332,1075],[5415,1075],[6498,1075],[7581,1075]]}]});
 /* محاصيل: بنك الأسئلة كملف PDF (17 اختبار بالتفسير) — تحت خانة المحاضرة 7 الفاضية في قسم المحاضرات PDF */
 (FILES["محاصيل|lec|pdf|7"]=FILES["محاصيل|lec|pdf|7"]||[]).push({"id":"cr-bank-pdf","name":"بنك أسئلة محاصيل – 17 اختبار بالتفسير (PDF)","link":"https://drive.google.com/file/d/1IMTVfipIBeftChn52npbfBckrXhhC6-e/view"});
 /* الكيمياء: ملخصات إبراهيم (شرح من الصفر) للفصول 8–15 — روابط درايف بجانب محاضرات المادة */
