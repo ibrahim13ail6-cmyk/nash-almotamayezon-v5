@@ -45,7 +45,7 @@ function awApply(x){if(!x||!x.endAt)return;var end=(+x.endAt||0)+(+x.boardDelayM
   try{fetch('/favicon.ico?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){var h=r.headers.get('date'),v=h?Date.parse(h):NaN;finish(v||Date.now());}).catch(function(){finish(Date.now());});}catch(e){finish(Date.now());}}
 function awBoot(){if(!AWX)return;var done=false,go=function(){if(done)return;done=true;awApply(AWX)};
   try{if(typeof auth!=='undefined'&&auth&&auth.onAuthStateChanged){auth.onAuthStateChanged(function(){go()});setTimeout(go,1800);}else go();}catch(e){go();}}
-try{if(typeof db!=='undefined'&&db){db.doc('site/awael').get().then(function(d){if(d.exists){AWX=d.data();awBoot();}}).catch(function(){});}}catch(e){}
+var awTries=0;(function awLoad(){try{if(typeof db!=='undefined'&&db){db.doc('site/awael').get().then(function(d){if(d.exists){AWX=d.data();awBoot();}}).catch(function(){});return;}}catch(e){}if(awTries++<40){setTimeout(awLoad,300);}})();
 function tick(){
 if(AWON){if(!AWP){AWP=true;paintAW();}return}
 var df=T-Date.now();
