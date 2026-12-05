@@ -1117,6 +1117,42 @@
     box.innerHTML = h;
   }
 
+  /* ---------- كارت الواجهة: قبل المسابقة التاريخ والوقت، وبعد إغلاقها الأوائل (بوقت السيرفر) ---------- */
+  (function awaelCard() {
+    function cardEl() { return document.getElementById("examCd"); }
+    function paint(x) {
+      const c = cardEl(); if (!c) return;
+      window.__cpCardAwael = true;
+      const t = (x.top || [])[0];
+      c.innerHTML = '<div style="font-size:12px;font-weight:bold;color:#ffe08a">🏆 أوائل ' + E(x.title || "المسابقة") + '</div>' +
+        (t
+          ? '<div style="margin-top:4px;font-size:13px;color:#fff;line-height:1.7"><b>' + E(t.name || "") + '</b><br>' +
+            '<span dir="ltr">' + (+t.total || 0) + ' / ' + (+x.max || 46) + '</span> · <span dir="ltr">\u23f1 ' + fmtShort(t.timeSec) + '</span></div>'
+          : '<div style="font-size:12px;color:#fff;margin-top:4px">النتايج بتنزل حالًا…</div>') +
+        '<a href="/awael.html" style="display:block;margin-top:7px;background:#f2c14e;color:#0b3d2e;font-weight:bold;text-decoration:none;border-radius:10px;padding:6px 8px;font-size:12px">كل الأوائل وورقتك \u203a</a>';
+    }
+    async function run() {
+      if (!cardEl()) return;
+      let d = null;
+      try { d = await db.doc("site/awael").get(); } catch (e) { return; }
+      if (!d.exists) return;
+      const x = d.data() || {};
+      if (!x.endAt) return;
+      let nowMs = Date.now();
+      /* وقت السيرفر مش وقت الموبايل: بناخد تاريخ الرد من نفس السيرفر */
+      try {
+        const r = await fetch("/favicon.ico?t=" + nowMs, { method: "HEAD", cache: "no-store" });
+        const h = r.headers.get("date"), s = h ? Date.parse(h) : NaN;
+        if (s) nowMs = s;
+      } catch (e) { }
+      if (nowMs < (+x.endAt || 0) + (+x.boardDelayMin || 0) * 60000) return;
+      paint(x);
+    }
+    function start() { setTimeout(run, 700); }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+    else start();
+  })();
+
   window.__comp = { open, board, resultsPage, myResults, review, awael: awaelPage, paper: myPaper };
   /* زرار في قائمة المواد/الرئيسية */
   function tile() {

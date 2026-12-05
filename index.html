@@ -79,6 +79,7 @@
 var T=Date.UTC(2026,11,29,7,30,0); /* 29 ديسمبر 2026 9:30 ص بتوقيت القاهرة */
 var card=document.getElementById('examCd'),D=document.getElementById('cdD'),H=document.getElementById('cdH'),M=document.getElementById('cdM'),S=document.getElementById('cdS');
 function tick(){
+if(window.__cpCardAwael)return;
 var df=T-Date.now();
 if(df<=0){card.innerHTML='<div style="font-weight:bold;color:#ffe08a;font-size:13px;padding:8px 4px">🎓 بدأت امتحانات الفصل الدراسي. بالتوفيق يا متميزين!</div>';return}
 D.textContent=Math.floor(df/864e5);
