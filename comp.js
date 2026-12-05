@@ -836,7 +836,7 @@
         const ok = q.t === "essay" ? false : (mine != null && +mine === +q.c);
         return '<div class="q"><b>' + (i + 1) + '. ' + E(q.q) + '</b>' +
           (q.t === "essay" ?
-            '<div class="msg" style="margin:4px 0 0;color:var(--ink)">الدرجة: ' + (g ? g.score : 0) + ' من ' + (+q.p || 1) + '</div>' + (g && g.note ? '<div style="font-size:13.5px;line-height:1.7">' + E(g.note) + '</div>' : '') + '<details style="margin-top:6px"><summary>إجابتك</summary><div style="white-space:pre-wrap;font-size:14px">' + E((entry.essay || {})[i] || "—") + '</div></details>' :
+            '<div class="msg" style="margin:4px 0 0;color:var(--ink)">الدرجة: ' + (g ? g.score : 0) + ' من ' + (+q.p || 1) + '</div>' + (g && g.note ? '<div style="font-size:13.5px;line-height:1.7">' + E(g.note) + '</div>' : '') + '<details style="margin-top:6px"><summary>إجابتك</summary><div style="white-space:pre-wrap;font-size:14px">' + E((entry.essay || {})[i] || "—") + '</div></details>' + ((g && g.model) ? '<details style="margin-top:6px"><summary>الإجابة النموذجية</summary><div style="white-space:pre-wrap;font-size:14px">' + E(g.model) + '</div></details>' : '') :
             (q.o || []).map((o, j) => '<label class="' + (+j === +q.c ? "ok" : (mine === j ? "bad" : "")) + '">' + LET[j] + ') ' + E(o) + (+j === +q.c ? ' ✓' : '') + (mine === j && +j !== +q.c ? ' ✗ (إجابتك)' : '') + '</label>').join("")) +
           '</div>';
       }).join("") +
@@ -852,6 +852,8 @@
     P('<h2>🏆 ترتيب: ' + E(ex.title || "مسابقة") + '</h2><div class="msg" id="cp-bm">جاري التحميل…</div><div id="cp-bx"></div><button class="btn alt" id="cp-bk3">رجوع</button>', () => open());
     document.getElementById("cp-bk3").onclick = () => open();
     const m = document.getElementById("cp-bm"), box = document.getElementById("cp-bx");
+    let aw = [];
+    try { const all = rank(await A().boardRows(ex.id)).filter(r => r && r.uid); aw = all.filter(r => (+r.total || 0) > 40).sort((a, b) => (+a.timeSec || 1e9) - (+b.timeSec || 1e9)); } catch (e) { aw = []; }
     if (!isOpen) {
       m.innerHTML = "الترتيب بيتنشر بعد انتهاء المسابقة بـ " + (+ex.boardDelayMin == null ? 120 : +ex.boardDelayMin) + " دقيقة.<br>فاضل " + fmtLeft(boardAt(ex) - now()) + ".";
       return;
@@ -862,7 +864,7 @@
       const me = A().uid();
       const mine = rows.findIndex(r => r.uid === me);
       m.innerHTML = rows.length + " طالب شارك" + (mine >= 0 ? " · أنت رقم " + (mine + 1) : "");
-      box.innerHTML = rows.slice(0, 10).map((r, i) => rowHtml(r, i + 1, r.uid === me, ex)).join("") +
+      box.innerHTML = (aw.length ? '<h3 style="margin:6px 0 4px">🏅 الأوائل (أكثر من 40 درجة) — الترتيب بالأسرع وقت</h3>' + aw.map((r, i) => rowHtml(r, i + 1, r.uid === me, ex)).join("") + '<h3 style="margin:14px 0 4px">الترتيب العام</h3>' : '') + rows.slice(0, 10).map((r, i) => rowHtml(r, i + 1, r.uid === me, ex)).join("") +
         (mine >= 10 ? '<div class="msg" style="margin-top:10px">ترتيبك:</div>' + rowHtml(rows[mine], mine + 1, true, ex) : "");
     } catch (e) { m.textContent = "تعذر تحميل الترتيب (" + E(e && e.code || "خطأ") + ")."; }
   }
