@@ -39,7 +39,7 @@ function paintAW(){var t=(AW.top||[]);var show=t.slice(0,3);var rest=t.length-sh
 function awUid(){try{return (typeof auth!=='undefined'&&auth&&auth.currentUser)?auth.currentUser.uid:null}catch(e){return null}}
 function awLocal(){try{return localStorage.getItem(AWKEY)==='1'}catch(e){return false}}
 function awMark(){var u=awUid();try{if(u&&typeof db!=='undefined'&&db){db.doc('users/'+u).set({awaelSeen:true},{merge:true}).catch(function(){});}else{localStorage.setItem(AWKEY,'1');}}catch(e){try{localStorage.setItem(AWKEY,'1')}catch(e2){}}}
-function awSeen(cb){var u=awUid();try{if(u&&typeof db!=='undefined'&&db){db.doc('users/'+u).get().then(function(d){cb(!!(d.exists&&d.data()&&d.data().awaelSeen))}).catch(function(){cb(awLocal())});return;}}catch(e){}cb(awLocal());}
+function awSeen(cb){var u=awUid();try{if(u&&typeof db!=='undefined'&&db){db.doc('users/'+u).get().then(function(d){cb(!!(d.exists&&d.data()&&d.data().awaelSeen))}).catch(function(){cb(false)});return;}}catch(e){}cb(awLocal());}
 function awApply(x){if(!x||!x.endAt)return;var end=(+x.endAt||0)+(+x.boardDelayMin||0)*60000;
   function finish(nowMs){if(nowMs<end)return;awSeen(function(seen){if(seen)return;AW=x;AWON=true;awMark();});}
   try{fetch('/favicon.ico?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){var h=r.headers.get('date'),v=h?Date.parse(h):NaN;finish(v||Date.now());}).catch(function(){finish(Date.now());});}catch(e){finish(Date.now());}}
