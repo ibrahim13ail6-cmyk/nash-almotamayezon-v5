@@ -377,6 +377,31 @@
     document.getElementById("cp-bk").onclick = () => open();
   }
 
+  function nameOk(v) {
+    const nm = String(v || "").replace(/\s+/g, " ").trim();
+    if (!nm) return false;
+    const words = nm.split(" ").filter(w => w.length >= 2 && /[\u0600-\u06FFA-Za-z]/.test(w));
+    const bad = /^(طالب|طالبة|مستخدم|يوزر|user|test|تجربة|بدون|unknown|null|admin|اسم|الاسم)$/i;
+    return words.length >= 2 && !bad.test(nm) && !/^\d+$/.test(nm);
+  }
+  /* اسم الطالب وقت التسليم: لو اسم الحساب كامل مفيش أي خطوة زيادة.
+     لو ناقص، بنسأل — ومينفعش السؤال ده يوقف التسليم أبدًا: لو ألغى أو الاسم لسه ناقص، التسليم بيتم باسم الحساب. */
+  async function askNameAtSubmit(cur) {
+    cur = String(cur || A().name() || "").trim();
+    if (nameOk(cur)) return cur;
+    for (let t = 0; t < 3; t++) {
+      let raw = null;
+      try { raw = prompt("اكتب اسمك الكامل (الاسم الأول واسم العائلة) — الاسم ده هو اللي هيظهر في النتيجة:", t ? cur : (cur || A().name() || "")); } catch (e) { raw = null; }
+      if (raw == null) return cur;
+      const nm = String(raw).replace(/\s+/g, " ").trim();
+      if (nameOk(nm)) return nm;
+      try { T("الاسم لازم يكون كلمتين على الأقل (الاسم الأول واسم العائلة)."); } catch (e) { }
+      cur = nm || cur;
+    }
+    try { T("هنقبل التسليم باسم حسابك. تقدر تعدّله بعدين مع المدرّس."); } catch (e) { }
+    return String(A().name() || cur || "").trim();
+  }
+
   async function start(ex) {
     if (now() < ex.startAt || now() > ex.endAt) return T("المسابقة مش مفتوحة دلوقتي");
     if (ex.srv) {
@@ -741,7 +766,8 @@
     stopTick();
     if (ex.srv) {
       const submittedAt = now();
-      const out = { mcq: ans, essay: es, status: "submitted", submittedAt, timeSec: Math.max(0, Math.round((submittedAt - (+entry.startedAt || submittedAt)) / 1000)), awayCount: (away && away.n) || 0, awaySec: Math.round(((away && away.ms) || 0) / 1000), essaySec: (sec || {}) };
+      const nmSrv = auto ? String(entry && entry.name || A().name() || "").trim() : await askNameAtSubmit(entry && entry.name);
+      const out = { name: nmSrv, mcq: ans, essay: es, status: "submitted", submittedAt, timeSec: Math.max(0, Math.round((submittedAt - (+entry.startedAt || submittedAt)) / 1000)), awayCount: (away && away.n) || 0, awaySec: Math.round(((away && away.ms) || 0) / 1000), essaySec: (sec || {}) };
       P('<h2>جاري التسليم…</h2><div class="empty">متقفلش الصفحة</div>', null);
       let ok = false;
       for (let k = 0; k < 3 && !ok; k++) { try { await A().saveEntry(ex.id, out); ok = true; } catch (e) { await new Promise(r => setTimeout(r, 1200)); } }
@@ -784,8 +810,9 @@
     }
     const submittedAt = now();
     const timeSec = Math.max(0, Math.round((submittedAt - (+entry.startedAt || submittedAt)) / 1000));
+    const nmFull = auto ? String(entry && entry.name || A().name() || "").trim() : await askNameAtSubmit(entry && entry.name);
     const out = {
-      uid: A().uid(), name: A().name(), startedAt: entry.startedAt, deadline: entry.deadline,
+      uid: A().uid(), name: nmFull, startedAt: entry.startedAt, deadline: entry.deadline,
       submittedAt, timeSec, auto: !!auto, status: "submitted",
       awayCount: (away && away.n) || 0, awaySec: Math.round(((away && away.ms) || 0) / 1000),
       mcq: ans, essay: es, mcqScore: Math.round(mcqScore * 10) / 10, essayScore: Math.round(essayScore * 10) / 10,
