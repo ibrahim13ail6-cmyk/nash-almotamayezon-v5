@@ -959,13 +959,13 @@
       list.appendChild(d); list.scrollTop = list.scrollHeight;
     }
     function fallback() { return "الدعم مش متاح دلوقتي، جرّب تاني بعد شوية."; }
-    function escalate(t, reason) {
+    function escalate(t, reason, sec) {
       try {
         if (typeof db === "undefined" || !db || typeof UID === "undefined" || !UID) return;
         db.collection("support/" + UID + "/messages").add({
           from: "student",
           name: (typeof user !== "undefined" && user) ? String(user) : "",
-          text: "🚨 بلاغ من مساعد الدعم: " + String(t).slice(0, 900) + (reason ? "\nالسبب: " + String(reason).slice(0, 200) : ""),
+          text: (sec ? "⛔ محاولة وصول ممنوعة في مساعد الدعم: " : "🚨 بلاغ من مساعد الدعم: ") + String(t).slice(0, 900) + (reason ? "\nالسبب: " + String(reason).slice(0, 200) : ""),
           page: location.pathname,
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         }).catch(function () { });
@@ -994,7 +994,7 @@
           });
         }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
           if (!d || !d.reply) { done(fallback()); return; }
-          if (d.escalate) escalate(t, d.reason);
+          if (d.escalate || d.log) escalate(t, d.reason, !!d.security);
           done(String(d.reply));
         }).catch(function () { done(fallback()); });
       } catch (e) { done(fallback()); }
