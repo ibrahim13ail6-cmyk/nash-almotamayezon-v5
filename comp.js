@@ -930,29 +930,65 @@
   try { if (typeof MutationObserver !== "undefined" && document.body) new MutationObserver(tile).observe(document.body, { childList: true, subtree: true }); tile(); } catch (e) { }
 })();
 
-/* ===== مساعد الدعم: زرار عايم + شات صغير =====
+/* ===== مساعد الدعم: زرار دايرة عايم + شات صغير =====
    بيتحمّل مع الصفحة ككود بس، ومش بيعمل أي طلب شبكة غير لما الطالب يفتح الشات ويبعت.
-   لو النداء فشل: رسالة قصيرة "جرّب تاني" ومفيش أي ويدجت مكسور. */
+   لو النداء فشل: رسالة قصيرة "جرّب تاني" ومفيش أي ويدجت مكسور.
+   الزرار ثابت في الكورنر، ومبيغطيش أي كنترول: المحتوى بياخد مساحة تحت، والزرار بيطلع فوق الكيبورد. */
 (function () {
   if (window.__supChat) return; window.__supChat = 1;
   function el(t, cls, html) { var d = document.createElement(t); if (cls) d.className = cls; if (html != null) d.innerHTML = html; return d; }
   try {
     var st = document.createElement("style");
-    st.textContent = ".cp-sup-btn{position:fixed;left:12px;bottom:14px;z-index:9000;width:44px;height:44px;border-radius:50%;border:0;background:#1b7f5c;color:#fff;font-size:19px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}" +
-      ".cp-sup-p{position:fixed;left:10px;right:10px;bottom:70px;max-width:420px;margin:auto;z-index:9001;background:#fff;border:1px solid #d7e3dd;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);display:none;flex-direction:column;max-height:70vh;font-family:inherit;direction:rtl}" +
-      ".cp-sup-h{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #eef2f0;font-weight:700;color:#14513c}" +
-      ".cp-sup-b{overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.7}" +
-      ".cp-sup-m{max-width:86%;padding:8px 10px;border-radius:12px;background:#f2f7f4;color:#173d2e;white-space:pre-wrap}" +
+    st.textContent =
+      ".cp-sup-wrap{position:fixed;left:10px;bottom:12px;z-index:9000;display:flex;align-items:center;gap:8px;direction:rtl}" +
+      ".cp-sup-btn{width:40px;height:40px;min-width:40px;border-radius:50%;border:0;padding:0;background:#1b7f5c;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px rgba(0,0,0,.28);cursor:pointer}" +
+      ".cp-sup-btn svg{width:21px;height:21px;display:block}" +
+      ".cp-sup-lbl{display:none;background:#1b7f5c;color:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;box-shadow:0 5px 14px rgba(0,0,0,.22);white-space:nowrap;font-family:inherit}" +
+      "@media(min-width:480px){.cp-sup-lbl{display:block}}" +
+      ".cp-sup-p{position:fixed;left:8px;right:8px;max-width:420px;margin:auto;z-index:9001;background:#fff;border:1px solid #d7e3dd;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);display:none;flex-direction:column;max-height:62vh;font-family:inherit;direction:rtl;overflow:hidden}" +
+      ".cp-sup-h{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid #eef2f0;font-weight:700;color:#14513c;font-size:14px}" +
+      ".cp-sup-b{overflow-y:auto;padding:9px 11px;display:flex;flex-direction:column;gap:7px;font-size:14px;line-height:1.65;-webkit-overflow-scrolling:touch}" +
+      ".cp-sup-m{max-width:86%;padding:7px 10px;border-radius:12px;background:#f2f7f4;color:#173d2e;white-space:pre-wrap;word-break:break-word}" +
       ".cp-sup-u{align-self:flex-start;background:#1b7f5c;color:#fff}" +
-      ".cp-sup-i{display:flex;gap:8px;padding:8px;border-top:1px solid #eef2f0}" +
-      ".cp-sup-i input{flex:1;border:1px solid #d7e3dd;border-radius:10px;padding:9px 10px;font:inherit;direction:rtl}" +
-      ".cp-sup-i button{border:0;border-radius:10px;background:#1b7f5c;color:#fff;padding:0 14px;font:inherit;font-weight:700;cursor:pointer}";
+      ".cp-sup-i{display:flex;gap:7px;padding:7px;border-top:1px solid #eef2f0;background:#fff}" +
+      ".cp-sup-i input{flex:1;min-width:0;border:1px solid #d7e3dd;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;direction:rtl;background:#fff;color:#14231b}" +
+      ".cp-sup-i button{border:0;border-radius:10px;background:#1b7f5c;color:#fff;padding:0 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}" +
+      "#app{padding-bottom:66px}";
     document.head.appendChild(st);
-    var btn = el("button", "cp-sup-btn", "💬");
-    btn.setAttribute("aria-label", "مساعدة");
-    btn.title = "مساعدة";
-    document.body.appendChild(btn);
-    var panel = null, list = null, input = null, hist = [], busy = false;
+
+    var wrap = el("div", "cp-sup-wrap");
+    var btn = el("button", "cp-sup-btn",
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14a2 2 0 0 1 2-2h1v6H6a2 2 0 0 1-2-2z"/><path d="M20 14a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2z"/><path d="M17 18v1a2 2 0 0 1-2 2h-2"/></svg>');
+    btn.setAttribute("aria-label", "الدعم الفني");
+    btn.title = "الدعم الفني";
+    var lbl = el("div", "cp-sup-lbl", "الدعم الفني");
+    wrap.appendChild(btn); wrap.appendChild(lbl);
+    document.body.appendChild(wrap);
+
+    var panel = null, list = null, input = null, hist = [], busy = false, open = false;
+
+    function kbInset() {
+      var vv = window.visualViewport;
+      if (!vv) return 0;
+      return Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    }
+    function place() {
+      try {
+        var k = kbInset(), base = 12 + k;
+        wrap.style.bottom = base + "px";
+        if (panel && open) {
+          panel.style.bottom = (base + 48) + "px";
+          panel.style.maxHeight = Math.max(180, Math.round((window.visualViewport ? window.visualViewport.height : window.innerHeight) * 0.62)) + "px";
+        }
+      } catch (e) { }
+    }
+    try {
+      if (window.visualViewport) { visualViewport.addEventListener("resize", place); visualViewport.addEventListener("scroll", place); }
+      window.addEventListener("resize", place);
+      window.addEventListener("orientationchange", place);
+    } catch (e) { }
+
     function add(text, who) {
       var d = el("div", "cp-sup-m" + (who === "u" ? " cp-sup-u" : ""));
       d.textContent = text;
@@ -982,6 +1018,7 @@
       var done = function (txt) {
         try { if (thinking.parentNode) thinking.parentNode.removeChild(thinking); } catch (e) { }
         add(txt, "b"); hist.push({ role: "bot", text: txt }); busy = false;
+        place();
       };
       try {
         var u = (typeof auth !== "undefined" && auth.currentUser) ? auth.currentUser : null;
@@ -1000,28 +1037,33 @@
       } catch (e) { done(fallback()); }
     }
     function openPanel() {
-      if (panel) { panel.style.display = "flex"; return; }
+      if (panel) { panel.style.display = "flex"; open = true; place(); return; }
       panel = el("div", "cp-sup-p");
-      var head = el("div", "cp-sup-h", "<span>مساعدة</span>");
+      var head = el("div", "cp-sup-h", "<span>الدعم الفني</span>");
       var x = el("button", "", "✕");
-      x.style.cssText = "border:0;background:none;font-size:18px;cursor:pointer";
-      x.onclick = function () { panel.style.display = "none"; };
+      x.style.cssText = "border:0;background:none;font-size:17px;cursor:pointer;color:#14513c;padding:0 2px";
+      x.onclick = function () { panel.style.display = "none"; open = false; };
       head.appendChild(x); panel.appendChild(head);
       list = el("div", "cp-sup-b"); panel.appendChild(list);
       var bar = el("div", "cp-sup-i");
       input = el("input"); input.placeholder = "اكتب مشكلتك…"; input.maxLength = 600;
+      input.setAttribute("enterkeyhint", "send");
       var send = el("button", "", "إرسال");
       send.onclick = sendMsg;
       input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sendMsg(); } });
       bar.appendChild(input); bar.appendChild(send); panel.appendChild(bar);
       document.body.appendChild(panel);
       add("أهلاً 👋 أنا مساعد المنصة. اكتب مشكلتك وأنا أساعدك في الدخول، كود المسابقة، المؤقت، رفع الصور، أو مكان النتايج.", "b");
-      panel.style.display = "flex";
-      setTimeout(function () { try { input.focus(); } catch (e) { } }, 50);
+      panel.style.display = "flex"; open = true; place();
+      setTimeout(function () { try { input.focus(); } catch (e) { } }, 60);
     }
     btn.onclick = function () {
       if (!panel) { openPanel(); return; }
-      panel.style.display = (panel.style.display === "none" ? "flex" : "none");
+      open = !open;
+      panel.style.display = open ? "flex" : "none";
+      place();
     };
+    lbl.onclick = function () { btn.click(); };
+    place();
   } catch (e) { }
 })();
