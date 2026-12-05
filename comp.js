@@ -16,6 +16,7 @@
   const T = m => (typeof toast === "function" ? toast(m) : alert(m));
   const LET = ["أ", "ب", "ج", "د", "هـ", "و"];
   const MIN = 60000;
+  const TEACHER_UID = "4BXhCsDBgfXiZL9Oq0PrDURR04x2";
   /* ستايل بسيط لعناصر الإدخال اللي مش متنسقة في style.css */
   try {
     const st = document.createElement("style");
@@ -191,9 +192,11 @@
         const st = statusOf(ex), pts = totalPoints(ex);
         const n = +ex.nQ || (ex.questions || []).length;
         return '<button class="opt cp-x" data-i="' + i + '"><span>' + (st === "open" ? "🟢" : st === "soon" ? "⏳" : "🏁") + '</span>' + E(ex.title || "مسابقة") +
-          '<small>' + E(statusText(ex)) + '<br>' + n + ' سؤال · ' + pts + ' درجة · ' + (+ex.durMin || 0) + ' دقيقة</small></button>';
+          '<small>' + E(statusText(ex)) + '<br>' + n + ' سؤال · ' + pts + ' درجة · ' + (+ex.durMin || 0) + ' دقيقة</small></button>' +
+          (A().uid() === TEACHER_UID ? '<button class="btn alt cp-rv" data-i="' + i + '" style="margin:0 0 12px">🚩 مراجعة المقالي والغش</button>' : '');
       }).join("");
       box.querySelectorAll(".cp-x").forEach((b, i) => b.onclick = () => enter(exs[i]));
+      box.querySelectorAll(".cp-rv").forEach((b, i) => b.onclick = () => review(exs[i]));
     } catch (e) { box.innerHTML = '<div class="empty">تعذر تحميل المسابقات (' + E(e && e.code || "خطأ") + '). جرّب تحديث الصفحة.</div>'; }
   }
 
@@ -466,11 +469,46 @@
     P('<div class="bar" style="justify-content:space-between"><b>' + E(ex.title || "مسابقة") + '</b><span class="tb" id="cp-t">--:--</span></div>' +
       '<div class="msg" id="cp-p" style="margin:0 0 6px"></div>' +
       qs.map((q, i) => q.t === "essay" ?
-        '<div class="q"><b>' + (i + 1) + '. ' + qTxt(q.q) + '</b>' + AINOTE + '<div class="msg" style="margin:2px 0 0">مقالي · ' + (+q.p || 1) + ' درجة</div><textarea class="cp-ta" data-i="' + i + '" rows="6" placeholder="اكتب إجابتك هنا…" style="width:100%;margin-top:8px;padding:11px;font-size:15px;font-family:inherit;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)">' + E(es[i] || "") + '</textarea>' + (ex.srv ? '<div class="cp-ph" data-i="' + i + '" style="margin-top:8px"><div class="msg" style="margin:0 0 4px">أو صوّر إجابتك بخط إيدك (اختياري):<br><span style="font-size:12.5px;color:var(--mut)">صوّر الورقة من فوق في نور كويس والكتابة تملأ الصورة.<br>اكتب إجابتك في المربع فوق كمان — الصورة احتياط.</span></div><input type="file" accept="image/*" class="cp-file" data-i="' + i + '" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;border:0;padding:0;margin:0"><button type="button" class="btn alt cp-pick" data-i="' + i + '">📷 صوّر / ارفع صورة</button><div class="cp-pv" data-i="' + i + '"></div></div>' : '') + '</div>' :
+        '<div class="q" data-q="' + i + '"><b>' + (i + 1) + '. ' + qTxt(q.q) + '</b>' + AINOTE + '<div class="msg" style="margin:2px 0 0">مقالي · ' + (+q.p || 1) + ' درجة</div><textarea class="cp-ta" data-i="' + i + '" rows="6" placeholder="اكتب إجابتك هنا…" style="width:100%;margin-top:8px;padding:11px;font-size:15px;font-family:inherit;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)">' + E(es[i] || "") + '</textarea>' + (ex.srv ? '<div class="cp-ph" data-i="' + i + '" style="margin-top:8px"><div class="msg" style="margin:0 0 4px">أو صوّر إجابتك بخط إيدك (اختياري):<br><span style="font-size:12.5px;color:var(--mut)">صوّر الورقة من فوق في نور كويس والكتابة تملأ الصورة.<br>اكتب إجابتك في المربع فوق كمان — الصورة احتياط.</span></div><input type="file" accept="image/*" class="cp-file" data-i="' + i + '" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;border:0;padding:0;margin:0"><button type="button" class="btn alt cp-pick" data-i="' + i + '">📷 صوّر / ارفع صورة</button><div class="cp-pv" data-i="' + i + '"></div></div>' : '') + '</div>' :
         '<div class="q"><b>' + (i + 1) + '. ' + qTxt(q.q) + '</b>' + AINOTE + '' + (q.o || []).map((o, j) => '<label data-i="' + i + '" data-j="' + j + '" class="' + (ans[i] === j ? "sel" : "") + '">' + LET[j] + ') ' + E(o) + '</label>').join("") + '</div>').join("") +
       '<button class="btn" id="cp-sub">✅ تسليم المسابقة</button><div class="msg" id="cp-m">إجاباتك بتتحفظ تلقائيًا. متقدرش ترجع بعد التسليم.<br>⚠️ الخروج من الصفحة أو محاولة النسخ أو التصوير بيتسجل ويظهر للمشرف، والأسئلة بتختفي لما تخرج.</div>', null);
     const ph = {};
     let upl = 0;
+    /* توقيت كل سؤال مقالي: لحظة ما السؤال اتعرض، ولحظة آخر تعديل في إجابته (لحساب الثواني) */
+    const shownAt = {}, doneAt = {}, seenQ = {};
+    const renderAt = now();
+    qs.forEach((q, i) => { if (q.t === "essay") shownAt[i] = renderAt; });
+    const markShown = i => {
+      if (!qs[i] || qs[i].t !== "essay" || seenQ[i]) return;
+      seenQ[i] = 1;
+      const t = now();
+      if (t > (shownAt[i] || 0)) shownAt[i] = t;
+    };
+    try {
+      if (window.IntersectionObserver) {
+        const io = new IntersectionObserver(function (list) {
+          list.forEach(function (en) { if (en.isIntersecting) markShown(+en.target.getAttribute("data-q")); });
+        }, { threshold: 0.15 });
+        document.querySelectorAll(".q[data-q]").forEach(el => io.observe(el));
+        CLEAN.push(function () { try { io.disconnect(); } catch (e) { } });
+      }
+    } catch (e) { }
+    /* ثواني كل سؤال مقالي: من لحظة العرض لحد آخر لحظة اتعدلت فيها إجابته.
+       السؤال اللي الطالب سابه فاضي (لا نص ولا صورة) مالهوش توقيت ولا علامة. */
+    const secMap = subAt => {
+      const o = {};
+      qs.forEach((q, i) => {
+        if (q.t !== "essay") return;
+        const hasTxt = !!String(es[i] || "").trim(), hasPic = !!ph[i];
+        if (!hasTxt && !hasPic) return;
+        const t0 = shownAt[i] != null ? shownAt[i] : (+entry.startedAt || subAt);
+        const t1 = doneAt[i] || subAt;
+        let v = Math.round((t1 - t0) / 1000);
+        if (!(v >= 0)) v = 0;
+        o[i] = v;
+      });
+      return o;
+    };
     const upd = () => {
       const eset = {}; Object.keys(es).forEach(k => { if (String(es[k] || "").trim()) eset[k] = 1; }); Object.keys(ph).forEach(k => { if (ph[k]) eset[k] = 1; });
       const done = Object.keys(ans).length + Object.keys(eset).length;
@@ -518,7 +556,7 @@
           catch (e) { last = e; if ((e && e.code) !== "unavailable" && (e && e.code) !== "deadline-exceeded") break; await new Promise(r => setTimeout(r, 1500)); }
         }
         if (!done) throw last || { code: "unknown" };
-        ph[i] = d; showPv(i); upd();
+        ph[i] = d; doneAt[i] = now(); showPv(i); upd();
       } catch (e) {
         showPv(i); save();
         const c = (e && e.code) || "";
@@ -553,16 +591,16 @@
     });
     document.querySelectorAll(".cp-ta").forEach(ta => {
       ta.oninput = () => {
-        const i = ta.dataset.i; es[i] = ta.value;
+        const i = ta.dataset.i; es[i] = ta.value; doneAt[i] = now();
         mark(0); save();
         upd();
       };
-      ta.onblur = () => { es[ta.dataset.i] = ta.value; saveNow(); };
+      ta.onblur = () => { es[ta.dataset.i] = ta.value; doneAt[ta.dataset.i] = now(); saveNow(); };
     });
     const timer = () => {
       const left = (+entry.deadline || 0) - now(), el = document.getElementById("cp-t");
       if (el) { el.textContent = "⏱ " + fmtClock(left); if (left <= 60000) el.style.color = "#dc2626"; }
-      if (left <= 0) { stopTick(); submit(ex, entry, ans, es, true, away); }
+      if (left <= 0) { stopTick(); submit(ex, entry, ans, es, true, away, secMap(now())); }
     };
     timer();
     tick = setInterval(timer, 500);
@@ -572,7 +610,7 @@
       const un = qs.filter((q, i) => q.t === "essay" ? (!String(es[i] || "").trim() && !ph[i]) : ans[i] == null).length;
       if (un && !confirm("فيه " + un + " سؤال بدون إجابة وهيزود صفر. تسلّم؟")) return;
       if (submitting) return;
-      submit(ex, entry, ans, es, false, away);
+      submit(ex, entry, ans, es, false, away, secMap(now()));
     };
     /* ===== ممانعة الغش/التصوير: خفوت عند الخروج من الصفحة + علامة مائية متحركة + منع النسخ والطباعة + تسجيل مرات الخروج ===== */
     (function () {
@@ -699,11 +737,11 @@
     return out;
   }
 
-  async function submit(ex, entry, ans, es, auto, away) {
+  async function submit(ex, entry, ans, es, auto, away, sec) {
     stopTick();
     if (ex.srv) {
       const submittedAt = now();
-      const out = { mcq: ans, essay: es, status: "submitted", submittedAt, timeSec: Math.max(0, Math.round((submittedAt - (+entry.startedAt || submittedAt)) / 1000)), awayCount: (away && away.n) || 0, awaySec: Math.round(((away && away.ms) || 0) / 1000) };
+      const out = { mcq: ans, essay: es, status: "submitted", submittedAt, timeSec: Math.max(0, Math.round((submittedAt - (+entry.startedAt || submittedAt)) / 1000)), awayCount: (away && away.n) || 0, awaySec: Math.round(((away && away.ms) || 0) / 1000), essaySec: (sec || {}) };
       P('<h2>جاري التسليم…</h2><div class="empty">متقفلش الصفحة</div>', null);
       let ok = false;
       for (let k = 0; k < 3 && !ok; k++) { try { await A().saveEntry(ex.id, out); ok = true; } catch (e) { await new Promise(r => setTimeout(r, 1200)); } }
@@ -942,7 +980,48 @@
     P(h, () => open());
   }
 
-  window.__comp = { open, board, resultsPage, myResults };
+
+  /* ---------- مراجعة المدرّس: كل سؤال مقالي اتجاوب في أقل من 30 ثانية ---------- */
+  const FLAG_SEC = 30;
+  async function review(ex) {
+    P('<h2>🚩 مراجعة المقالي — ' + E(ex.title || "مسابقة") + '</h2><p class="msg" style="margin:0 0 8px">السؤال المقالي اللي بيتجاوب في أقل من ' + FLAG_SEC + ' ثانية من لحظة عرضه بيتعلّم هنا، ودرجته بتتحسب صفر وبتتعرض مستبعدة لوحدها.</p><div id="rv-x"><div class="empty">جاري التحميل…</div></div><button class="btn alt" id="rv-bk">رجوع</button>', () => open());
+    document.getElementById("rv-bk").onclick = () => open();
+    const box = document.getElementById("rv-x");
+    let qs = (ex.questions || []);
+    if (!qs.length) { try { qs = await A().questions(ex); } catch (e) { qs = []; } }
+    let entries = [];
+    try { entries = await A().allEntries(ex.id); } catch (e) { box.innerHTML = '<div class="empty">مقدرتش أقرا الردود (' + E(e && e.code || "خطأ") + ').</div>'; return; }
+    entries = entries.filter(e => e && (e.status === "submitted" || e.essaySec));
+    const rows = [];
+    entries.forEach(e => {
+      const sec = e.essaySec || {};
+      Object.keys(sec).forEach(k => {
+        const v = +sec[k];
+        if (!(v >= 0) || v >= FLAG_SEC) return;
+        const i = +k, q = qs[i] || {};
+        rows.push({ name: String(e.name || "طالب"), i: i, s: v, pts: +(q.p || 2), q: String(q.q || "").slice(0, 70) });
+      });
+    });
+    rows.sort((a, b) => a.s - b.s);
+    const byStudent = {};
+    rows.forEach(r => { const b = byStudent[r.name] = byStudent[r.name] || { n: 0, pts: 0 }; b.n++; b.pts += r.pts; });
+    let h = '<div class="q" style="text-align:right"><b>الملخص:</b> ' + entries.length + ' طالب سلّم · ' + rows.length + ' سؤال مشتبه فيه · ' + Object.keys(byStudent).length + ' طالب عليهم علامة.</div>';
+    if (!rows.length) h += '<div class="empty" style="margin-top:8px">مفيش أي سؤال مقالي اتجاوب في أقل من ' + FLAG_SEC + ' ثانية.</div>';
+    else {
+      h += '<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr>' +
+        ['الطالب', 'السؤال', 'الثواني', 'العلامة', 'درجة مستبعدة'].map(t => '<th style="border:1px solid var(--line);padding:6px">' + t + '</th>').join("") + '</tr>' +
+        rows.map(r => '<tr><td style="border:1px solid var(--line);padding:6px">' + E(r.name) + '</td>' +
+          '<td style="border:1px solid var(--line);padding:6px">' + (r.i + 1) + (r.q ? ' · ' + E(r.q) : '') + '</td>' +
+          '<td style="border:1px solid var(--line);padding:6px;text-align:center" dir="ltr">' + r.s + '</td>' +
+          '<td style="border:1px solid var(--line);padding:6px;text-align:center">🚩 مشتبه</td>' +
+          '<td style="border:1px solid var(--line);padding:6px;text-align:center">' + r.pts + '</td></tr>').join("") + '</table></div>' +
+        '<div class="q" style="text-align:right;margin-top:10px"><b>لكل طالب:</b>' + Object.keys(byStudent).map(n => '<div>' + E(n) + ' — ' + byStudent[n].n + ' سؤال · ' + byStudent[n].pts + ' درجة مستبعدة</div>').join("") + '</div>' +
+        '<p class="msg" style="margin:8px 0 0">المجموع الكلي للمسابقة ' + totalPoints(ex) + ' درجة زي ما هو. الدرجات المستبعدة بتتخصم من مجموع الطالب وبتتعرض هنا لوحدها.</p>';
+    }
+    box.innerHTML = h;
+  }
+
+  window.__comp = { open, board, resultsPage, myResults, review };
   /* زرار في قائمة المواد/الرئيسية */
   function tile() {
     try {
