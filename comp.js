@@ -828,15 +828,17 @@
     stopTick();
     const qs = ex.questions || [], pts = totalPoints(ex);
     P('<h2>نتيجتك: ' + E(ex.title || "مسابقة") + '</h2>' +
-      '<div class="score"><span dir="ltr">' + (+entry.total || 0) + " / " + pts + '</span></div>' +
-      '<div class="msg" style="margin:0 0 8px;color:var(--ink)">اختياري ' + (+entry.mcqScore || 0) + ' · مقالي ' + (+entry.essayScore || 0) + ' · الوقت ' + fmtDur(entry.timeSec) + (entry.auto ? ' · تسليم تلقائي' : '') + '</div>' +
+      (entry.pending
+        ? '<div class="msg" style="margin:0 0 8px;color:var(--ink)">محاولتك ما اتسلّمتش، فمفيش درجة. دي إجاباتك اللي اتحفظت.</div>'
+        : '<div class="score"><span dir="ltr">' + (+entry.total || 0) + " / " + pts + '</span></div>' +
+          '<div class="msg" style="margin:0 0 8px;color:var(--ink)">اختياري ' + (+entry.mcqScore || 0) + ' · مقالي ' + (+entry.essayScore || 0) + ' · الوقت ' + fmtDur(entry.timeSec) + (entry.auto ? ' · تسليم تلقائي' : '') + '</div>') +
       qs.map((q, i) => {
         const mine = q.t === "essay" ? null : (entry.mcq || {})[i];
         const g = (entry.essayGraded || {})[i];
         const ok = q.t === "essay" ? false : (mine != null && +mine === +q.c);
         return '<div class="q"><b>' + (i + 1) + '. ' + E(q.q) + '</b>' +
           (q.t === "essay" ?
-            '<div class="msg" style="margin:4px 0 0;color:var(--ink)">الدرجة: ' + (g ? g.score : 0) + ' من ' + (+q.p || 1) + '</div>' + (g && g.note ? '<div style="font-size:13.5px;line-height:1.7">' + E(g.note) + '</div>' : '') + '<details style="margin-top:6px"><summary>إجابتك</summary><div style="white-space:pre-wrap;font-size:14px">' + E((entry.essay || {})[i] || "—") + '</div></details>' + ((g && g.model) ? '<details style="margin-top:6px"><summary>الإجابة النموذجية</summary><div style="white-space:pre-wrap;font-size:14px">' + E(g.model) + '</div></details>' : '') :
+            '<div class="msg" style="margin:4px 0 0;color:var(--ink)">' + (entry.pending ? 'مفيش درجة (ما اتسلّمتش)' : 'الدرجة: ' + (g ? g.score : 0) + ' من ' + (+q.p || 1)) + '</div>' + (g && g.note ? '<div style="font-size:13.5px;line-height:1.7">' + E(g.note) + '</div>' : '') + '<details style="margin-top:6px"><summary>إجابتك</summary><div style="white-space:pre-wrap;font-size:14px">' + E((entry.essay || {})[i] || "—") + '</div></details>' + ((g && g.model) ? '<details style="margin-top:6px"><summary>الإجابة النموذجية</summary><div style="white-space:pre-wrap;font-size:14px">' + E(g.model) + '</div></details>' : '') :
             (q.o || []).map((o, j) => '<label class="' + (+j === +q.c ? "ok" : (mine === j ? "bad" : "")) + '">' + LET[j] + ') ' + E(o) + (+j === +q.c ? ' ✓' : '') + (mine === j && +j !== +q.c ? ' ✗ (إجابتك)' : '') + '</label>').join("") + (((entry.mcqEx || {})[i]) ? '<div class="msg" style="margin:6px 0 0">التفسير: ' + E((entry.mcqEx || {})[i]) + '</div>' : "")) +
           '</div>';
       }).join("") +
@@ -975,6 +977,32 @@
     }).join("") + '</div>';
   }
 
+  /* ---------- ورقتي: إجاباته + الصح + النموذج + التفسير، في أي وقت بعد التسليم ---------- */
+  async function myPaper(ex) {
+    stopTick();
+    const back = () => myResults();
+    P('<h2>📄 ورقتي</h2><div class="empty">جاري التحميل…</div>', back);
+    if (!A().ok()) return P('<h2>📄 ورقتي</h2><div class="q"><b>سجّل دخولك الأول</b><p style="line-height:1.9">ورقتك بتبان بعد ما تسجّل دخول بحسابك.</p></div>', back);
+    let res = null, ent = null;
+    try { res = await A().myResult(ex.id); } catch (e) { res = null; }
+    try { ent = await A().myEntry(ex.id); } catch (e) { ent = null; }
+    if (!res && !ent) return P('<h2>📄 ورقتي</h2><div class="q"><b>' + E(ex.title || "مسابقة") + '</b><p style="line-height:1.9">إنت ما شاركتش في المسابقة دي، فمفيش ورقة ليك.</p></div>', back);
+    let qs = (ex.questions || []).slice();
+    if (!qs.length) { try { qs = await A().questions(ex); } catch (e) { qs = []; } }
+    if (!qs.length) return P('<h2>📄 ورقتي</h2><div class="q"><b>مش قادر أحمّل أسئلة المسابقة دلوقتي.</b><p>جرّب تحديث الصفحة بعد شوية.</p></div>', back);
+    const merged = {
+      uid: (res && res.uid) || (ent && ent.uid) || A().uid(),
+      name: (res && res.name) || (ent && ent.name) || "",
+      total: res ? res.total : 0, max: (res && res.max) || totalPoints(ex),
+      mcqScore: res ? res.mcqScore : 0, essayScore: res ? res.essayScore : 0,
+      timeSec: res ? Math.min(+res.timeSec || 0, 3600) : (+((ent && ent.timeSec) || 0)),
+      auto: false, pending: !res,
+      mcq: (ent && ent.mcq) || {}, essay: (ent && ent.essay) || {},
+      essayGraded: (res && res.essayGraded) || {}, mcqEx: (res && res.mcqEx) || {}
+    };
+    showResult(Object.assign({}, ex, { questions: qs }), merged, back);
+  }
+
   async function myResults() {
     stopTick();
     P('<h2>🏅 نتيجتي</h2><div class="empty">جاري التحميل…</div>', () => open());
@@ -1002,11 +1030,17 @@
             items.map(function (it) {
               return '<tr><td style="border:1px solid var(--line);padding:6px;text-align:center">' + (+it.i + 1) + '</td><td style="border:1px solid var(--line);padding:6px;text-align:center">' + (+it.got || 0) + '</td><td style="border:1px solid var(--line);padding:6px;text-align:center">' + (+it.pts || 0) + '</td></tr>';
             }).join("") + '</table></div>' : '') +
+          '<button class="btn" data-paper="' + E(ex.id) + '" style="width:100%;margin:10px 0 0">📄 افتح ورقتي — إجاباتي والصح والتفسير</button>' +
           '<h2 style="margin:14px 0 4px">🏆 الترتيب</h2>' + lbBlock(ex) +
           '</div>';
       });
     }
     P(h, () => open());
+    const papers = {};
+    got.forEach(function (o) { papers[o.ex.id] = o.ex; });
+    document.querySelectorAll("[data-paper]").forEach(function (b) {
+      b.onclick = function () { const ex = papers[b.getAttribute("data-paper")]; if (ex) myPaper(ex); };
+    });
   }
 
 
@@ -1050,7 +1084,7 @@
     box.innerHTML = h;
   }
 
-  window.__comp = { open, board, resultsPage, myResults, review };
+  window.__comp = { open, board, resultsPage, myResults, review, paper: myPaper };
   /* زرار في قائمة المواد/الرئيسية */
   function tile() {
     try {
