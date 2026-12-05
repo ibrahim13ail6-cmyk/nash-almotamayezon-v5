@@ -15,10 +15,11 @@ var ZODRV=[["1","المحاضرة 1 – مظاهر الحياة والخلية �
 ZODRV.forEach(function(x){(FILES["حيوان زراعي|lec|pdf|"+x[0]]=FILES["حيوان زراعي|lec|pdf|"+x[0]]||[]).push({"id":"z-f"+x[0]+"-"+x[1].length,"name":"شرح "+x[1]+" (من إعداد إبراهيم)","link":"https://drive.google.com/file/d/"+x[2]+"/view"});});
 /* اقتصاد: ملخص الوحدة الرابعة (الإنتاج) من الدرايف — تحت المحاضرة 6 لأن محاضرات الموقع 1–5 كلها وحدة السوق */
 /* اقتصاد: شرح الوحدة الرابعة (الإنتاج) متقسّم 4 أجزاء بدل الملف الواحد (الملف القديم لسه على درايف) */
+/* اقتصاد: كل جزء من شرح الوحدة الرابعة تحت المحاضرة اللي بموضوعه — جزء 1 مع محاضرة 6، جزء 2 مع 7، جزء 3 مع 8، جزء 4 مع 9 */
 (FILES["اقتصاد|lec|pdf|6"]=FILES["اقتصاد|lec|pdf|6"]||[]).push({"id":"ec-f6-p1","name":"شرح الوحدة الرابعة – الإنتاج (الجزء 1) – الأساس","link":"https://drive.google.com/file/d/1HLHe5ZePrhTfbt-cOvOUPl5mfMcao3az/view"});
-(FILES["اقتصاد|lec|pdf|6"]=FILES["اقتصاد|lec|pdf|6"]||[]).push({"id":"ec-f6-p2","name":"شرح الوحدة الرابعة – الإنتاج (الجزء 2) – القوانين والمراحل","link":"https://drive.google.com/file/d/1FVLnPpvses0HXD7GPHA72b8pWxV6sXVb/view"});
-(FILES["اقتصاد|lec|pdf|6"]=FILES["اقتصاد|lec|pdf|6"]||[]).push({"id":"ec-f6-p3","name":"شرح الوحدة الرابعة – الإنتاج (الجزء 3) – أقصى ربح والعلاقة بين موردين","link":"https://drive.google.com/file/d/1kCeLEwBBX-hoVkkH1dTJi9-kX3BYE3lc/view"});
-(FILES["اقتصاد|lec|pdf|6"]=FILES["اقتصاد|lec|pdf|6"]||[]).push({"id":"ec-f6-p4","name":"شرح الوحدة الرابعة – الإنتاج (الجزء 4) – التوليفة المثلى والمراجعة","link":"https://drive.google.com/file/d/1R26AzhM4dIBEC2rV2-4i7Iwmjkb4GI1F/view"});
+(FILES["اقتصاد|lec|pdf|7"]=FILES["اقتصاد|lec|pdf|7"]||[]).push({"id":"ec-f7-p2","name":"شرح الوحدة الرابعة – الإنتاج (الجزء 2) – القوانين والمراحل","link":"https://drive.google.com/file/d/1FVLnPpvses0HXD7GPHA72b8pWxV6sXVb/view"});
+(FILES["اقتصاد|lec|pdf|8"]=FILES["اقتصاد|lec|pdf|8"]||[]).push({"id":"ec-f8-p3","name":"شرح الوحدة الرابعة – الإنتاج (الجزء 3) – أقصى ربح والعلاقة بين موردين","link":"https://drive.google.com/file/d/1kCeLEwBBX-hoVkkH1dTJi9-kX3BYE3lc/view"});
+(FILES["اقتصاد|lec|pdf|9"]=FILES["اقتصاد|lec|pdf|9"]||[]).push({"id":"ec-f9-p4","name":"شرح الوحدة الرابعة – الإنتاج (الجزء 4) – التوليفة المثلى والمراجعة","link":"https://drive.google.com/file/d/1R26AzhM4dIBEC2rV2-4i7Iwmjkb4GI1F/view"});
 /* محاصيل: بنك الأسئلة كملف PDF (17 اختبار بالتفسير) — تحت خانة المحاضرة 7 الفاضية في قسم المحاضرات PDF */
 (FILES["محاصيل|lec|pdf|7"]=FILES["محاصيل|lec|pdf|7"]||[]).push({"id":"cr-bank-pdf","name":"بنك أسئلة محاصيل – 17 اختبار بالتفسير (PDF)","link":"https://drive.google.com/file/d/1IMTVfipIBeftChn52npbfBckrXhhC6-e/view"});
 /* الكيمياء: ملخصات إبراهيم (شرح من الصفر) للفصول 8–15 — روابط درايف بجانب محاضرات المادة */
