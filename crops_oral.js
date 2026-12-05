@@ -212,17 +212,17 @@ function toggleRec(){
  stopAudio();
  if(S&&S.qLeft===undefined)startQTimer(); /* لو قاطع السؤال بالميك، المؤقت يبدأ حالًا */
  var ans=document.getElementById("orAns"),mic=document.getElementById("orMic");
- rec=new SR();rec.lang="ar-EG";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+ rec=new SR();rec.lang="ar-EG";rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
  var finalTxt="";
- rec.onstart=function(){S.listening=true;S.micOk=true;mic.textContent="⏹ خلّصت كلامي";mic.style.background="#b3261e";mic.style.color="#fff";ans.textContent="";say("بسمعك… اتكلم براحتك 🎙️")};
+ rec.onstart=function(){S.listening=true;S.micOk=true;mic.textContent="⏹ خلّصت كلامي";mic.style.background="#b3261e";mic.style.color="#fff";ans.textContent="";say("بسمعك… اتكلم براحتك، ولما تخلص اضغط ⏹ خلّصت كلامي 🎙️")};
  rec.onresult=function(ev){
   var interim="";
   for(var i=ev.resultIndex;i<ev.results.length;i++){if(ev.results[i].isFinal)finalTxt+=ev.results[i][0].transcript+" ";else interim+=ev.results[i][0].transcript}
   ans.textContent=finalTxt+interim;
   S.lastTxt=(finalTxt+interim).trim();
-  /* كشف الصمت: لو الطالب سكت ثانيتين ونص ننهي الإجابة فورًا ويرد الممتحن */
+  /* كشف الصمت: مهلة 7 ثواني عشان الطالب ياخد وقت يفكر. اللي خلّص بيدوس "⏹ خلّصت كلامي" */
   if(silT)clearTimeout(silT);
-  silT=setTimeout(function(){if(S&&S.listening){stopRec();armEndGuard()}},2500);
+  silT=setTimeout(function(){if(S&&S.listening){stopRec();armEndGuard()}},7000);
  };
  rec.onerror=function(ev){
   var code=ev&&ev.error,msg=MICERR;
