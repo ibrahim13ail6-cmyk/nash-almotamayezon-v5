@@ -1011,7 +1011,7 @@
   /* ---------- مراجعة المدرّس: كل سؤال مقالي اتجاوب في أقل من 30 ثانية ---------- */
   const FLAG_SEC = 30;
   async function review(ex) {
-    P('<h2>🚩 مراجعة المقالي — ' + E(ex.title || "مسابقة") + '</h2><p class="msg" style="margin:0 0 8px">السؤال المقالي اللي بيتجاوب في أقل من ' + FLAG_SEC + ' ثانية من لحظة عرضه بيتعلّم هنا، ودرجته بتتحسب صفر وبتتعرض مستبعدة لوحدها.</p><div id="rv-x"><div class="empty">جاري التحميل…</div></div><button class="btn alt" id="rv-bk">رجوع</button>', () => open());
+    P('<h2>🚩 مراجعة المقالي — ' + E(ex.title || "مسابقة") + '</h2><p class="msg" style="margin:0 0 8px">السؤال المقالي اللي بيتجاوب في أقل من ' + FLAG_SEC + ' ثانية من لحظة عرضه بيتعلّم هنا للمعلومة بس — العلامة دي مش بتغيّر درجة ولا مجموع ولا نتيجة.</p><div id="rv-x"><div class="empty">جاري التحميل…</div></div><button class="btn alt" id="rv-bk">رجوع</button>', () => open());
     document.getElementById("rv-bk").onclick = () => open();
     const box = document.getElementById("rv-x");
     let qs = (ex.questions || []);
@@ -1032,18 +1032,18 @@
     rows.sort((a, b) => a.s - b.s);
     const byStudent = {};
     rows.forEach(r => { const b = byStudent[r.name] = byStudent[r.name] || { n: 0, pts: 0 }; b.n++; b.pts += r.pts; });
-    let h = '<div class="q" style="text-align:right"><b>الملخص:</b> ' + entries.length + ' طالب سلّم · ' + rows.length + ' سؤال مشتبه فيه · ' + Object.keys(byStudent).length + ' طالب عليهم علامة.</div>';
+    let h = '<div class="q" style="text-align:right"><b>الملخص:</b> ' + entries.length + ' طالب سلّم · ' + rows.length + ' سؤال اتجاوب بسرعة · ' + Object.keys(byStudent).length + ' طالب عندهم علامة (للمعلومة بس).</div>';
     if (!rows.length) h += '<div class="empty" style="margin-top:8px">مفيش أي سؤال مقالي اتجاوب في أقل من ' + FLAG_SEC + ' ثانية.</div>';
     else {
       h += '<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr>' +
-        ['الطالب', 'السؤال', 'الثواني', 'العلامة', 'درجة مستبعدة'].map(t => '<th style="border:1px solid var(--line);padding:6px">' + t + '</th>').join("") + '</tr>' +
+        ['الطالب', 'السؤال', 'الثواني', 'الحالة', 'درجة السؤال'].map(t => '<th style="border:1px solid var(--line);padding:6px">' + t + '</th>').join("") + '</tr>' +
         rows.map(r => '<tr><td style="border:1px solid var(--line);padding:6px">' + E(r.name) + '</td>' +
           '<td style="border:1px solid var(--line);padding:6px">' + (r.i + 1) + (r.q ? ' · ' + E(r.q) : '') + '</td>' +
           '<td style="border:1px solid var(--line);padding:6px;text-align:center" dir="ltr">' + r.s + '</td>' +
-          '<td style="border:1px solid var(--line);padding:6px;text-align:center">🚩 مشتبه</td>' +
+          '<td style="border:1px solid var(--line);padding:6px;text-align:center">⏱ سريع</td>' +
           '<td style="border:1px solid var(--line);padding:6px;text-align:center">' + r.pts + '</td></tr>').join("") + '</table></div>' +
-        '<div class="q" style="text-align:right;margin-top:10px"><b>لكل طالب:</b>' + Object.keys(byStudent).map(n => '<div>' + E(n) + ' — ' + byStudent[n].n + ' سؤال · ' + byStudent[n].pts + ' درجة مستبعدة</div>').join("") + '</div>' +
-        '<p class="msg" style="margin:8px 0 0">المجموع الكلي للمسابقة ' + totalPoints(ex) + ' درجة زي ما هو. الدرجات المستبعدة بتتخصم من مجموع الطالب وبتتعرض هنا لوحدها.</p>';
+        '<div class="q" style="text-align:right;margin-top:10px"><b>لكل طالب:</b>' + Object.keys(byStudent).map(n => '<div>' + E(n) + ' — ' + byStudent[n].n + ' سؤال · درجتهم مع بعض ' + byStudent[n].pts + '</div>').join("") + '</div>' +
+        '<p class="msg" style="margin:8px 0 0">المجموع الكلي للمسابقة ' + totalPoints(ex) + ' درجة زي ما هو. العلامة هنا معلومة للمدرّس بس، ومش بتتخصم من أي طالب.</p>';
     }
     box.innerHTML = h;
   }
