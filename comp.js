@@ -27,6 +27,7 @@
       "@keyframes cpwm{from{transform:rotate(-24deg) translateY(0)}to{transform:rotate(-24deg) translateY(-30%)}}" +
       ".cp-hide{position:fixed;inset:0;background:rgba(10,20,16,.92);color:#fff;z-index:40;display:none;align-items:center;justify-content:center;text-align:center;padding:26px;font-weight:bold;line-height:2}" +
       ".cp-sec{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}" +
+      ".cp-sec input,.cp-sec textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}" +
       ".cp-ai{font-size:12.5px;font-weight:normal;line-height:1.5;color:var(--mut);margin:3px 0 6px}" +
       ".cp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}" +
       "@media print{#app,.cp-wm{display:none!important}body::after{content:'طباعة أسئلة المسابقة غير مسموح بها';font-size:22px}}";
@@ -575,10 +576,18 @@
     (function () {
       const appEl = document.getElementById("app") || document.body;
       appEl.classList.add("cp-sec");
-      const who = String(A().name() || "") + " · " + String(A().uid() || "").slice(-6);
+      const whoName = String(A().name() || "طالب");
       const wm = document.createElement("div");
       wm.className = "cp-wm";
-      wm.innerHTML = "<i>" + new Array(24).join("<span>" + E(who) + "</span>") + "</i>";
+      const stamp = () => {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+        return whoName + " · " + hh;
+      };
+      const paintWm = () => { try { wm.innerHTML = "<i>" + new Array(24).join("<span>" + E(stamp()) + "</span>") + "</i>"; } catch (e) { } };
+      paintWm();
+      const wmT = setInterval(paintWm, 60000);
+      CLEAN.push(function () { try { clearInterval(wmT); } catch (e) { } });
       const hide = document.createElement("div");
       hide.className = "cp-hide";
       hide.innerHTML = "الأسئلة مخفية لأنك خرجت من الصفحة.<br>الخروج بيتسجل ويظهر للمشرف.<br><span style=\"font-size:13px;font-weight:normal;opacity:.85\">رجعت من الكاميرا؟ دوس على الشاشة تكمل.</span>";
@@ -601,7 +610,8 @@
       CLEAN.push(function () { window.removeEventListener("blur", onHide); window.removeEventListener("focus", onShow); });
       const noCopy = e => { e.preventDefault(); T("النسخ ممنوع في المسابقة"); };
       document.addEventListener("copy", noCopy); document.addEventListener("cut", noCopy);
-      const noMenu = e => e.preventDefault();
+      const isField = e => { const t = e.target; return !!(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")); };
+      const noMenu = e => { if (isField(e)) return; e.preventDefault(); };
       document.addEventListener("contextmenu", noMenu);
       const noKeys = e => {
         const k = String(e.key || "").toLowerCase();
@@ -613,6 +623,24 @@
         document.removeEventListener("copy", noCopy); document.removeEventListener("cut", noCopy);
         document.removeEventListener("contextmenu", noMenu); document.removeEventListener("keydown", noKeys);
       });
+    })();
+    /* ===== جلسة واحدة لكل طالب: بنسجل كل فتحة للامتحان (جهاز + وقت) للمشرف.
+       مفيش طرد لأي طالب: لو فتح من جهاز تاني بنسجل بس، والقرار للمدرس.
+       الكتابة بتفشل بهدوء لو القواعد لسه مش منشورة — مش بتعطل الامتحان. ===== */
+    (function () {
+      try {
+        if (!A().ok()) return;
+        const dev = (function () { try { let d = localStorage.getItem("cp_dev"); if (!d) { d = "d" + Math.random().toString(36).slice(2, 10); localStorage.setItem("cp_dev", d); } return d; } catch (e) { return "d-x"; } })();
+        const col = db.collection("comp/" + ex.id + "/entries/" + A().uid() + "/sessions");
+        const sid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const ref = col.doc(sid);
+        const ua = String((navigator && navigator.userAgent) || "").slice(0, 120);
+        ref.set({ dev: dev, ua: ua, at: firebase.firestore.FieldValue.serverTimestamp(), seen: firebase.firestore.FieldValue.serverTimestamp() }).catch(function () { });
+        const iv = setInterval(function () {
+          ref.set({ seen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(function () { });
+        }, 120000);
+        CLEAN.push(function () { try { clearInterval(iv); } catch (e) { } });
+      } catch (e) { }
     })();
     window.scrollTo(0, 0);
   }
