@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5a41">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة الأوائل – نحن المتميزون</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.jpg">
+<link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<header><div class="hd"><div class="brand"><img src="logo.jpg" alt="شعار نحن المتميزون – منصة تعليمية رائدة" width="760" height="547" decoding="async"></div><h1>لوحة الأوائل</h1></div></header>
+<main><div id="app"><div class="card"><div class="empty">جاري التحميل…</div></div></div></main>
+<footer><b>كلية الزراعة – نحن المتميزون</b></footer>
+<script src="core.js"></script>
+<script>
+(function () {
+  var app = document.getElementById("app");
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(s) { s = Math.max(0, Math.min(3600, Math.round(+s || 0))); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function paint(x) {
+    var t = (x && x.top) || [];
+    var medal = ["🥇", "🥈", "🥉"];
+    var h = '<div class="card"><h2 style="margin:0 0 4px">🏆 أوائل ' + esc(x.title || "المسابقة") + '</h2>' +
+      '<div class="msg" style="margin:0 0 10px">الترتيب بالأسرع وقت بين من حصلوا على 38 درجة أو أكثر</div>';
+    if (!t.length) h += '<div class="empty">مفيش أوائل منشورين لسه.</div>';
+    else h += t.map(function (r, i) {
+      return '<div class="cp-row"><b style="min-width:34px;text-align:center;font-size:16px">' + (medal[i] || (i + 1)) + '</b>' +
+        '<span class="nm">' + esc(r.name || "طالب") + '</span>' +
+        '<span class="tb" dir="ltr">' + (+r.total || 0) + "/" + (+x.max || 46) + '</span>' +
+        '<span class="tb" dir="ltr">⏱ ' + fmt(r.timeSec) + '</span></div>';
+    }).join("");
+    h += '<a href="/" class="btn" style="display:block;margin-top:12px;text-align:center;text-decoration:none">رجوع للمنصة</a></div>';
+    app.innerHTML = h;
+  }
+  function run() {
+    try {
+      if (typeof db === "undefined" || !db) throw 0;
+      db.doc("site/awael").get().then(function (d) {
+        if (d.exists) paint(d.data());
+        else app.innerHTML = '<div class="card"><div class="empty">مفيش أوائل منشورين لسه.</div></div>';
+      }).catch(function () {
+        app.innerHTML = '<div class="card"><div class="empty">تعذر تحميل لوحة الأوائل. حدّث الصفحة وجرّب تاني.</div></div>';
+      });
+    } catch (e) {
+      app.innerHTML = '<div class="card"><div class="empty">تعذر تحميل لوحة الأوائل. حدّث الصفحة وجرّب تاني.</div></div>';
+    }
+  }
+  setTimeout(run, 400);
+})();
+</script>
+</body>
+</html>
