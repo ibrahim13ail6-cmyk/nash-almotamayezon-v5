@@ -953,6 +953,8 @@
       ".cp-sup-i{display:flex;gap:7px;padding:7px;border-top:1px solid #eef2f0;background:#fff}" +
       ".cp-sup-i input{flex:1;min-width:0;border:1px solid #d7e3dd;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;direction:rtl;background:#fff;color:#14231b}" +
       ".cp-sup-i button{border:0;border-radius:10px;background:#1b7f5c;color:#fff;padding:0 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}" +
+      ".cp-sup-at{border:0;background:#eef4f0;color:#14513c;border-radius:10px;width:34px;min-width:34px;font-size:17px;cursor:pointer;padding:0}" +
+      ".cp-sup-m img{display:block;max-width:100%;border-radius:8px;margin-top:6px}" +
       "#app{padding-bottom:66px}";
     document.head.appendChild(st);
 
@@ -967,6 +969,7 @@
     document.body.appendChild(wrap);
 
     var panel = null, list = null, input = null, hist = [], busy = false, open = false;
+    var SUP_IMG = false; /* بيتفتح بعد ما قواعد img تتنشر */
 
     function kbInset() {
       var vv = window.visualViewport;
@@ -1007,11 +1010,86 @@
         }).catch(function () { });
       } catch (e) { }
     }
+    /* الطالب بيعمل المحادثة "مفتوحة" أول مرة بس، ومش بيقدر يغيّر حالتها بعد كده (المدرس بس) */
+    function setStatus() {
+      try {
+        if (typeof db === "undefined" || !db || typeof UID === "undefined" || !UID) return;
+        var ref = db.doc("support/" + UID);
+        db.runTransaction(function (tx) {
+          return tx.get(ref).then(function (snap) {
+            if (!snap.exists) tx.set(ref, { status: "open", updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+          });
+        }).catch(function () { });
+      } catch (e) { }
+    }
+    function compress(file) {
+      return new Promise(function (resolve) {
+        try {
+          var fr = new FileReader();
+          fr.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+              var w = img.width, h = img.height, max = 1000;
+              if (w > max || h > max) { var k = Math.min(max / w, max / h); w = Math.round(w * k); h = Math.round(h * k); }
+              var c = document.createElement("canvas"); c.width = w; c.height = h;
+              c.getContext("2d").drawImage(img, 0, 0, w, h);
+              var q = 0.7, out = c.toDataURL("image/jpeg", q);
+              while (out.length > 260000 && q > 0.3) { q -= 0.1; out = c.toDataURL("image/jpeg", q); }
+              if (out.length > 300000) {
+                var k2 = 0.75; c.width = Math.round(w * k2); c.height = Math.round(h * k2);
+                c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+                out = c.toDataURL("image/jpeg", 0.6);
+              }
+              resolve(out);
+            };
+            img.onerror = function () { resolve(null); };
+            img.src = fr.result;
+          };
+          fr.onerror = function () { resolve(null); };
+          fr.readAsDataURL(file);
+        } catch (e) { resolve(null); }
+      });
+    }
+    function sendImage(file) {
+      if (busy || !file) return;
+      busy = true;
+      var note = el("div", "cp-sup-m cp-sup-u", "📷 جاري إرفاق الصورة…");
+      list.appendChild(note); list.scrollTop = list.scrollHeight;
+      compress(file).then(function (data) {
+        try { if (note.parentNode) note.parentNode.removeChild(note); } catch (e) { }
+        if (!data) { add("مقدرتش أقرا الصورة، جرّب تصوّرها تاني.", "b"); busy = false; return; }
+        var txt = String(input && input.value || "").trim() || "📷 صورة للمشكلة";
+        var b = el("div", "cp-sup-m cp-sup-u");
+        var t = document.createElement("div"); t.textContent = txt; b.appendChild(t);
+        var im = document.createElement("img"); im.src = data; b.appendChild(im);
+        list.appendChild(b); list.scrollTop = list.scrollHeight;
+        if (input) input.value = "";
+        var saved = null;
+        try {
+          if (typeof db !== "undefined" && db && typeof UID !== "undefined" && UID) {
+            saved = db.collection("support/" + UID + "/messages").add({
+              from: "student",
+              name: (typeof user !== "undefined" && user) ? String(user) : "",
+              text: txt.slice(0, 1000),
+              page: location.pathname,
+              img: data,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          }
+        } catch (e) { saved = null; }
+        var reply = "وصلتني الصورة ✅ هحولها للمدرس مع رسالتك. لو المشكلة تقنية اكتبها في سطر كمان وأنا أساعدك.";
+        Promise.resolve(saved).then(function () { }, function () {
+          reply = "الصورة مش اترفعت. اكتب المشكلة في سطر وأنا أساعدك، أو جرّب ترفعها تاني.";
+        }).then(function () {
+          add(reply, "b"); setStatus(); busy = false; place();
+        });
+      });
+    }
     function sendMsg() {
       if (busy || !input) return;
       var t = String(input.value || "").trim();
       if (!t) return;
-      input.value = ""; add(t, "u"); hist.push({ role: "user", text: t });
+      input.value = ""; add(t, "u"); hist.push({ role: "user", text: t }); setStatus();
       busy = true;
       var thinking = el("div", "cp-sup-m", "…");
       list.appendChild(thinking); list.scrollTop = list.scrollHeight;
@@ -1051,6 +1129,14 @@
       var send = el("button", "", "إرسال");
       send.onclick = sendMsg;
       input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sendMsg(); } });
+      if (SUP_IMG) {
+        var at = el("button", "cp-sup-at", "📷");
+        at.setAttribute("aria-label", "إرفاق صورة");
+        var fi = el("input"); fi.type = "file"; fi.accept = "image/*"; fi.style.display = "none";
+        at.onclick = function () { try { fi.click(); } catch (e) { } };
+        fi.onchange = function () { if (fi.files && fi.files[0]) sendImage(fi.files[0]); fi.value = ""; };
+        bar.appendChild(at); bar.appendChild(fi);
+      }
       bar.appendChild(input); bar.appendChild(send); panel.appendChild(bar);
       document.body.appendChild(panel);
       add("أهلاً 👋 أنا مساعد المنصة. اكتب مشكلتك وأنا أساعدك في الدخول، كود المسابقة، المؤقت، رفع الصور، أو مكان النتايج.", "b");
