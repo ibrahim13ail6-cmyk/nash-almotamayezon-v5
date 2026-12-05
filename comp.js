@@ -837,7 +837,7 @@
         return '<div class="q"><b>' + (i + 1) + '. ' + E(q.q) + '</b>' +
           (q.t === "essay" ?
             '<div class="msg" style="margin:4px 0 0;color:var(--ink)">الدرجة: ' + (g ? g.score : 0) + ' من ' + (+q.p || 1) + '</div>' + (g && g.note ? '<div style="font-size:13.5px;line-height:1.7">' + E(g.note) + '</div>' : '') + '<details style="margin-top:6px"><summary>إجابتك</summary><div style="white-space:pre-wrap;font-size:14px">' + E((entry.essay || {})[i] || "—") + '</div></details>' + ((g && g.model) ? '<details style="margin-top:6px"><summary>الإجابة النموذجية</summary><div style="white-space:pre-wrap;font-size:14px">' + E(g.model) + '</div></details>' : '') :
-            (q.o || []).map((o, j) => '<label class="' + (+j === +q.c ? "ok" : (mine === j ? "bad" : "")) + '">' + LET[j] + ') ' + E(o) + (+j === +q.c ? ' ✓' : '') + (mine === j && +j !== +q.c ? ' ✗ (إجابتك)' : '') + '</label>').join("")) +
+            (q.o || []).map((o, j) => '<label class="' + (+j === +q.c ? "ok" : (mine === j ? "bad" : "")) + '">' + LET[j] + ') ' + E(o) + (+j === +q.c ? ' ✓' : '') + (mine === j && +j !== +q.c ? ' ✗ (إجابتك)' : '') + '</label>').join("") + (((entry.mcqEx || {})[i]) ? '<div class="msg" style="margin:6px 0 0">التفسير: ' + E((entry.mcqEx || {})[i]) + '</div>' : "")) +
           '</div>';
       }).join("") +
       '<button class="btn alt" id="cp-bd2">' + (boardOpen(ex) ? "🏆 الترتيب" : "الترتيب (بيظهر بعد " + fmtLeft(boardAt(ex) - now()) + ")") + '</button>' +
