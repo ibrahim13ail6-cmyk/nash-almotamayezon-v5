@@ -929,3 +929,99 @@
   }
   try { if (typeof MutationObserver !== "undefined" && document.body) new MutationObserver(tile).observe(document.body, { childList: true, subtree: true }); tile(); } catch (e) { }
 })();
+
+/* ===== مساعد الدعم: زرار عايم + شات صغير =====
+   بيتحمّل مع الصفحة ككود بس، ومش بيعمل أي طلب شبكة غير لما الطالب يفتح الشات ويبعت.
+   لو النداء فشل: رسالة قصيرة "جرّب تاني" ومفيش أي ويدجت مكسور. */
+(function () {
+  if (window.__supChat) return; window.__supChat = 1;
+  function el(t, cls, html) { var d = document.createElement(t); if (cls) d.className = cls; if (html != null) d.innerHTML = html; return d; }
+  try {
+    var st = document.createElement("style");
+    st.textContent = ".cp-sup-btn{position:fixed;left:12px;bottom:14px;z-index:9000;width:44px;height:44px;border-radius:50%;border:0;background:#1b7f5c;color:#fff;font-size:19px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}" +
+      ".cp-sup-p{position:fixed;left:10px;right:10px;bottom:70px;max-width:420px;margin:auto;z-index:9001;background:#fff;border:1px solid #d7e3dd;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);display:none;flex-direction:column;max-height:70vh;font-family:inherit;direction:rtl}" +
+      ".cp-sup-h{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #eef2f0;font-weight:700;color:#14513c}" +
+      ".cp-sup-b{overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.7}" +
+      ".cp-sup-m{max-width:86%;padding:8px 10px;border-radius:12px;background:#f2f7f4;color:#173d2e;white-space:pre-wrap}" +
+      ".cp-sup-u{align-self:flex-start;background:#1b7f5c;color:#fff}" +
+      ".cp-sup-i{display:flex;gap:8px;padding:8px;border-top:1px solid #eef2f0}" +
+      ".cp-sup-i input{flex:1;border:1px solid #d7e3dd;border-radius:10px;padding:9px 10px;font:inherit;direction:rtl}" +
+      ".cp-sup-i button{border:0;border-radius:10px;background:#1b7f5c;color:#fff;padding:0 14px;font:inherit;font-weight:700;cursor:pointer}";
+    document.head.appendChild(st);
+    var btn = el("button", "cp-sup-btn", "💬");
+    btn.setAttribute("aria-label", "مساعدة");
+    btn.title = "مساعدة";
+    document.body.appendChild(btn);
+    var panel = null, list = null, input = null, hist = [], busy = false;
+    function add(text, who) {
+      var d = el("div", "cp-sup-m" + (who === "u" ? " cp-sup-u" : ""));
+      d.textContent = text;
+      list.appendChild(d); list.scrollTop = list.scrollHeight;
+    }
+    function fallback() { return "الدعم مش متاح دلوقتي، جرّب تاني بعد شوية."; }
+    function escalate(t, reason) {
+      try {
+        if (typeof db === "undefined" || !db || typeof UID === "undefined" || !UID) return;
+        db.collection("support/" + UID + "/messages").add({
+          from: "student",
+          name: (typeof user !== "undefined" && user) ? String(user) : "",
+          text: "🚨 بلاغ من مساعد الدعم: " + String(t).slice(0, 900) + (reason ? "\nالسبب: " + String(reason).slice(0, 200) : ""),
+          page: location.pathname,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).catch(function () { });
+      } catch (e) { }
+    }
+    function sendMsg() {
+      if (busy || !input) return;
+      var t = String(input.value || "").trim();
+      if (!t) return;
+      input.value = ""; add(t, "u"); hist.push({ role: "user", text: t });
+      busy = true;
+      var thinking = el("div", "cp-sup-m", "…");
+      list.appendChild(thinking); list.scrollTop = list.scrollHeight;
+      var done = function (txt) {
+        try { if (thinking.parentNode) thinking.parentNode.removeChild(thinking); } catch (e) { }
+        add(txt, "b"); hist.push({ role: "bot", text: txt }); busy = false;
+      };
+      try {
+        var u = (typeof auth !== "undefined" && auth.currentUser) ? auth.currentUser : null;
+        if (!u) { done("سجّل دخولك الأول عشان أقدر أساعدك."); return; }
+        u.getIdToken().then(function (tok) {
+          return fetch("/api/support", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok },
+            body: JSON.stringify({ messages: hist.slice(-8), page: location.pathname })
+          });
+        }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+          if (!d || !d.reply) { done(fallback()); return; }
+          if (d.escalate) escalate(t, d.reason);
+          done(String(d.reply));
+        }).catch(function () { done(fallback()); });
+      } catch (e) { done(fallback()); }
+    }
+    function openPanel() {
+      if (panel) { panel.style.display = "flex"; return; }
+      panel = el("div", "cp-sup-p");
+      var head = el("div", "cp-sup-h", "<span>مساعدة</span>");
+      var x = el("button", "", "✕");
+      x.style.cssText = "border:0;background:none;font-size:18px;cursor:pointer";
+      x.onclick = function () { panel.style.display = "none"; };
+      head.appendChild(x); panel.appendChild(head);
+      list = el("div", "cp-sup-b"); panel.appendChild(list);
+      var bar = el("div", "cp-sup-i");
+      input = el("input"); input.placeholder = "اكتب مشكلتك…"; input.maxLength = 600;
+      var send = el("button", "", "إرسال");
+      send.onclick = sendMsg;
+      input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sendMsg(); } });
+      bar.appendChild(input); bar.appendChild(send); panel.appendChild(bar);
+      document.body.appendChild(panel);
+      add("أهلاً 👋 أنا مساعد المنصة. اكتب مشكلتك وأنا أساعدك في الدخول، كود المسابقة، المؤقت، رفع الصور، أو مكان النتايج.", "b");
+      panel.style.display = "flex";
+      setTimeout(function () { try { input.focus(); } catch (e) { } }, 50);
+    }
+    btn.onclick = function () {
+      if (!panel) { openPanel(); return; }
+      panel.style.display = (panel.style.display === "none" ? "flex" : "none");
+    };
+  } catch (e) { }
+})();
