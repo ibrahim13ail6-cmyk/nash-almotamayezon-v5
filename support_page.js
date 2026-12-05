@@ -49,6 +49,14 @@ function teacherList(){
     b.innerHTML=`<b>${E(st)}</b><br><small style="opacity:.7">${E(r.uid)} · ${E(t)}</small>`;
     b.onclick=()=>teacherConvo(r.uid);
     L.appendChild(b);
+    /* اسم الطالب من آخر رسالة (المستند الأب مش فيه اسم) */
+    try{
+     db.collection("support/"+r.uid+"/messages").orderBy("createdAt","desc").limit(1).get().then(function(q){
+      if(!b.parentNode)return;
+      var nm="";q.forEach(function(d){var m=d.data();if(m.name)nm=String(m.name)});
+      if(nm)b.innerHTML=`<b>${E(nm)}</b> · <small style="opacity:.75">${E(st)}</small><br><small style="opacity:.6">${E(t)}</small>`;
+     },function(){});
+    }catch(e){}
    });
   },()=>{if(document.getElementById("taL"))L.innerHTML=`<div class="empty">مقدرتش أقرا المحادثات. تأكد إن قواعد القراءة اتنشرت.</div>`});
  }catch(e){L.innerHTML=`<div class="empty">حصل خطأ.</div>`}
