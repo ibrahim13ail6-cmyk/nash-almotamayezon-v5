@@ -28,6 +28,13 @@ const iv=setInterval(()=>{
 },1500);
 
 /* ===== للمدرس: كل محادثات الدعم + اللي لسه مفتوح ===== */
+/* اسم الطالب اللي بيظهر على المنصة؛ وممنوع نعرض uid خام للمدرس */
+function shortName(nm,uid){
+ const t=String(nm||"").trim();
+ if(t && !/^[A-Za-z0-9]{20,}$/.test(t)) return t;
+ const u=String(uid||"");
+ return "طالب "+(u?u.slice(-4):"");
+}
 function teacherList(){
  const back=()=>{if(typeof subjects==="function")subjects()};
  if(!ok()){page(`<h2>🎧 الدعم الفني</h2><div class="empty">سجّل الدخول الأول.</div>`,back);return}
@@ -45,16 +52,22 @@ function teacherList(){
     const st=r.data.status==="resolved"?"متحلّة ✅":"مفتوحة 🔔";
     const t=r.data.updatedAt&&r.data.updatedAt.toMillis?new Date(r.data.updatedAt.toMillis()).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"}):"";
     const b=document.createElement("button");
-    b.className="sub";b.style.cssText="display:block;width:100%;text-align:right;margin:6px 0;padding:10px;border-radius:10px;border:1px solid var(--line,#d5e2d9);background:var(--card,#fff);font:inherit;cursor:pointer";
-    b.innerHTML=`<b>${E(st)}</b><br><small style="opacity:.7">${E(r.uid)} · ${E(t)}</small>`;
-    b.onclick=()=>teacherConvo(r.uid);
+    b.className="sub";b.style.cssText="display:flex;flex-direction:column;gap:4px;width:100%;box-sizing:border-box;text-align:right;margin:6px 0;padding:11px 12px;border-radius:10px;border:1px solid var(--line,#d5e2d9);background:var(--card,#fff);font:inherit;cursor:pointer";
+    const nmEl=document.createElement("b");
+    nmEl.style.cssText="display:block;font-size:15.5px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    nmEl.textContent=shortName(r.data.name, r.uid);
+    const metaEl=document.createElement("small");
+    metaEl.style.cssText="display:block;opacity:.75;font-size:12.5px;line-height:1.5";
+    metaEl.textContent=st+(t?" · "+t:"");
+    b.appendChild(nmEl);b.appendChild(metaEl);
+    b.onclick=()=>teacherConvo(r.uid, nmEl.textContent);
     L.appendChild(b);
-    /* اسم الطالب من آخر رسالة (المستند الأب مش فيه اسم) */
+    /* الاسم الحقيقي من آخر رسالة كتبها الطالب (المستند الأب مش فيه اسم) */
     try{
      db.collection("support/"+r.uid+"/messages").orderBy("createdAt","desc").limit(1).get().then(function(q){
       if(!b.parentNode)return;
       var nm="";q.forEach(function(d){var m=d.data();if(m.name)nm=String(m.name)});
-      if(nm)b.innerHTML=`<b>${E(nm)}</b> · <small style="opacity:.75">${E(st)}</small><br><small style="opacity:.6">${E(t)}</small>`;
+      if(nm)nmEl.textContent=shortName(nm, r.uid);
      },function(){});
     }catch(e){}
    });
@@ -62,9 +75,9 @@ function teacherList(){
  }catch(e){L.innerHTML=`<div class="empty">حصل خطأ.</div>`}
 }
 
-function teacherConvo(uid){
+function teacherConvo(uid,curName){
  const back=()=>teacherList();
- page(`<h2>🎧 محادثة طالب</h2><p class="msg" style="margin:0 0 6px" id="tcH">${E(uid)}</p><div id="tcL" style="display:flex;flex-direction:column;gap:8px;margin:8px 0;max-height:56vh;overflow:auto"></div><button class="btn" id="tcR">تم الحل ✅</button><p class="msg" id="tcM" style="margin:8px 0 0"></p>`,back);
+ page(`<h2>🎧 محادثة طالب</h2><p class="msg" style="margin:0 0 6px" id="tcH">${E(shortName("",uid))}</p><div id="tcL" style="display:flex;flex-direction:column;gap:8px;margin:8px 0;max-height:56vh;overflow:auto"></div><button class="btn" id="tcR">تم الحل ✅</button><p class="msg" id="tcM" style="margin:8px 0 0"></p>`,back);
  const L=document.getElementById("tcL");
  try{
   db.collection("support/"+uid+"/messages").orderBy("createdAt").onSnapshot(snap=>{
@@ -79,7 +92,7 @@ function teacherConvo(uid){
     b.innerHTML=E(m.text||"")+(m.img?`<img src="${E(m.img)}" style="display:block;max-width:100%;border-radius:8px;margin-top:6px">`:"")+`<small style="display:block;opacity:.6;margin-top:3px;font-size:11px">${E(mine?"أنت":(m.from==="student"?"الطالب":"الدعم"))} · ${E(fmt(m.createdAt))}</small>`;
     L.appendChild(b);
    });
-   if(nm)document.getElementById("tcH").textContent=nm+" · "+uid;
+   document.getElementById("tcH").textContent=shortName(nm||curName,uid);
    L.scrollTop=L.scrollHeight;
   },()=>{if(document.getElementById("tcL"))L.innerHTML=`<div class="empty">مقدرتش أقرا الرسايل.</div>`});
  }catch(e){}
