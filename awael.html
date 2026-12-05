@@ -25,7 +25,7 @@
     var t = (x && x.top) || [];
     var medal = ["🥇", "🥈", "🥉"];
     var h = '<div class="card"><h2 style="margin:0 0 4px">🏆 أوائل ' + esc(x.title || "المسابقة") + '</h2>' +
-      '<div class="msg" style="margin:0 0 10px">الترتيب بالأسرع وقت بين من حصلوا على 38 درجة أو أكثر</div>';
+      '<div class="msg" style="margin:0 0 10px">الترتيب بالدرجة الأعلى، والأسرع وقتًا عند التساوي - 38 درجة أو أكثر</div>';
     if (!t.length) h += '<div class="empty">مفيش أوائل منشورين لسه.</div>';
     else h += t.map(function (r, i) {
       return '<div class="cp-row"><b style="min-width:34px;text-align:center;font-size:16px">' + (medal[i] || (i + 1)) + '</b>' +
