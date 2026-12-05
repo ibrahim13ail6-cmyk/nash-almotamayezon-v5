@@ -1000,7 +1000,8 @@
       timeSec: res ? Math.min(+res.timeSec || 0, 3600) : (+((ent && ent.timeSec) || 0)),
       auto: false, pending: !res,
       mcq: (ent && ent.mcq) || {}, essay: (ent && ent.essay) || {},
-      essayGraded: (res && res.essayGraded) || {}, mcqEx: (res && res.mcqEx) || {}
+      essayGraded: (res && res.essayGraded) || {}, mcqEx: (res && res.mcqEx) || {},
+      mcqKey: (res && res.mcqKey) || ((ent && ent.mcqKey) || {})
     };
     showResult(Object.assign({}, ex, { questions: qs }), merged, back);
   }
