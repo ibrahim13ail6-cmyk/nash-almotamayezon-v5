@@ -969,7 +969,7 @@
     document.body.appendChild(wrap);
 
     var panel = null, list = null, input = null, hist = [], busy = false, open = false;
-    var SUP_IMG = false; /* بيتفتح بعد ما قواعد img تتنشر */
+    var SUP_IMG = true; /* القواعد اتنشرت: صورة/سكرين شوت في الشات مسموحة */
 
     function kbInset() {
       var vv = window.visualViewport;
