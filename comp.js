@@ -777,7 +777,8 @@
     }
     const qs = ex.questions || [];
     let mcqScore = 0;
-    qs.forEach((q, i) => { if (q.t !== "essay" && ans[i] != null && +ans[i] === +q.c) mcqScore += (+q.p || 1); });
+    const cOf = (q, i) => (q.c != null ? +q.c : (((entry && entry.mcqKey) || {})[i] != null ? +((entry.mcqKey || {})[i]) : null));
+    qs.forEach((q, i) => { const cc = cOf(q, i); if (q.t !== "essay" && ans[i] != null && cc != null && +ans[i] === cc) mcqScore += (+q.p || 1); });
     const essayQs = qs.map((q, i) => ({ q, i })).filter(o => o.q.t === "essay");
     P('<h2>جاري التصحيح…</h2><p class="msg" id="cp-pr">بيتصحح الاختياري…</p><div class="empty">متقفلش الصفحة</div>', null);
     let essayScore = 0, essayOut = {};
@@ -833,13 +834,14 @@
         : '<div class="score"><span dir="ltr">' + (+entry.total || 0) + " / " + pts + '</span></div>' +
           '<div class="msg" style="margin:0 0 8px;color:var(--ink)">اختياري ' + (+entry.mcqScore || 0) + ' · مقالي ' + (+entry.essayScore || 0) + ' · الوقت ' + fmtDur(entry.timeSec) + (entry.auto ? ' · تسليم تلقائي' : '') + '</div>') +
       qs.map((q, i) => {
-        const mine = q.t === "essay" ? null : (entry.mcq || {})[i];
+        const mine = q.t === "essay" ? null : ((entry.mcq || {})[i] != null ? +((entry.mcq || {})[i]) : null);
         const g = (entry.essayGraded || {})[i];
-        const ok = q.t === "essay" ? false : (mine != null && +mine === +q.c);
+        const corr = q.c != null ? +q.c : (((entry.mcqKey || {})[i] != null) ? +((entry.mcqKey || {})[i]) : null);
+        const ok = q.t === "essay" ? false : (mine != null && corr != null && +mine === corr);
         return '<div class="q"><b>' + (i + 1) + '. ' + E(q.q) + '</b>' +
           (q.t === "essay" ?
             '<div class="msg" style="margin:4px 0 0;color:var(--ink)">' + (entry.pending ? 'مفيش درجة (ما اتسلّمتش)' : 'الدرجة: ' + (g ? g.score : 0) + ' من ' + (+q.p || 1)) + '</div>' + (g && g.note ? '<div style="font-size:13.5px;line-height:1.7">' + E(g.note) + '</div>' : '') + '<details style="margin-top:6px"><summary>إجابتك</summary><div style="white-space:pre-wrap;font-size:14px">' + E((entry.essay || {})[i] || "—") + '</div></details>' + ((g && g.model) ? '<details style="margin-top:6px"><summary>الإجابة النموذجية</summary><div style="white-space:pre-wrap;font-size:14px">' + E(g.model) + '</div></details>' : '') :
-            (q.o || []).map((o, j) => '<label class="' + (+j === +q.c ? "ok" : (mine === j ? "bad" : "")) + '">' + LET[j] + ') ' + E(o) + (+j === +q.c ? ' ✓' : '') + (mine === j && +j !== +q.c ? ' ✗ (إجابتك)' : '') + '</label>').join("") + (((entry.mcqEx || {})[i]) ? '<div class="msg" style="margin:6px 0 0">التفسير: ' + E((entry.mcqEx || {})[i]) + '</div>' : "")) +
+            (q.o || []).map((o, j) => '<label class="' + ((corr != null && +j === corr) ? "ok" : ((mine === j && corr != null) ? "bad" : "")) + '">' + LET[j] + ') ' + E(o) + ((corr != null && +j === corr) ? ' ✓' : '') + (mine === j && corr != null && +j !== corr ? ' ✗ (إجابتك)' : (mine === j ? ' (إجابتك)' : '')) + '</label>').join("") + (((entry.mcqEx || {})[i]) ? '<div class="msg" style="margin:6px 0 0">التفسير: ' + E((entry.mcqEx || {})[i]) + '</div>' : "")) +
           '</div>';
       }).join("") +
       '<button class="btn alt" id="cp-bd2">' + (boardOpen(ex) ? "🏆 الترتيب" : "الترتيب (بيظهر بعد " + fmtLeft(boardAt(ex) - now()) + ")") + '</button>' +
