@@ -11,6 +11,7 @@
   const E = t => (typeof esc === "function" ? esc(t) : String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])));
   let CLEAN = [];
   function clean() { CLEAN.forEach(f => { try { f(); } catch (e) { } }); CLEAN = []; }
+  try { window.__examOpen = false; } catch (e) { }
   const P = (h, back) => { clean(); return (typeof page === "function" ? page(h, back) : (document.getElementById("app").innerHTML = '<div class="card">' + h + "</div>")); };
   const T = m => (typeof toast === "function" ? toast(m) : alert(m));
   const LET = ["أ", "ب", "ج", "د", "هـ", "و"];
@@ -407,6 +408,7 @@
   function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
 
   function run(ex, entry) {
+    try { window.__examOpen = true; } catch (e) { }
     stopTick();
     const qs = ex.questions || [];
     const ans = entry.mcq || {}, es = entry.essay || {};

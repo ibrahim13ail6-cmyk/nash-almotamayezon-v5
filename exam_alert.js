@@ -10,7 +10,9 @@ window.EXAM_ALERT=window.EXAM_ALERT||{
 (function(){
  var C=window.EXAM_ALERT;if(!C||!C.on)return;
  try{if(C.until&&Date.now()>new Date(C.until).getTime())return}catch(e){}
+ function examOn(){try{return !!window.__examOpen||!!document.getElementById("cp-sub")||!!document.querySelector(".cp-wm")}catch(e){return false}}
  function go(){
+  if(examOn())return;
   if(document.getElementById("exa-ov"))return;
   var st=document.createElement("style");
   st.textContent="#exa-ov{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl;font-family:inherit}"+
@@ -27,7 +29,8 @@ window.EXAM_ALERT=window.EXAM_ALERT||{
   var ps=o.querySelectorAll("p");[C.date,C.time,C.duration].filter(Boolean).forEach(function(t,i){ps[i].textContent=t});
   function close(){o.remove()}
   o.querySelector(".cl").onclick=close;o.querySelector(".go").onclick=function(){close();try{if(window.__comp&&window.__comp.open)window.__comp.open()}catch(e){}};o.addEventListener("click",function(e){if(e.target===o)close()});
-  document.body.appendChild(o)
+  document.body.appendChild(o);
+  var gt=setInterval(function(){if(examOn()){clearInterval(gt);close()}},1500);
  }
  if(document.body)setTimeout(go,600);else document.addEventListener("DOMContentLoaded",function(){setTimeout(go,600)})
 })();
