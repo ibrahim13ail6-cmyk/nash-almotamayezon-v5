@@ -824,7 +824,7 @@
   }
 
   /* ---------- نتيجة الطالب ---------- */
-  function showResult(ex, entry, backFn) {
+  function showResult(ex, entry) {
     stopTick();
     const qs = ex.questions || [], pts = totalPoints(ex);
     P('<h2>نتيجتك: ' + E(ex.title || "مسابقة") + '</h2>' +
@@ -841,73 +841,9 @@
           '</div>';
       }).join("") +
       '<button class="btn alt" id="cp-bd2">' + (boardOpen(ex) ? "🏆 الترتيب" : "الترتيب (بيظهر بعد " + fmtLeft(boardAt(ex) - now()) + ")") + '</button>' +
-      '<button class="btn alt" id="cp-bk2">' + (backFn ? "رجوع للوحة الأوائل" : "رجوع للمسابقات") + '</button>', backFn || (() => open()));
+      '<button class="btn alt" id="cp-bk2">رجوع للمسابقات</button>', () => open());
     document.getElementById("cp-bd2").onclick = () => board(ex);
-    document.getElementById("cp-bk2").onclick = backFn || (() => open());
-  }
-
-  /* ---------- ورقتي: ورقة الطالب كاملة (إجابته + الصح + التفسير + درجته) ---------- */
-  async function myPaper(ex) {
-    stopTick();
-    const back = () => awaelPage();
-    P('<h2>📄 ورقتي</h2><div class="empty">جاري التحميل…</div>', back);
-    if (!A().ok()) return P('<h2>📄 ورقتي</h2><div class="q"><b>سجّل دخولك الأول</b><p style="line-height:1.9">ورقتك ودرجتك بيبانوا بعد ما تسجّل دخول بحسابك من الصفحة الرئيسية.</p></div>', back);
-    let res = null, ent = null;
-    try { res = await A().myResult(ex.id); } catch (e) { res = null; }
-    try { ent = await A().myEntry(ex.id); } catch (e) { ent = null; }
-    if (!res) {
-      const why = !ent
-        ? 'إنت ما شاركتش في «' + (ex.title || "المسابقة") + '»، فمفيش ورقة ليك.'
-        : (ent.status !== "submitted" ? 'محاولتك ما اتسلّمتش، فمفيش ورقة اتصححت.' : 'ورقتك اتصححت، والنتيجة لسه ما اتعتمدتش.');
-      P('<h2>📄 ورقتي</h2><div class="q"><b>' + E(ex.title || "مسابقة") + '</b><p style="line-height:1.9">' + E(why) + '</p></div>' +
-        '<button class="btn" id="cp-aw2">🏆 لوحة الأوائل</button>', back);
-      document.getElementById("cp-aw2").onclick = () => awaelPage();
-      return;
-    }
-    let qs = (ex.questions || []).slice();
-    if (!qs.length) { try { qs = await A().questions(ex); } catch (e) { qs = []; } }
-    if (!qs.length) return P('<h2>📄 ورقتي</h2><div class="q"><b>مش قادر أحمّل أسئلة المسابقة دلوقتي.</b><p>جرّب تحديث الصفحة بعد شوية.</p></div><button class="btn" id="cp-aw3">🏆 لوحة الأوائل</button>', back), void (document.getElementById("cp-aw3").onclick = () => awaelPage());
-    const merged = {
-      uid: res.uid, name: res.name, total: res.total, max: res.max,
-      mcqScore: res.mcqScore, essayScore: res.essayScore,
-      timeSec: Math.min(+res.timeSec || 0, 3600), auto: false,
-      mcq: (ent && ent.mcq) || {}, essay: (ent && ent.essay) || {},
-      essayGraded: res.essayGraded || {}, mcqEx: res.mcqEx || {}
-    };
-    showResult(Object.assign({}, ex, { questions: qs }), merged, back);
-  }
-
-  /* ---------- لوحة الأوائل: مدخل واضح من الواجهة بضغطة واحدة ---------- */
-  async function awaelPage() {
-    stopTick();
-    P('<h2>🏆 لوحة الأوائل</h2><div class="empty">جاري التحميل…</div>', () => open());
-    if (!A().ok()) return P('<h2>🏆 لوحة الأوائل</h2><div class="q"><b>سجّل دخولك الأول</b><p style="line-height:1.9">لوحة الأوائل وورقتك بيبانوا بعد ما تسجّل دخول بحسابك من الصفحة الرئيسية.</p></div>', () => open());
-    let exs = [];
-    try { exs = (await A().list()).filter(x => x && x.id && x.published !== false); } catch (e) { exs = []; }
-    let ex = null, rows = [];
-    const sorted = exs.slice().sort((a, b) => (+b.endAt || 0) - (+a.endAt || 0));
-    for (const x of sorted) {
-      let rr = [];
-      try { rr = rank(await A().boardRows(x.id)).filter(r => r && r.uid); } catch (e) { rr = []; }
-      if (rr.length) { ex = x; rows = rr; break; }
-    }
-    if (!ex) return P('<h2>🏆 لوحة الأوائل</h2><div class="q"><b>مفيش نتايج منشورة لسه.</b><p>أول ما نتايج مسابقة تتعتمد وتنزل، الأوائل هيظهروا هنا.</p></div>', () => open());
-    const aw = rows.filter(r => (+r.total || 0) > 40).sort((a, b) => (+a.timeSec || 1e9) - (+b.timeSec || 1e9));
-    const me = A().uid();
-    const mine = rows.findIndex(r => r.uid === me);
-    let h = '<h2>🏆 لوحة الأوائل — ' + E(ex.title || "مسابقة") + '</h2>' +
-      '<button class="btn" id="cp-mypaper" style="width:100%;margin:0 0 10px">📄 افتح ورقتي — إجاباتي والصح والتفسير</button>' +
-      '<div class="msg" style="margin:0 0 10px;color:var(--ink)">' + (mine >= 0 ? 'أنت رقم ' + (mine + 1) + ' في الترتيب من ' + rows.length + ' مشارك.' : 'إنت مش في ترتيب المسابقة دي — لو ما شاركتش فيها، مفيش ورقة ليك.') + '</div>';
-    if (aw.length) {
-      h += '<h3 style="margin:6px 0 6px">🏅 الأوائل (أكثر من 40 درجة) — الترتيب بالأسرع وقت</h3>' + aw.map((r, i) => rowHtml(r, i + 1, r.uid === me, ex)).join("");
-    } else {
-      h += '<div class="empty" style="margin:6px 0">محدش عدّى 40 درجة في المسابقة دي.</div>';
-    }
-    h += '<h3 style="margin:14px 0 6px">الترتيب العام</h3>' + rows.slice(0, 10).map((r, i) => rowHtml(r, i + 1, r.uid === me, ex)).join("") +
-      (mine >= 10 ? '<div class="msg" style="margin-top:10px">ترتيبك:</div>' + rowHtml(rows[mine], mine + 1, true, ex) : "");
-    P(h, () => open());
-    const mp = document.getElementById("cp-mypaper");
-    if (mp) mp.onclick = () => myPaper(ex);
+    document.getElementById("cp-bk2").onclick = () => open();
   }
 
   /* ---------- لوحة الترتيب (للطلبة) ---------- */
@@ -916,9 +852,6 @@
     P('<h2>🏆 ترتيب: ' + E(ex.title || "مسابقة") + '</h2><div class="msg" id="cp-bm">جاري التحميل…</div><div id="cp-bx"></div><button class="btn alt" id="cp-bk3">رجوع</button>', () => open());
     document.getElementById("cp-bk3").onclick = () => open();
     const m = document.getElementById("cp-bm"), box = document.getElementById("cp-bx");
-    box.insertAdjacentHTML("beforebegin", '<button class="btn" id="cp-mypaper2" style="width:100%;margin:0 0 10px">📄 افتح ورقتي — إجابتي والصح والتفسير</button>');
-    const mp2 = document.getElementById("cp-mypaper2");
-    if (mp2) mp2.onclick = () => myPaper(ex);
     let aw = [];
     try { const all = rank(await A().boardRows(ex.id)).filter(r => r && r.uid); aw = all.filter(r => (+r.total || 0) > 40).sort((a, b) => (+a.timeSec || 1e9) - (+b.timeSec || 1e9)); } catch (e) { aw = []; }
     if (!isOpen) {
@@ -1117,43 +1050,7 @@
     box.innerHTML = h;
   }
 
-  /* ---------- كارت الواجهة: قبل المسابقة التاريخ والوقت، وبعد إغلاقها الأوائل (بوقت السيرفر) ---------- */
-  (function awaelCard() {
-    function cardEl() { return document.getElementById("examCd"); }
-    function paint(x) {
-      const c = cardEl(); if (!c) return;
-      window.__cpCardAwael = true;
-      const t = (x.top || [])[0];
-      c.innerHTML = '<div style="font-size:12px;font-weight:bold;color:#ffe08a">🏆 أوائل ' + E(x.title || "المسابقة") + '</div>' +
-        (t
-          ? '<div style="margin-top:4px;font-size:13px;color:#fff;line-height:1.7"><b>' + E(t.name || "") + '</b><br>' +
-            '<span dir="ltr">' + (+t.total || 0) + ' / ' + (+x.max || 46) + '</span> · <span dir="ltr">\u23f1 ' + fmtShort(t.timeSec) + '</span></div>'
-          : '<div style="font-size:12px;color:#fff;margin-top:4px">النتايج بتنزل حالًا…</div>') +
-        '<a href="/awael.html" style="display:block;margin-top:7px;background:#f2c14e;color:#0b3d2e;font-weight:bold;text-decoration:none;border-radius:10px;padding:6px 8px;font-size:12px">كل الأوائل وورقتك \u203a</a>';
-    }
-    async function run() {
-      if (!cardEl()) return;
-      let d = null;
-      try { d = await db.doc("site/awael").get(); } catch (e) { return; }
-      if (!d.exists) return;
-      const x = d.data() || {};
-      if (!x.endAt) return;
-      let nowMs = Date.now();
-      /* وقت السيرفر مش وقت الموبايل: بناخد تاريخ الرد من نفس السيرفر */
-      try {
-        const r = await fetch("/favicon.ico?t=" + nowMs, { method: "HEAD", cache: "no-store" });
-        const h = r.headers.get("date"), s = h ? Date.parse(h) : NaN;
-        if (s) nowMs = s;
-      } catch (e) { }
-      if (nowMs < (+x.endAt || 0) + (+x.boardDelayMin || 0) * 60000) return;
-      paint(x);
-    }
-    function start() { setTimeout(run, 700); }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-    else start();
-  })();
-
-  window.__comp = { open, board, resultsPage, myResults, review, awael: awaelPage, paper: myPaper };
+  window.__comp = { open, board, resultsPage, myResults, review };
   /* زرار في قائمة المواد/الرئيسية */
   function tile() {
     try {
