@@ -53,10 +53,12 @@ const HL_CSS=`
 .hl-doorface .hl-knob{position:absolute;top:74px;left:12px;width:11px;height:11px;border-radius:50%;background:#f5d76e;box-shadow:0 0 0 3px rgba(0,0,0,.12)}
 .hl-m{color:var(--mut);font-size:.82rem;font-weight:700;margin-top:6px}
 .hl-empty{color:var(--mut);text-align:center;padding:16px 6px;font-weight:700}
+.hl-room.hl-flash{box-shadow:0 0 0 3px #f59e0b,0 0 18px rgba(245,158,11,.55);animation:hlPulse .8s ease-in-out 2}
+@keyframes hlPulse{0%,100%{box-shadow:0 0 0 3px #f59e0b}50%{box-shadow:0 0 0 6px rgba(245,158,11,.35)}}
 `;
 (function(){const s=document.createElement("style");s.textContent=HL_CSS;document.head.appendChild(s)})();
 
-let HL={code:"",hall:null,seats:{},knock:{},mine:null,board:[],chat:[],unsubs:[],tick:null,beat:0,tab:"board",img:"",shell:"",sigS:"",sigK:"",sigP:"",subK:0,subB:0,subC:0,closing:0};
+let HL={code:"",hall:null,seats:{},knock:{},mine:null,board:[],chat:[],unsubs:[],tick:null,beat:0,tab:"board",img:"",shell:"",sigS:"",sigK:"",sigP:"",subK:0,subB:0,subC:0,closing:0,autoKnock:0,seenK:""};
 
 function $h(id){return document.getElementById(id)}
 function hlStop(){
@@ -271,6 +273,35 @@ function hlSeatsHtml(){
   }
   return h;
 }
+function hlBeep(){
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    if(!window.__hlAC)window.__hlAC=new C();
+    const ac=window.__hlAC;if(ac.state==="suspended")ac.resume();
+    [0,0.18].forEach((t,i)=>{
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type="sine";o.frequency.value=i?880:660;
+      g.gain.setValueAtTime(0.0001,ac.currentTime+t);
+      g.gain.exponentialRampToValueAtTime(0.18,ac.currentTime+t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+t+0.16);
+      o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+0.18);
+    });
+  }catch(e){}
+}
+function hlKnockAlert(){
+  if(!hlSeated())return;
+  const waiting=Object.keys(HL.knock||{}).filter(k=>((HL.knock[k]||{}).state==="wait")).sort();
+  const sig=waiting.join(",");
+  if(sig===HL.seenK)return;
+  const fresh=waiting.filter(k=>HL.seenK.indexOf(k)<0);
+  HL.seenK=sig;
+  if(!fresh.length)return;
+  const nm=((HL.knock[fresh[0]]||{}).name)||"طالب";
+  HSAY(fresh.length===1?("✊ "+nm+" بيخبط على الباب"):("✊ "+fresh.length+" طلاب بيخبطوا على الباب"));
+  hlBeep();
+  const room=document.querySelector(".hl-room");
+  if(room){room.classList.add("hl-flash");setTimeout(()=>room.classList.remove("hl-flash"),1600)}
+}
 function hlKnockHtml(){
   if(!hlSeated())return "";
   const ks=Object.keys(HL.knock||{}).filter(k=>((HL.knock[k]||{}).state==="wait"));
@@ -324,6 +355,7 @@ function hlShell(){
       <button class="fr-b" id="hlOut" style="margin-top:8px">رجوع</button>
     </div>`,HBACK());
     const k=$h("hlK");if(k)k.onclick=()=>{if(((HL.mine||{}).state)==="wait")return;hlKnock()};
+    if(!st&&!HL.autoKnock){HL.autoKnock=1;hlKnock()}
     $h("hlOut").onclick=()=>hlExit();
     return;
   }
@@ -377,7 +409,10 @@ function hlPaint(){
       el&&el.querySelectorAll("[data-hok]").forEach(b=>b.onclick=()=>hlAnswer(b.dataset.hok,true));
       el&&el.querySelectorAll("[data-hnk]").forEach(b=>b.onclick=()=>hlAnswer(b.dataset.hnk,false));}
     const p=hlPanelHtml();if(p!==HL.sigP){const el=$h("hlPanel");if(el)el.innerHTML=p;HL.sigP=p}
-    const cnt=$h("hlCnt");if(cnt)cnt.textContent="على الطاولة "+Object.keys(HL.seats||{}).length+" من "+HL_MAX;
+    hlKnockAlert();
+    const waiting=Object.keys(HL.knock||{}).filter(k=>((HL.knock[k]||{}).state==="wait")).length;
+    const cnt=$h("hlCnt");
+    if(cnt)cnt.textContent="على الطاولة "+Object.keys(HL.seats||{}).length+" من "+HL_MAX+(waiting?" · "+waiting+" بيخبط":"");
     const tb=$h("hlTb"),tc=$h("hlTc");
     if(tb)tb.className=HL.tab==="board"?"on":"";
     if(tc)tc.className=HL.tab==="chat"?"on":"";
