@@ -3,6 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn(){ return request.auth != null; }
+    function isTeacher(){ return signedIn() && request.auth.uid == '4BXhCsDBgfXiZL9Oq0PrDURR04x2'; }
     function inboxOwner(code){
       return get(/databases/$(database)/documents/codes/$(code)).data.uid == request.auth.uid;
     }
@@ -35,15 +36,22 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // ===== شات الدعم: الطالب يكتب رسايله ويقراها هو بس =====
+    // ===== شات الدعم: الطالب يكتب رسايله ويقراها هو، والمدرس يقرا الكل ويقفل المحلولة =====
     match /support/{uid} {
-      allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn() && (request.auth.uid == uid || isTeacher());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['status','updatedAt'])
+        && request.resource.data.status == 'open';
+      allow update: if signedIn() && isTeacher()
+        && request.resource.data.keys().hasOnly(['status','updatedAt'])
+        && request.resource.data.status in ['open','resolved'];
       allow delete: if false;
       match /messages/{msgId} {
-        allow read: if signedIn() && request.auth.uid == uid;
+        allow read: if signedIn() && (request.auth.uid == uid || isTeacher());
         allow create: if signedIn() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['from','name','text','page','createdAt'])
-          && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
+          && request.resource.data.keys().hasOnly(['from','name','text','page','createdAt','img'])
+          && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+          && (!('img' in request.resource.data) || (request.resource.data.img is string && request.resource.data.img.size() <= 300000));
         allow update, delete: if false;
       }
     }
@@ -67,35 +75,117 @@ service cloud.firestore {
     }
 
     // ===== المسابقات =====
-    // الأسئلة بتتنشر من الريبو (comp_exams.js) — مفيش حد بيكتب مستند مسابقة من الموقع.
-    // الطالب بيكتب رده وسطر ترتيبه هو بس، ومحدش يقرا رد حد غير صاحبه.
+    // comp/{id}: بيانات عامة فقط (العنوان والمواعيد والمدة). الأسئلة في comp_q ولا تتقرا قبل startAt بوقت السيرفر.
+    // الإجابات الصح والنقاط في comp_key: محدش من الموقع يقراها ولا يكتب فيها (مفتاح الخدمة بس).
+    // الدرجات والنتايج بتكتبها الإدارة بمفتاح الخدمة، وتظهر للطالب بعد اعتماد المدرّس (resultsApproved).
+    function examMeta(id){ return get(/databases/$(database)/documents/comp/$(id)).data; }
     function hasExam(id){ return exists(/databases/$(database)/documents/comp/$(id)); }
-    function examStart(id){ return hasExam(id) ? get(/databases/$(database)/documents/comp/$(id)).data.startAt : 0; }
-    function examEnd(id){ return hasExam(id) ? get(/databases/$(database)/documents/comp/$(id)).data.endAt : 0; }
-    function examDelay(id){ return hasExam(id) ? get(/databases/$(database)/documents/comp/$(id)).data.boardDelayMin : 0; }
+    function nowMs(){ return request.time.toMillis(); }
+
+    // إعلان الموقع: شريط رفيع فوق كل صفحة. قراءة للكل، وكتابة للمدرّس بس
+    match /site/{doc} {
+      allow get, list: if true;
+      allow write: if isTeacher();
+    }
 
     match /comp/{examId} {
       allow read: if signedIn();
       allow create, update, delete: if false;
+
       match /entries/{uid} {
-        allow read: if signedIn() && request.auth.uid == uid;
-        allow create, update: if signedIn() && request.auth.uid == uid
-          && (examEnd(examId) == 0
-            || (request.time.toMillis() >= examStart(examId)
-              && request.time.toMillis() <= examEnd(examId) + 600000));
+        allow read: if signedIn() && (request.auth.uid == uid || isTeacher());
+        // محاولة واحدة: create بس لو المستند مش موجود. البداية بين startAt و endAt، والمدة بوقت السيرفر.
+        allow create: if signedIn() && request.auth.uid == uid && hasExam(examId)
+          && nowMs() >= examMeta(examId).startAt && nowMs() <= examMeta(examId).endAt
+          && request.resource.data.keys().hasOnly(['uid','name','startedAt','deadline','submittedAt','status','mcq','essay','savedAt','timeSec','awayCount','awaySec','essaySec'])
+          && request.resource.data.uid == uid
+          && request.resource.data.status == 'open'
+          && request.resource.data.startedAt is number
+          && math.abs(request.resource.data.startedAt - nowMs()) <= 120000
+          && request.resource.data.deadline == request.resource.data.startedAt + examMeta(examId).durMin * 60000;
+        // الحفظ والتسليم بس وهي مفتوحة وفي وقتها (دقيقتين سماح). بعد التسليم مفيش تعديل. البداية والنهاية ثابتين.
+        allow update: if signedIn() && request.auth.uid == uid
+          && resource.data.status == 'open'
+          && nowMs() <= resource.data.deadline + 120000
+          // مهلة الرجوع 30 ثانية: بعد leftAt + 30 ثانية السيرفر بيرفض أي كتابة (request.time هو وقت السيرفر)
+          && (resource.data.get('leftAt', null) == null || request.time.toMillis() <= resource.data.leftAt.toMillis() + 30000)
+          && (request.resource.data.get('leftAt', null) == null || request.resource.data.get('leftAt', null) == request.time)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mcq','essay','savedAt','status','submittedAt','timeSec','awayCount','awaySec','name','leftAt','essaySec'])
+          && request.resource.data.status in ['open','submitted'];
         allow delete: if false;
+
+        // صور إجابات المقالي (صورة JPEG مضغوطة لكل سؤال): الطالب يقرا ويكتب صوره هو بس، وهو مفتوح وقبل الـdeadline. حذف الصورة = كتابة نص فاضي.
+        match /photos/{q} {
+          allow read: if signedIn() && request.auth.uid == uid;
+          allow create, update: if signedIn() && request.auth.uid == uid
+            && get(/databases/$(database)/documents/comp/$(examId)/entries/$(uid)).data.status == 'open'
+            && nowMs() <= get(/databases/$(database)/documents/comp/$(examId)/entries/$(uid)).data.deadline + 120000
+            && q.matches('[0-9]|[12][0-9]|30')
+            && request.resource.data.keys().hasOnly(['dataUrl','savedAt'])
+            && request.resource.data.dataUrl is string
+            && request.resource.data.dataUrl.size() <= 600000
+            && (request.resource.data.dataUrl == '' || request.resource.data.dataUrl.matches('data:image/jpeg;base64,.*'));
+          allow delete: if false;
+        }
+
+        // جلسات فتح الامتحان (كشف الجهاز التاني) — الطالب بيسجّل جهازه، والمدرّس بس بيقرا
+        match /sessions/{sid} {
+          allow read: if signedIn() && (request.auth.uid == uid || isTeacher());
+          allow create, update: if signedIn() && request.auth.uid == uid
+            && get(/databases/$(database)/documents/comp/$(examId)/entries/$(uid)).data.status == 'open'
+            && request.resource.data.keys().hasOnly(['dev','ua','at','seen'])
+            && request.resource.data.dev is string && request.resource.data.dev.size() <= 40
+            && request.resource.data.ua is string && request.resource.data.ua.size() <= 300
+            && request.resource.data.at is timestamp
+            && request.resource.data.seen is timestamp;
+          allow delete: if false;
+        }
       }
+
+      // نتيجة الطالب (الدرجة بس): بتكتبها الإدارة، والطالب يقرا نتيجته هو بعد اعتماد المدرّس
+      match /results/{uid} {
+        allow read: if signedIn() && request.auth.uid == uid && hasExam(examId) && examMeta(examId).resultsApproved == true;
+        allow write: if false;
+      }
+      // الترتيب للطلبة: يتقرا بعد انتهاء المسابقة بمدة النشر (boardDelayMin، افتراضي 120 دقيقة). الكتابة للإدارة بس.
       match /board/{uid} {
-        allow read: if signedIn()
-          && (examEnd(examId) == 0
-            || request.time.toMillis() >= examEnd(examId) + examDelay(examId) * 60000);
-        allow create, update: if signedIn() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['uid','name','total','mcqScore','essayScore','timeSec','submittedAt','awayCount','awaySec'])
-          && (examEnd(examId) == 0 || request.time.toMillis() <= examEnd(examId) + 600000);
-        allow delete: if false;
+        allow read: if signedIn() && hasExam(examId)
+          && examMeta(examId).resultsApproved == true
+          && nowMs() >= examMeta(examId).endAt + examMeta(examId).get('boardDelayMin', 120) * 60000;
+        allow write: if false;
       }
     }
 
+    // أسئلة المسابقة (من غير إجابات): get بس، وبعد وقت البداية بوقت السيرفر
+    match /comp_q/{examId} {
+      allow get: if signedIn() && hasExam(examId) && nowMs() >= examMeta(examId).startAt;
+      allow list, create, update, delete: if false;
+    }
+    // الإجابات الصح والنقاط الرئيسية: مقفولة تماماً على الموقع
+    match /comp_key/{examId} {
+      allow read, write: if false;
+    }
+    // امتحان التجربة: اسم المستند هو هاش الكود السري، فمعرفة الكود هي اللي بتفتحه. get بس (مفيش list)
+    match /comp_test/{h} {
+      allow get: if signedIn();
+      allow list, create, update, delete: if false;
+      match /entries/{eid} {
+        allow read, create, update: if signedIn() && eid.matches(request.auth.uid + '_.*')
+          && exists(/databases/$(database)/documents/comp_test/$(h));
+        allow delete: if false;
+        match /photos/{q} {
+          allow read: if signedIn() && eid.matches(request.auth.uid + '_.*');
+          allow create, update: if signedIn() && eid.matches(request.auth.uid + '_.*')
+            && exists(/databases/$(database)/documents/comp_test/$(h))
+            && q.matches('[0-9]|[12][0-9]|30')
+            && request.resource.data.keys().hasOnly(['dataUrl','savedAt'])
+            && request.resource.data.dataUrl is string
+            && request.resource.data.dataUrl.size() <= 600000
+            && (request.resource.data.dataUrl == '' || request.resource.data.dataUrl.matches('data:image/jpeg;base64,.*'));
+          allow delete: if false;
+        }
+      }
+    }
     // ===== 🏟️ غرف المعركة: باتل رويال بالأسئلة =====
     // الغرفة بيكتبها المضيف بس. اللاعبين بيكتبوا سطرهم في members وإجابتهم في ans.
     match /rooms/{code} {
@@ -134,5 +224,6 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
   }
 }
