@@ -68,8 +68,13 @@ function loadCfg(){
   }).catch(function(){});
 }
 function ice(){
-  var s=STUN.slice();
-  (CFG.turn||[]).forEach(function(t){if(t&&t.urls)s.push(t)});
+  /* لازم كل عنصر يكون {urls:...} — النص المجرّد بيرمي RTCPeerConnection */
+  var s=[{urls:STUN.slice()}];
+  (CFG.turn||[]).forEach(function(t){
+    if(!t)return;
+    if(typeof t==="string"){s.push({urls:t});return}
+    if(t.urls)s.push({urls:t.urls,username:t.username,credential:t.credential});
+  });
   return s;
 }
 
