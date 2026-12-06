@@ -9,6 +9,7 @@ var CFG={on:false,turn:[]};          /* المفتاح بيتقرا من config/
 var LS="agri_voice_cfg";
 try{var c0=JSON.parse(localStorage.getItem(LS)||"null");if(c0&&typeof c0.on==="boolean")CFG=c0}catch(e){}
 
+var bar=null;     /* شريط الصوت تحت */
 var PC={};        /* pairId -> {pc,peer,mode,au,remoteSet,candN} */
 var MIC=null,MICERR="";
 var CTX={mode:"",code:"",me:"",peers:[],title:""};
