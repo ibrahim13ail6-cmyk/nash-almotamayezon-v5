@@ -214,6 +214,10 @@ function render(){
       bar.appendChild(btn("🔊 شغّل صوت الطاولة","pri big",function(){startTable()}));
     }else{
       bar.appendChild(btn("🔇 اقفل صوت الطاولة","on",function(){stopTable()}));
+      if(!(CTX.peers||[]).length){
+        var w=document.createElement("span");w.className="vx-peer";w.textContent="مستني طالب تاني يقعد على الطاولة";
+        bar.appendChild(w);
+      }
       (CTX.peers||[]).forEach(function(p){
         var id=pairOf(CTX.me,p.uid);
         var st=(PC[id]&&PC[id].pc)?PC[id].pc.connectionState:"";
