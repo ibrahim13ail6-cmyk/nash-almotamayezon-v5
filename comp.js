@@ -198,9 +198,11 @@
         const n = +ex.nQ || (ex.questions || []).length;
         return '<button class="opt cp-x" data-i="' + i + '"><span>' + (st === "open" ? "🟢" : st === "soon" ? "⏳" : "🏁") + '</span>' + E(ex.title || "مسابقة") +
           '<small>' + E(statusText(ex)) + '<br>' + n + ' سؤال · ' + pts + ' درجة · ' + (+ex.durMin || 0) + ' دقيقة</small></button>' +
+          (st !== "open" && ex.srv && !ex.test ? '<button class="btn cp-prac" data-i="' + i + '" style="margin:0 0 12px">🎯 تدريب على نفس الأسئلة (مش محسوب)</button>' : '') +
           (A().uid() === TEACHER_UID ? '<button class="btn alt cp-rv" data-i="' + i + '" style="margin:0 0 12px">🚩 مراجعة المقالي والغش</button>' : '');
       }).join("");
       box.querySelectorAll(".cp-x").forEach((b, i) => b.onclick = () => enter(exs[i]));
+      box.querySelectorAll(".cp-prac").forEach(b => b.onclick = () => startPractice(exs[+b.dataset.i]));
       box.querySelectorAll(".cp-rv").forEach((b, i) => b.onclick = () => review(exs[i]));
     } catch (e) { box.innerHTML = '<div class="empty">تعذر تحميل المسابقات (' + E(e && e.code || "خطأ") + '). جرّب تحديث الصفحة.</div>'; }
   }
@@ -346,7 +348,10 @@
     P('<h2>' + E(ex.title || "مسابقة") + '</h2>' + (res ?
       '<div class="score"><span dir="ltr">' + (+res.total || 0) + " / " + (+res.max || totalPoints(ex)) + '</span></div><div class="msg" style="margin:0 0 8px;color:var(--ink)">اختياري ' + (+res.mcqScore || 0) + ' · مقالي ' + (+res.essayScore || 0) + '</div>' :
       '<div class="q" style="text-align:right"><p><b>تم تسليم إجاباتك ✅</b></p><p>' + (ex.test ? 'ده امتحان تجربة، مفيش تصحيح ولا درجة.' : 'النتيجة بتظهر هنا بعد ما المدرّس يراجع التصحيح ويعتمدها. ادخل الصفحة دي تاني بعد الإعلان.') + '</p></div>') +
+      (ex.srv && !ex.test && now() > (+ex.endAt || 0) ? '<button class="btn" id="cp-prac2">🎯 تدريب على نفس الأسئلة (مش محسوب)</button><div class="msg" style="margin:6px 0 8px">التدريب مش بيتحسب في المسابقة ولا في الترتيب.</div>' : '') +
       '<button class="btn alt" id="cp-bk3">رجوع للمسابقات</button>', () => open());
+    const p2 = document.getElementById("cp-prac2");
+    if (p2) p2.onclick = () => startPractice(ex);
     document.getElementById("cp-bk3").onclick = () => open();
   }
 
@@ -919,9 +924,12 @@
             (q.o || []).map((o, j) => '<label class="' + ((corr != null && +j === corr) ? "ok" : ((mine === j && corr != null) ? "bad" : "")) + '">' + LET[j] + ') ' + E(o) + ((corr != null && +j === corr) ? ' ✓' : '') + (mine === j && corr != null && +j !== corr ? ' ✗ (إجابتك)' : (mine === j ? ' (إجابتك)' : '')) + '</label>').join("") + (((entry.mcqEx || {})[i]) ? '<div class="msg" style="margin:6px 0 0">التفسير: ' + E((entry.mcqEx || {})[i]) + '</div>' : "")) +
           '</div>';
       }).join("") +
+      (ex.srv && !ex.test && !ex.practice && now() > (+ex.endAt || 0) ? '<button class="btn" id="cp-prac3">🎯 تدريب على نفس الأسئلة (مش محسوب)</button>' : '') +
       '<button class="btn alt" id="cp-bd2">' + (boardOpen(ex) ? "🏆 الترتيب" : "الترتيب (بيظهر بعد " + fmtLeft(boardAt(ex) - now()) + ")") + '</button>' +
       '<button class="btn alt" id="cp-bk2">رجوع للمسابقات</button>', () => open());
     document.getElementById("cp-bd2").onclick = () => board(ex);
+    const p3 = document.getElementById("cp-prac3");
+    if (p3) p3.onclick = () => startPractice(ex);
     document.getElementById("cp-bk2").onclick = () => open();
   }
 
