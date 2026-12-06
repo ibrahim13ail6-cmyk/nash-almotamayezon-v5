@@ -99,11 +99,13 @@
       "background:linear-gradient(90deg,rgba(212,160,23,0),#d4a017,rgba(212,160,23,0))}" +
       "#qk-ov p{margin:7px 0;font-size:15px;font-weight:bold;line-height:1.95;color:#3f4d44}" +
       "#qk-ov .qk-bs{display:flex;flex-direction:column;gap:10px;margin-top:16px}" +
-      "#qk-ov button,#qk-ov .qk-read{width:100%;min-height:48px;border-radius:14px;font-size:16px;font-weight:bold;" +
+      "#qk-ov .qk-pair{display:flex;gap:10px}" +
+      "#qk-ov button{width:100%;min-height:48px;border-radius:14px;font-size:16px;font-weight:bold;" +
       "font-family:inherit;cursor:pointer;box-sizing:border-box}" +
-      "#qk-ov .qk-read{display:flex;align-items:center;justify-content:center;text-decoration:none;" +
-      "background:#fff8e6;color:#1b5e3f;border:2px solid #d4a017}" +
-      "#qk-ov .qk-read:active{background:#fbeecb}" +
+      "#qk-ov .qk-mini{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 6px;" +
+      "border:2px solid #d4a017;border-radius:14px;background:#fff8e6;color:#1b5e3f;font-size:15px;font-weight:bold;" +
+      "text-decoration:none;font-family:inherit;box-sizing:border-box;cursor:pointer}" +
+      "#qk-ov .qk-mini:active{background:#fbeecb}" +
       "#qk-ov .qk-yes{background:#1b5e3f;color:#fff;border:0}" +
       "#qk-ov .qk-yes:active{background:#154a32}" +
       "#qk-ov .qk-later{background:transparent;color:#1b5e3f;border:2px solid #d4a017}" +
@@ -124,7 +126,10 @@
       '<p class="qk-l1"></p>' +
       '<p class="qk-l2"></p>' +
       '<div class="qk-bs">' +
-      '<a class="qk-read" href="https://quran.com/ar" target="_blank" rel="noopener noreferrer"></a>' +
+      '<div class="qk-pair">' +
+      '<a class="qk-mini qk-read" href="https://quran.com/ar" target="_blank" rel="noopener noreferrer"></a>' +
+      '<a class="qk-mini qk-pray" href="prayer.html" target="_blank" rel="noopener noreferrer"></a>' +
+      '</div>' +
       '<button type="button" class="qk-yes"></button>' +
       '<button type="button" class="qk-later"></button>' +
       '</div></div>';
@@ -134,6 +139,7 @@
     o.querySelector(".qk-yes").textContent = "أيوه، الحمد لله";
     o.querySelector(".qk-later").textContent = "لسه";
     o.querySelector(".qk-read").textContent = "اقرأ وردك";
+    o.querySelector(".qk-pray").textContent = "الصلاه";
 
     o.querySelector(".qk-yes").onclick = function () { close(o, "yes"); };
     o.querySelector(".qk-later").onclick = function () { close(o, "later"); };

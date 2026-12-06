@@ -4,7 +4,9 @@ const bestMap=()=>{try{return JSON.parse(localStorage.getItem(BK)||"{}")}catch(e
 const bkey=(s,q)=>(s+"~"+q).replace(/[.\/\[\]*`]/g,"_");
 const totals=B=>{let p=0,c=0,sp=0;Object.values(B).forEach(o=>{p+=o.s+(o.b||0);c++;sp+=o.t?o.s/o.t:0});return{p,c,avg:c?Math.round(sp/c*100):0}};
 function pushLB(name){if(!db||!UID)return;const B=bestMap(),T=totals(B);
- db.doc("leaderboard/"+UID).set({name:String(name||user||"طالب").slice(0,40),points:T.p,quizzes:T.c,studySecs:Math.round(window.__studyTot||0),updatedAt:SVT()}).catch(()=>{});
+ const nm=String(name||user||"طالب").slice(0,40);
+ const wr=bonus=>db.doc("leaderboard/"+UID).set({name:nm,points:T.p+(+bonus||0),quizzes:T.c,studySecs:Math.round(window.__studyTot||0),bonus:+bonus||0,updatedAt:SVT()}).catch(()=>{});
+ db.doc("leaderboard/"+UID).get().then(s=>wr(s.exists?(s.data()||{}).bonus:0)).catch(()=>wr(0));
  db.doc("users/"+UID).set({best:B},{merge:true}).catch(()=>{})}
 function recordScore(s,q,sc,n){
  const bn=+window.__bonus||0;window.__bonus=0;
@@ -30,11 +32,11 @@ async function board(tab){
  catch(e){bd.textContent="تعذر تحميل لوحة الأوائل ("+(e.code||"خطأ")+"). تأكد من نشر قواعد Firestore الجديدة.";if(tab==="lb")return}
  const fmtH=v=>{v=Math.round(v||0);const h=Math.floor(v/3600),m=Math.round(v%3600/60);if(h&&m)return h+" س "+m+" د";if(h)return h+" ساعة";if(m)return m+" دقيقة";return "—"};
  if(tab==="st")rows.sort((a,b)=>b.st-a.st||b.p-a.p);else rows.sort((a,b)=>b.p-a.p||b.c-a.c);
- const B=bestMap(),T=totals(B),pos=rows.findIndex(r=>r.id===UID);
+ const B=bestMap(),T=totals(B),pos=rows.findIndex(r=>r.id===UID);const myPts=(rows.find(r=>r.id===UID)||{}).p;
  bd.className="";bd.style.margin="12px 0";
  if(tab==="lb"){
   const md=["🥇","🥈","🥉"];
-  bd.innerHTML=`<div class="q" style="margin:0 0 10px;text-align:center"><b>${pos>=0?"ترتيبك: "+(pos+1)+" من "+rows.length:"لم تدخل قائمة الأوائل بعد — حل اختبارا لتحصل على نقاط"}</b><div style="color:var(--mut);font-size:13px;margin-top:4px">نقاطك: ${T.p} · النقاط = مجموع أفضل نتيجة لك في كل اختبار (إعادة الاختبار لا تضاعف النقاط إلا إذا تحسّنت نتيجتك)</div></div>`+
+  bd.innerHTML=`<div class="q" style="margin:0 0 10px;text-align:center"><b>${pos>=0?"ترتيبك: "+(pos+1)+" من "+rows.length:"لم تدخل قائمة الأوائل بعد — حل اختبارا لتحصل على نقاط"}</b><div style="color:var(--mut);font-size:13px;margin-top:4px">نقاطك: ${myPts!=null?myPts:T.p} · النقاط = مجموع أفضل نتيجة لك في كل اختبار (إعادة الاختبار لا تضاعف النقاط إلا إذا تحسّنت نتيجتك)</div></div>`+
   (rows.length?rows.map((r,i)=>`<div class="q" style="margin-top:8px;display:flex;align-items:center;gap:10px;${r.id===UID?"border-color:var(--pri);background:rgba(27,127,92,.08)":""}"><span style="font-size:22px;min-width:34px;text-align:center">${md[i]||i+1}</span><b style="flex:1">${esc(r.name)}${r.id===UID?" (أنت)":""}</b><span style="text-align:left"><b>${r.p}</b> نقطة<div style="color:var(--mut);font-size:12px">${r.c} اختبار</div></span></div>`).join(""):'<div class="msg">لا توجد نتائج بعد. كن أول من يحل اختبارا!</div>');
  }else if(tab==="st"){
   const mySt=Math.round(window.__studyTot||0);
@@ -43,7 +45,7 @@ async function board(tab){
  }else{
   const sub={};Object.keys(B).forEach(k=>{const s=k.split("~")[0];(sub[s]=sub[s]||{p:0,t:0,c:0});sub[s].p+=B[k].s;sub[s].t+=B[k].t;sub[s].c++});
   att.sort((a,b)=>tms(b.at)-tms(a.at));
-  bd.innerHTML=`<div class="q" style="margin:0;text-align:center"><div class="score" style="margin:0">${T.p} نقطة</div><div style="color:var(--mut);margin-top:4px">${T.c} اختبار · متوسط أفضل النتائج ${T.avg}%${pos>=0?" · ترتيبك "+(pos+1):""}</div></div>`+
+  bd.innerHTML=`<div class="q" style="margin:0;text-align:center"><div class="score" style="margin:0">${myPts!=null?myPts:T.p} نقطة</div><div style="color:var(--mut);margin-top:4px">${T.c} اختبار · متوسط أفضل النتائج ${T.avg}%${pos>=0?" · ترتيبك "+(pos+1):""}</div></div>`+
   `<h3 style="color:var(--pri);margin:14px 0 4px">درجاتك حسب المادة</h3>`+(Object.keys(sub).length?Object.keys(sub).map(s=>`<div class="q" style="margin-top:6px;display:flex;justify-content:space-between"><b>${esc(s)}</b><span>${sub[s].p} / ${sub[s].t} · ${Math.round(sub[s].p/sub[s].t*100)}% · ${sub[s].c} اختبار</span></div>`).join(""):'<div class="msg">لم تحل أي اختبار بعد.</div>')+
   `<h3 style="color:var(--pri);margin:14px 0 4px">آخر محاولاتك</h3>`+(att.length?att.slice(0,15).map(a=>`<div class="q" style="margin-top:6px"><b>${esc(a.quiz||"")}</b><div style="display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-top:4px"><span>${esc(a.subject||"")}</span><span>${a.score} / ${a.total}${a.bonus?" · ⚡+"+a.bonus:""} · ${tms(a.at)?new Date(tms(a.at)).toLocaleDateString("ar-EG"):""}</span></div></div>`).join(""):'<div class="msg">لا توجد محاولات بعد.</div>');
  }}

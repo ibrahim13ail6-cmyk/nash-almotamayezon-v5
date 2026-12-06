@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0f5a41">
+<title>الصلاه – نحن المتميزون</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+  .pr-wrap{max-width:520px;margin:0 auto;padding:14px 12px 28px;width:100%;box-sizing:border-box}
+  .pr-card{background:#fbf3e0;border:2px solid #d4a017;border-radius:20px;padding:16px 14px 14px;box-shadow:0 10px 26px rgba(0,0,0,.10)}
+  .pr-card h2{margin:0;color:#1b5e3f;font-size:19px;text-align:center}
+  .pr-date{margin:6px 0 0;text-align:center;color:#6b7a70;font-size:12.5px;font-weight:bold}
+  .pr-hint{margin:10px 0 12px;font-size:13px;line-height:1.9;color:#3f4d44;text-align:center;font-weight:bold}
+  .prow{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin-top:8px;padding:12px 12px;
+    background:#fff8e6;border:2px solid #e3cd92;border-radius:14px;font-family:inherit;font-size:16px;font-weight:bold;
+    color:#1b5e3f;cursor:pointer;min-height:52px;text-align:right}
+  .prow[aria-pressed="true"]{background:#eaf5ee;border-color:#1b5e3f}
+  .pbox{width:26px;height:26px;flex:0 0 26px;border-radius:8px;border:2px solid #d4a017;background:#fff;
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;line-height:1}
+  .prow[aria-pressed="true"] .pbox{background:#1b5e3f;border-color:#1b5e3f}
+  .prow[aria-pressed="true"] .pbox::after{content:"✓"}
+  .pname{flex:1;min-width:0}
+  .pstate{font-size:12px;color:#6b7a70;font-weight:bold}
+  .pr-count{margin:12px 0 0;text-align:center;font-weight:bold;color:#1b5e3f;font-size:14px}
+  .pr-msg{margin:10px 0 0;padding:10px 12px;border-radius:12px;font-size:13.5px;font-weight:bold;line-height:1.8;text-align:center;display:none}
+  .pr-msg.ok{display:block;background:#eaf5ee;border:1px solid #1b5e3f;color:#14503a}
+  .pr-msg.warn{display:block;background:#fff8e6;border:1px solid #d4a017;color:#7a5a10}
+  .pr-back{display:block;text-align:center;margin:14px auto 0;color:#1b5e3f;font-weight:bold;text-decoration:none;font-size:14px}
+</style>
+</head>
+<body>
+<header style="padding:14px 12px 12px">
+  <div class="brand" style="margin:0 auto"><img src="logo.jpg" alt="نحن المتميزون" width="760" height="547" decoding="async"></div>
+  <h1 style="font-size:18px;margin:6px 0 0">الصلاه</h1>
+</header>
+<main class="pr-wrap" id="app"></main>
+<script src="prayer.js"></script>
+</body>
+</html>
