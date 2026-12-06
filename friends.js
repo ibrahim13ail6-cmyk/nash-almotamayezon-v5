@@ -417,6 +417,10 @@ async function rmAward(R,ranked){
   const pts=pos===1?RM_PTS_WIN:RM_PTS_RUN;
   try{
     await D().collection("rooms/"+RM.code+"/award").doc(U()).set({points:pts,at:ts()});
+    const ref=D().doc("leaderboard/"+U()),snap=await ref.get(),d=snap.data()||{};
+    await ref.set({name:String(NAME()||d.name||"طالب").slice(0,40),
+      points:Math.min(20000,(+d.points||0)+pts),quizzes:+d.quizzes||0,
+      studySecs:Math.round(+d.studySecs||0),updatedAt:ts()});
     if(typeof cloudAttempt==="function")cloudAttempt(R.subject||"منوّع","غرفة المعركة · "+RM.code,pts,pts);
     say(pos===1?"🏆 كسبت الغرفة: +"+pts+" نقطة":"🥈 وصيف الغرفة: +"+pts+" نقطة");
   }catch(e){}
@@ -541,7 +545,7 @@ async function rmLeave(){
 /* ---------- صفحة الغرف ---------- */
 function openRooms(){
   if(!ok()){page('<h2>🏟️ غرف المعركة</h2><div class="empty">سجّل الدخول عشان تعمل غرفة وتلعب مع أصحابك.</div>',backFn());return}
-  const S=subj().concat([{n:"منوّع",e:"🎲"}]),LEC=buildLectures(),CN=[10,15,20],TM=[15,20,30];
+  const BK=buildBanks(),S=subj().filter(x=>BK[x.n]&&BK[x.n].length).concat([{n:"منوّع",e:"🎲"}]),LEC=buildLectures(),CN=[10,15,20],TM=[15,20,30];
   const st={s:0,l:0,c:1,t:1};
   const chips=(arr,k,lab)=>arr.map((x,i)=>`<button type="button" class="fr-chip${st[k]===i?" on":""}" data-k="${k}" data-i="${i}">${lab(x)}</button>`).join("");
   const lecOpts=()=>{const L=LEC[S[st.s].n]||[];return `<option value="0">كل المحاضرات</option>`+L.map((l,i)=>`<option value="${i+1}">${E(l.t)}</option>`).join("")};
