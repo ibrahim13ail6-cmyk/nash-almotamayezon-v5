@@ -260,7 +260,7 @@ function hlPick(file){
 function hlSeatsHtml(){
   const seats=HL.seats||{},bySeat={};
   Object.keys(seats).forEach(k=>{const n=+seats[k].seat;if(n>=0&&n<HL_MAX)bySeat[n]={uid:k,d:seats[k]}});
-  let h="";
+  let h='<div class="hl-table"></div>';
   for(let i=0;i<HL_MAX;i++){
     const s=bySeat[i],me=s&&s.uid===HU();
     const left=[2,35,68][i%3],pos=i<3?`top:0`:`bottom:0`;
