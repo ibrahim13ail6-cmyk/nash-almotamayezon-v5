@@ -1,0 +1,395 @@
+/* ===== hall.js — 🚪 قاعة المذاكرة: طاولة شبه 3D، 6 كراسي، باب بالخبط، سبورة أسئلة (نص/صورة) وشات =====
+   محتاجة: Firebase Auth + Firestore من core.js، وقواعد firestore.rules (بلوك hall).
+   الواجهة العامة: openHall()  */
+(function(){
+"use strict";
+const HL_MAX=6, HL_STALE=180000, HL_IMG=800000, HL_TITLE=60;
+const AL="0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const HU=()=>typeof UID!=="undefined"?UID:null;
+const HD=()=>typeof db!=="undefined"?db:null;
+const HN=()=>typeof user!=="undefined"?user:"";
+const HOK=()=>!!(HD()&&HU());
+const HE=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const HTS=()=>firebase.firestore.FieldValue.serverTimestamp();
+const HSAY=m=>{typeof toast==="function"?toast(m):alert(m)};
+const HBACK=()=>typeof subjects==="function"?subjects:null;
+const HPERM="قاعة المذاكرة لسه مش مفعّلة على قاعدة البيانات (صلاحيات Firestore).";
+const HCODE=()=>{let o="";try{const a=new Uint8Array(4);crypto.getRandomValues(a);for(const x of a)o+=AL[x%32]}catch(e){for(let i=0;i<4;i++)o+=AL[Math.floor(Math.random()*32)]}return o};
+const HMILLIS=v=>{try{return v&&v.toMillis?v.toMillis():0}catch(e){return 0}};
+const HAGO=v=>{const t=HMILLIS(v);if(!t)return"";const m=Math.round((Date.now()-t)/60000);return m<1?"الآن":m+" د"};
+
+const HL_CSS=`
+.hl-code{direction:ltr;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;letter-spacing:.22em;color:var(--pri);user-select:all;-webkit-user-select:all}
+.hl-room{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#eaf4ee 0%,#dfeee6 46%,#cfe3d8 100%);border:1px solid var(--line);padding:10px 8px 8px;margin:10px 0}
+.hl-wall{position:relative;height:62px;border-radius:12px;background:linear-gradient(180deg,#f6fbf8,#e3f0e8);border:1px solid rgba(15,90,65,.14);display:flex;align-items:center;justify-content:space-between;padding:0 9px}
+.hl-door{width:26px;height:44px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#b9803f,#8b5a2b);border:2px solid #7a4d24;position:relative;box-shadow:inset -3px 0 0 rgba(0,0,0,.12);flex:0 0 auto}
+.hl-door:after{content:"";position:absolute;top:21px;left:4px;width:4px;height:4px;border-radius:50%;background:#f5d76e}
+.hl-door.r{transform:scaleX(-1)}
+.hl-chalk{flex:1;margin:0 8px;height:38px;border-radius:8px;background:#0f5a41;color:#eaf7f0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.76rem;box-shadow:inset 0 0 0 2px rgba(255,255,255,.16);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hl-scene{position:relative;height:238px;margin-top:6px;perspective:760px}
+.hl-table{position:absolute;left:8%;right:8%;top:50%;height:152px;margin-top:-76px;transform:rotateX(60deg);border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#dcb98a,#b8895a 58%,#9a6d43);box-shadow:0 26px 34px rgba(15,90,65,.26),inset 0 0 0 6px rgba(255,255,255,.16)}
+.hl-seat{position:absolute;width:30%;text-align:center}
+.hl-seat i{display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:0 auto 3px;border-radius:50%;background:var(--card);border:2px dashed rgba(15,90,65,.3);color:var(--mut);font-style:normal;font-weight:800;font-size:.9rem}
+.hl-seat.on i{background:linear-gradient(160deg,#1b7f5c,#16a34a);color:#fff;border:2px solid #0f5a41;box-shadow:0 4px 10px rgba(15,90,65,.28)}
+.hl-seat.me i{outline:3px solid #fcd34d;outline-offset:1px}
+.hl-seat b{display:block;font-size:.7rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}
+.hl-seat.on b{color:var(--pri);font-weight:800}
+.hl-tabs{display:flex;gap:8px;margin:8px 0 0}
+.hl-tabs button{flex:1;min-height:42px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
+.hl-tabs button.on{border-color:var(--pri);background:rgba(27,127,92,.1);color:var(--pri)}
+.hl-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0}
+.hl-item img{display:block;width:100%;max-height:240px;object-fit:contain;border-radius:10px;margin-top:8px;background:#fff}
+.hl-nm{font-size:.74rem;font-weight:800;color:var(--pri);display:flex;justify-content:space-between;gap:8px}
+.hl-nm span{color:var(--mut);font-weight:700}
+.hl-tx{margin-top:6px;font-weight:700;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.hl-knock{background:#fff7ed;border:2px solid #f59e0b;border-radius:14px;padding:10px;margin:8px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hl-knock b{flex:1;min-width:100px;font-size:.9rem}
+.hl-compose{display:flex;gap:6px;align-items:flex-end;margin-top:8px}
+.hl-compose textarea{flex:1;min-height:46px;max-height:110px;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;resize:none}
+.hl-prev{display:flex;align-items:center;gap:8px;margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.hl-prev img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.hl-doorwrap{text-align:center;padding:14px 10px}
+.hl-doorface{width:96px;height:150px;margin:6px auto 12px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#b9803f,#8b5a2b);border:3px solid #7a4d24;position:relative;box-shadow:0 12px 22px rgba(0,0,0,.18)}
+.hl-doorface .hl-knob{position:absolute;top:74px;left:12px;width:11px;height:11px;border-radius:50%;background:#f5d76e;box-shadow:0 0 0 3px rgba(0,0,0,.12)}
+.hl-m{color:var(--mut);font-size:.82rem;font-weight:700;margin-top:6px}
+.hl-empty{color:var(--mut);text-align:center;padding:16px 6px;font-weight:700}
+`;
+(function(){const s=document.createElement("style");s.textContent=HL_CSS;document.head.appendChild(s)})();
+
+let HL={code:"",hall:null,seats:{},knock:{},mine:null,board:[],chat:[],unsubs:[],tick:null,beat:0,tab:"board",img:"",shell:"",sigS:"",sigK:"",sigP:"",subK:0,subB:0,subC:0,closing:0};
+
+function $h(id){return document.getElementById(id)}
+function hlStop(){
+  HL.unsubs.forEach(u=>{try{u()}catch(e){}});HL.unsubs=[];
+  if(HL.tick){clearInterval(HL.tick);HL.tick=null}
+  HL.subK=HL.subB=HL.subC=0;
+}
+function hlReset(){hlStop();HL={code:"",hall:null,seats:{},knock:{},mine:null,board:[],chat:[],unsubs:[],tick:null,beat:0,tab:"board",img:"",shell:"",sigS:"",sigK:"",sigP:"",subK:0,subB:0,subC:0,closing:0}}
+const hlSeated=()=>!!(HL.seats&&HL.seats[HU()]);
+const hlRef=()=>HD().collection("hall").doc(HL.code);
+
+/* ---------- الصفحة الأولى: اعمل قاعة أو ادخل بكود ---------- */
+function openHall(){
+  if(!HOK()){page('<h2>🚪 قاعة المذاكرة</h2><div class="empty">سجّل الدخول عشان تدخل قاعة وتذاكر مع أصحابك.</div>',HBACK());return}
+  const recent=(function(){try{return JSON.parse(localStorage.getItem("hl_last")||"[]")}catch(e){return[]}})();
+  page(`<h2>🚪 قاعة المذاكرة</h2>
+  <div class="fr-card"><b style="display:block;margin-bottom:6px">اعمل قاعة جديدة</b>
+    <div class="fr-row"><input class="fr-in" id="hlT" maxlength="60" placeholder="اسم القاعة (مثال: مراجعة محاصيل)" autocomplete="off"><button class="fr-b pri" id="hlNew" style="flex:0 0 110px">🚪 افتح قاعة</button></div>
+    <div class="hl-m">القاعة فيها طاولة واحدة بتشيل ٦ طلاب، وسبورة كل واحد يقدر يعلّق عليها سؤال بالكلام أو بصورة.</div>
+  </div>
+  <div class="fr-card"><b style="display:block;margin-bottom:6px">معاك كود قاعة؟</b>
+    <div class="fr-row"><input class="fr-in" id="hlIn" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="fr-b pri" id="hlJg" style="flex:0 0 96px">خبّط</button></div>
+    <div class="hl-m">هتخبّط على الباب، واللي جوه يفتحلك.</div>
+    ${recent.length?`<div class="hl-m">آخر قاعاتك: ${recent.slice(0,3).map(c=>`<button class="fr-b" data-hc="${HE(c)}" style="min-height:34px;margin:4px 4px 0 0">${HE(c)}</button>`).join("")}</div>`:""}
+  </div>
+  <div class="hl-m" id="hlM"></div>`,HBACK());
+  const m=t=>{const el=$h("hlM");if(el){el.textContent=t;el.style.color="var(--bad)"}};
+  $h("hlNew").onclick=()=>hlCreate($h("hlT").value);
+  $h("hlIn").oninput=e=>{e.target.value=String(e.target.value).toUpperCase().replace(/[^0-9A-Z]/g,"").slice(0,4)};
+  $h("hlJg").onclick=()=>hlJoin($h("hlIn").value);
+  document.querySelectorAll("[data-hc]").forEach(b=>b.onclick=()=>hlJoin(b.dataset.hc));
+}
+
+async function hlCreate(title){
+  if(!HOK())return HSAY("سجّل الدخول الأول.");
+  const t=String(title||"").trim().slice(0,HL_TITLE)||"قاعة مذاكرة";
+  for(let k=0;k<6;k++){
+    const code=HCODE(),ref=HD().collection("hall").doc(code);
+    try{
+      await HD().runTransaction(async tx=>{
+        const s=await tx.get(ref);if(s.exists)throw"taken";
+        tx.set(ref,{host:HU(),hostName:(HN()||"طالب").slice(0,40),title:t,closed:false,createdAt:HTS(),at:HTS()});
+      });
+      hlRemember(code);
+      hlOpen(code);
+      hlSit();
+      return;
+    }catch(e){
+      if(e!=="taken"){HSAY(e&&e.code==="permission-denied"?HPERM:"تعذّر إنشاء القاعة، جرّب تاني.");return}
+    }
+  }
+  HSAY("تعذّر إنشاء القاعة، جرّب تاني.");
+}
+
+async function hlJoin(code){
+  const c=String(code||"").toUpperCase().replace(/[^0-9A-Z]/g,"").slice(0,4);
+  if(c.length!==4){HSAY("كود القاعة 4 خانات");return}
+  try{
+    const s=await HD().collection("hall").doc(c).get();
+    if(!s.exists){HSAY("القاعة مش موجودة، اتأكد من الكود.");return}
+    if((s.data()||{}).closed){HSAY("القاعة دي اتقفلت.");return}
+    hlRemember(c);
+    hlOpen(c);
+  }catch(e){HSAY(e&&e.code==="permission-denied"?HPERM:"تعذّر الدخول على القاعة، جرّب تاني.")}
+}
+function hlRemember(code){
+  try{
+    const a=(JSON.parse(localStorage.getItem("hl_last")||"[]")||[]).filter(x=>x!==code);
+    a.unshift(code);localStorage.setItem("hl_last",JSON.stringify(a.slice(0,5)));
+  }catch(e){}
+}
+
+/* ---------- فتح القاعة ومتابعتها ---------- */
+function hlOpen(code){
+  hlReset();
+  HL.code=code;
+  page('<h2>🚪 قاعة المذاكرة</h2><div id="hlWrap"><div class="empty">جاري الدخول…</div></div>',()=>hlLeave(true));
+  const ref=hlRef();
+  HL.unsubs.push(ref.onSnapshot(s=>{
+    if(!s.exists){HSAY("القاعة اتقفلت.");hlExit();return}
+    HL.hall=s.data()||{};hlPaint();
+  },e=>{HSAY(e&&e.code==="permission-denied"?HPERM:"مشكلة في الاتصال بالقاعة.")}));
+  HL.unsubs.push(ref.collection("seats").onSnapshot(s=>{
+    HL.seats={};s.forEach(x=>{HL.seats[x.id]=x.data()||{}});
+    hlPrune();hlPaint();
+  },()=>{}));
+  HL.unsubs.push(ref.collection("knock").doc(HU()).onSnapshot(s=>{
+    HL.mine=s.exists?(s.data()||{}):null;hlPaint();
+  },()=>{}));
+  HL.tick=setInterval(()=>{hlBeat();hlPaint()},45000);
+  hlPaint();
+}
+function hlSubs(){
+  const ref=hlRef();
+  if(hlSeated()){
+    if(!HL.subK){HL.subK=1;HL.unsubs.push(ref.collection("knock").onSnapshot(s=>{HL.knock={};s.forEach(x=>{HL.knock[x.id]=x.data()||{}});hlPaint()},()=>{}))}
+    if(!HL.subB){HL.subB=1;HL.unsubs.push(ref.collection("board").orderBy("at","desc").limit(40).onSnapshot(s=>{HL.board=[];s.forEach(x=>HL.board.push(Object.assign({id:x.id},x.data()||{})));hlPaint()},()=>{}))}
+    if(!HL.subC){HL.subC=1;HL.unsubs.push(ref.collection("chat").orderBy("at","desc").limit(60).onSnapshot(s=>{HL.chat=[];s.forEach(x=>HL.chat.push(Object.assign({id:x.id},x.data()||{})));HL.chat.reverse();hlPaint()},()=>{}))}
+  }
+}
+function hlPrune(){
+  const now=Date.now(),ref=hlRef();
+  Object.keys(HL.seats).forEach(k=>{
+    const at=HMILLIS(HL.seats[k].at);
+    if(at&&now-at>HL_STALE&&k!==HU()){try{ref.collection("seats").doc(k).delete().catch(()=>{})}catch(e){}}
+  });
+  Object.keys(HL.knock).forEach(k=>{
+    const at=HMILLIS(HL.knock[k].at);
+    if(at&&now-at>HL_STALE){try{ref.collection("knock").doc(k).delete().catch(()=>{})}catch(e){}}
+  });
+}
+function hlBeat(){
+  const now=Date.now();if(now-HL.beat<45000)return;HL.beat=now;
+  if(!HL.code||!HOK())return;
+  if(hlSeated()){try{hlRef().collection("seats").doc(HU()).set({name:(HN()||"طالب").slice(0,40),seat:+HL.seats[HU()].seat||0,at:HTS()},{merge:true}).catch(()=>{})}catch(e){}}
+  if(HL.hall&&HL.hall.host===HU()){try{hlRef().update({at:HTS()}).catch(()=>{})}catch(e){}}
+}
+
+/* ---------- القعود على الطاولة والخبط ---------- */
+async function hlSit(){
+  if(!HL.code||!HOK()||hlSeated())return;
+  const used=Object.keys(HL.seats).map(k=>+HL.seats[k].seat).filter(n=>n>=0&&n<HL_MAX);
+  let idx=0;while(used.indexOf(idx)>=0)idx++;
+  if(idx>=HL_MAX){HSAY("القاعة كاملة (٦ طلاب).");return}
+  try{
+    await hlRef().collection("seats").doc(HU()).set({name:(HN()||"طالب").slice(0,40),seat:idx,at:HTS()});
+  }catch(e){HSAY(e&&e.code==="permission-denied"?"محدش فتحلك الباب لسه.":"تعذّر القعود على الطاولة، جرّب تاني.")}
+}
+async function hlKnock(){
+  if(!HL.code||!HOK())return;
+  try{
+    await hlRef().collection("knock").doc(HU()).set({name:(HN()||"طالب").slice(0,40),state:"wait",at:HTS()});
+    HSAY("خبطت على الباب، استنى حد يفتحلك.");
+  }catch(e){HSAY(e&&e.code==="permission-denied"?HPERM:"تعذّر الخبط على الباب.")}
+}
+async function hlAnswer(uid,open){
+  try{await hlRef().collection("knock").doc(uid).update({state:open?"ok":"no"})}
+  catch(e){HSAY("تعذّر الرد على الخبط، جرّب تاني.")}
+}
+async function hlLeave(back){
+  const code=HL.code;
+  hlStop();
+  if(code&&HOK()&&hlSeated()){try{await hlRef().collection("seats").doc(HU()).delete()}catch(e){}}
+  hlReset();
+  if(back&&HBACK()){HBACK()();return}
+  openHall();
+}
+function hlExit(){hlStop();hlReset();openHall()}
+async function hlCloseHall(){
+  if(!HL.code||!HL.hall||HL.hall.host!==HU())return;
+  HL.closing=1;
+  try{await hlRef().update({closed:true,at:HTS()});HSAY("القاعة اتقفلت.")}catch(e){HL.closing=0;HSAY("تعذّر قفل القاعة، جرّب تاني.")}
+}
+
+/* ---------- السبورة والشات ---------- */
+async function hlSend(){
+  if(!hlSeated())return;
+  const box=$h("hlTx"),txt=(box&&box.value||"").trim().slice(0,400),img=HL.img||"";
+  if(!txt&&!img){HSAY("اكتب سؤالك أو حط صورة الأول.");return}
+  const base={uid:HU(),name:(HN()||"طالب").slice(0,40),text:txt,at:Date.now()};
+  try{
+    if(HL.tab==="chat"){
+      if(!txt){HSAY("الشات بالكلام بس.");return}
+      await hlRef().collection("chat").add(Object.assign({},base,{text:txt.slice(0,400)}));
+    }else{
+      await hlRef().collection("board").add(Object.assign({},base,{img:img}));
+    }
+    if(box)box.value="";
+    HL.img="";hlPrev();
+  }catch(e){HSAY(e&&e.code==="permission-denied"?"مش مسموح تكتب على السبورة دلوقتي.":"تعذّر الإرسال، جرّب تاني.")}
+}
+function hlPrev(){
+  const el=$h("hlPrev");if(!el)return;
+  el.innerHTML=HL.img?`<div class="hl-prev"><img src="${HL.img}" alt="صورة السؤال"><span style="flex:1;font-weight:700;color:var(--mut);font-size:.8rem">الصورة جاهزة تتنشر على السبورة</span><button class="fr-b x" id="hlDrop">شيل</button></div>`:"";
+  const d=$h("hlDrop");if(d)d.onclick=()=>{HL.img="";hlPrev()};
+}
+function hlPick(file){
+  if(!file)return;
+  if(!/^image\//.test(file.type||"")){HSAY("اختار صورة.");return}
+  const r=new FileReader();
+  r.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      const mx=900,sc=Math.min(1,mx/Math.max(im.width||1,im.height||1));
+      const w=Math.max(1,Math.round((im.width||1)*sc)),h2=Math.max(1,Math.round((im.height||1)*sc));
+      const c=document.createElement("canvas");c.width=w;c.height=h2;
+      c.getContext("2d").drawImage(im,0,0,w,h2);
+      let q=0.72,url=c.toDataURL("image/jpeg",q);
+      while(url.length>HL_IMG&&q>0.3){q-=0.12;url=c.toDataURL("image/jpeg",q)}
+      if(url.length>HL_IMG){HSAY("الصورة كبيرة، جرّب صورة أصغر.");return}
+      HL.img=url;hlPrev();
+    };
+    im.onerror=()=>HSAY("مش قادر أقرا الصورة دي.");
+    im.src=r.result;
+  };
+  r.onerror=()=>HSAY("مش قادر أقرا الصورة دي.");
+  r.readAsDataURL(file);
+}
+
+/* ---------- الرسم ---------- */
+function hlSeatsHtml(){
+  const seats=HL.seats||{},bySeat={};
+  Object.keys(seats).forEach(k=>{const n=+seats[k].seat;if(n>=0&&n<HL_MAX)bySeat[n]={uid:k,d:seats[k]}});
+  let h="";
+  for(let i=0;i<HL_MAX;i++){
+    const s=bySeat[i],me=s&&s.uid===HU();
+    const left=[2,35,68][i%3],pos=i<3?`top:0`:`bottom:0`;
+    const nm=s?String((s.d||{}).name||"طالب"):"";
+    const initial=s?(nm.trim().charAt(0)||"؟"):"+";
+    h+=`<div class="hl-seat${s?" on":""}${me?" me":""}" style="left:${left}%;${pos}">`
+      +`<i>${s?HE(initial):"+"}</i><b>${s?HE(nm)+(me?" (أنت)":""):"كرسي فاضي"}</b></div>`;
+  }
+  return h;
+}
+function hlKnockHtml(){
+  if(!hlSeated())return "";
+  const ks=Object.keys(HL.knock||{}).filter(k=>((HL.knock[k]||{}).state==="wait"));
+  if(!ks.length)return "";
+  const full=Object.keys(HL.seats||{}).length>=HL_MAX;
+  return ks.map(k=>{
+    const n=(HL.knock[k]||{}).name||"طالب";
+    return `<div class="hl-knock"><b>✊ ${HE(n)} بيخبط على الباب</b>`
+      +(full?`<span class="hl-m" style="margin:0">القاعة كاملة</span><button class="fr-b x" data-hnk="${HE(k)}">مش دلوقتي</button>`
+             :`<button class="fr-b pri" data-hok="${HE(k)}">افتح الباب</button><button class="fr-b x" data-hnk="${HE(k)}">مش دلوقتي</button>`)
+      +`</div>`;
+  }).join("");
+}
+function hlPanelHtml(){
+  if(!hlSeated())return "";
+  if(HL.tab==="chat"){
+    const rows=(HL.chat||[]).slice(-40);
+    if(!rows.length)return '<div class="hl-empty">مفيش كلام لسه. ابدأ انت.</div>';
+    return rows.map(m=>`<div class="hl-item" style="padding:8px 10px"><div class="hl-nm">${HE((m||{}).name||"طالب")}<span>${HAGO(new Date(+((m||{}).at||0)))}</span></div><div class="hl-tx" style="margin-top:3px">${HE((m||{}).text||"")}</div></div>`).join("");
+  }
+  const rows=HL.board||[];
+  if(!rows.length)return '<div class="hl-empty">السبورة فاضية. علّق أول سؤال بالكلام أو بصورة.</div>';
+  return rows.map(b=>{
+    const t=String((b||{}).text||""),img=String((b||{}).img||"");
+    return `<div class="hl-item"><div class="hl-nm">${HE((b||{}).name||"طالب")}<span>${HAGO(new Date(+((b||{}).at||0)))}</span></div>`
+      +(t?`<div class="hl-tx">${HE(t)}</div>`:"")
+      +(img?`<img src="${img}" alt="صورة سؤال على السبورة" loading="lazy">`:"")+`</div>`;
+  }).join("");
+}
+
+function hlShell(){
+  if(!HL.hall)return;
+  const host=HL.hall.host===HU();
+  if(HL.hall.closed){
+    HL.shell="closed";
+    page(`<h2>🚪 قاعة المذاكرة</h2><div class="fr-card" style="text-align:center"><b>القاعة دي اتقفلت.</b><div class="hl-m">تقدر تفتح قاعة جديدة أو تدخل بكود قاعة تانية.</div></div>
+    <button class="fr-b pri big" id="hlBack" style="margin-top:8px">رجوع</button>`,HBACK());
+    $h("hlBack").onclick=()=>hlExit();
+    return;
+  }
+  if(!hlSeated()){
+    HL.shell="door";
+    const st=(HL.mine||{}).state||"";
+    page(`<h2>🚪 قاعة المذاكرة</h2>
+    <div class="fr-card hl-doorwrap">
+      <div class="hl-doorface"><span class="hl-knob"></span></div>
+      <b style="display:block">${HE(HL.hall.title||"قاعة مذاكرة")}</b>
+      <div class="hl-m">${HE(HL.hall.hostName||"طالب")} فاتح القاعة · جوه ${Object.keys(HL.seats||{}).length} من ${HL_MAX}</div>
+      <div id="hlDoorMsg" class="hl-m">${st==="wait"?"خبطت، مستني حد يفتحلك…":st==="no"?"محدش فتح الباب دلوقتي. جرّب تاني.":"انت واقف عند الباب."}</div>
+      <button class="fr-b pri big" id="hlK" style="margin-top:10px">${st==="wait"?"✊ خبطت، استنى…":"✊ خبّط على الباب"}</button>
+      <button class="fr-b" id="hlOut" style="margin-top:8px">رجوع</button>
+    </div>`,HBACK());
+    const k=$h("hlK");if(k)k.onclick=()=>{if(((HL.mine||{}).state)==="wait")return;hlKnock()};
+    $h("hlOut").onclick=()=>hlExit();
+    return;
+  }
+  HL.shell="in";
+  page(`<h2>🚪 قاعة المذاكرة</h2>
+  <div class="fr-card" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+    <b style="margin:0;flex:1;min-width:110px">${HE(HL.hall.title||"قاعة مذاكرة")}</b>
+    <span class="hl-code">${HE(HL.code)}</span>
+    <button class="fr-b" id="hlCp" style="flex:0 0 auto;min-height:36px;padding:0 10px">📋</button>
+    <button class="fr-b" id="hlWp" style="flex:0 0 auto;min-height:36px;padding:0 10px">💬</button>
+  </div>
+  <div class="hl-room">
+    <div class="hl-wall"><div class="hl-door"></div><div class="hl-chalk" id="hlCnt">…</div><div class="hl-door r"></div></div>
+    <div class="hl-scene" id="hlSeatsWrap"></div>
+  </div>
+  <div id="hlKnockList"></div>
+  <div class="hl-tabs"><button id="hlTb">📋 السبورة</button><button id="hlTc">💬 الشات</button></div>
+  <div id="hlPanel"></div>
+  <div class="hl-compose">
+    <textarea id="hlTx" maxlength="400" placeholder="اكتب سؤالك لأهل الطاولة…"></textarea>
+    <input type="file" id="hlFile" accept="image/*" style="display:none">
+    <button class="fr-b" id="hlPic" style="flex:0 0 48px" aria-label="صورة">📷</button>
+    <button class="fr-b pri" id="hlSend" style="flex:0 0 82px">إرسال</button>
+  </div>
+  <div id="hlPrev"></div>
+  <div class="fr-row" style="margin-top:10px"><button class="fr-b" id="hlOut">🚪 خروج من القاعة</button>${host?'<button class="fr-b x" id="hlClose">🔒 قفل القاعة</button>':''}</div>`,()=>hlLeave(true));
+  $h("hlCp").onclick=async()=>{try{await navigator.clipboard.writeText(HL.code);HSAY("تم نسخ كود القاعة")}catch(e){HSAY("كود القاعة: "+HL.code)}};
+  $h("hlWp").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("تعالى نذاكر مع بعض في قاعة «"+(HL.hall.title||"قاعة مذاكرة")+"» على منصة نحن المتميزين 🌱\nكود القاعة: "+HL.code),"_blank");
+  $h("hlTb").onclick=()=>{HL.tab="board";HL.sigP="";hlPaint()};
+  $h("hlTc").onclick=()=>{HL.tab="chat";HL.sigP="";hlPaint()};
+  $h("hlSend").onclick=()=>hlSend();
+  $h("hlPic").onclick=()=>{const f=$h("hlFile");if(f)f.click()};
+  $h("hlFile").onchange=e=>{const f=e.target.files&&e.target.files[0];hlPick(f);e.target.value=""};
+  $h("hlTx").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();hlSend()}});
+  $h("hlOut").onclick=()=>hlLeave(true);
+  if($h("hlClose"))$h("hlClose").onclick=()=>{if(confirm("تقفل القاعة على الكل؟"))hlCloseHall()};
+  HL.sigS=HL.sigK=HL.sigP="";
+}
+
+function hlPaint(){
+  if(!HL.code)return;
+  hlSubs();
+  if(!HL.hall){return}
+  const want=HL.hall.closed?"closed":(hlSeated()?"in":"door");
+  if(want!==HL.shell){hlShell();HL.sigS=HL.sigK=HL.sigP="";}
+  if(want==="in"){
+    const s=hlSeatsHtml();if(s!==HL.sigS){const el=$h("hlSeatsWrap");if(el)el.innerHTML=s;HL.sigS=s}
+    const k=hlKnockHtml();if(k!==HL.sigK){const el=$h("hlKnockList");if(el)el.innerHTML=k;HL.sigK=k;
+      el&&el.querySelectorAll("[data-hok]").forEach(b=>b.onclick=()=>hlAnswer(b.dataset.hok,true));
+      el&&el.querySelectorAll("[data-hnk]").forEach(b=>b.onclick=()=>hlAnswer(b.dataset.hnk,false));}
+    const p=hlPanelHtml();if(p!==HL.sigP){const el=$h("hlPanel");if(el)el.innerHTML=p;HL.sigP=p}
+    const cnt=$h("hlCnt");if(cnt)cnt.textContent="على الطاولة "+Object.keys(HL.seats||{}).length+" من "+HL_MAX;
+    const tb=$h("hlTb"),tc=$h("hlTc");
+    if(tb)tb.className=HL.tab==="board"?"on":"";
+    if(tc)tc.className=HL.tab==="chat"?"on":"";
+    const tx=$h("hlTx");if(tx)tx.placeholder=HL.tab==="chat"?"اكتب رسالة لأهل الطاولة…":"اكتب سؤالك لأهل الطاولة…";
+    if(HL.tab==="chat"&&HL.img){HL.img="";hlPrev()}
+    hlPrev();
+  }else if(want==="door"){
+    const st=(HL.mine||{}).state||"";
+    const dm=$h("hlDoorMsg"),k=$h("hlK");
+    if(dm)dm.textContent=st==="wait"?"خبطت، مستني حد يفتحلك…":st==="no"?"محدش فتح الباب دلوقتي. جرّب تاني.":"انت واقف عند الباب.";
+    if(k){k.textContent=st==="wait"?"✊ خبطت، استنى…":"✊ خبّط على الباب";k.onclick=()=>{if(st==="wait")return;hlKnock()}}
+    if(st==="ok")hlSit();
+  }
+}
+
+window.openHall=openHall;
+})();

@@ -156,6 +156,7 @@ function draw(notes){
   page(`<h2>⚔️ تحدّي الأصحاب</h2>
   <button class="fr-b pri big" id="frQ" style="margin:0 0 4px">⚔️ ابدأ تحدّي جديد</button>
   <button class="fr-b big" id="frRm" style="margin:0 0 4px">🏟️ غرف المعركة — باتل رويال بالأسئلة</button>
+  <button class="fr-b big" id="frHall" style="margin:0 0 4px">🚪 قاعة المذاكرة — طاولة لـ٦ طلاب</button>
   <div class="fr-card"><small>كودك الشخصي — ابعته لأصحابك عشان يضيفوك</small><div class="fr-code">${fmt(MY)}</div>
    <div class="fr-row"><button class="fr-b" id="frCp">📋 نسخ الكود</button><button class="fr-b wa" id="frWa">💬 واتساب</button></div></div>
   ${notes.length?`<div class="fr-card"><b>🔔 إشعارات</b>${notes.map(note).join("")}</div>`:""}
@@ -169,6 +170,7 @@ function draw(notes){
   $("frAdd").onclick=async()=>{msg("جاري البحث…","ok");try{const r=await addFriend($("frIn").value);msg(r[1],r[0]);if(r[0]==="ok"&&/تمت/.test(r[1])){say(r[1]);await loadFriends();draw(notes)}}catch(e){msg(e&&e.code==="permission-denied"?PERM:"حصلت مشكلة، جرّب تاني.","bad")}};
   $("frQ").onclick=()=>setupPage(null);
   $("frRm").onclick=()=>openRooms();
+  $("frHall").onclick=()=>{if(window.openHall)window.openHall();else say("قاعة المذاكرة لسه بتتحمّل، جرّب تاني.")};
   $("frJc").oninput=e=>{const c=clean(e.target.value).slice(0,7);e.target.value=c.length>3?c.slice(0,3)+"-"+c.slice(3):c};
   $("frJg").onclick=()=>{const c=clean($("frJc").value);if(c.length!==7){say("الكود لازم 7 خانات");return}openGame({code:c})};
   app.querySelectorAll("[data-ch]").forEach(b=>b.onclick=()=>setupPage(FR.find(f=>f.uid===b.dataset.ch)));
