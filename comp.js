@@ -55,6 +55,7 @@
       return d.data().questions || [];
     },
     photoPath(id, i) {
+      if (PRACT && PRACT.id === id) return "users/" + UID + "/practicephotos/" + id + "_" + PRACT.att + "_" + i;
       const t = String(id).indexOf("T:") === 0;
       return t ? "comp_test/" + id.slice(2) + "/entries/" + UID + "_" + (window.__cpTestAtt || (window.__cpTestAtt = Date.now())) + "/photos/" + i : "comp/" + id + "/entries/" + UID + "/photos/" + i;
     },
@@ -69,6 +70,7 @@
     async myResult(id) { const d = await db.doc("comp/" + id + "/results/" + UID).get(); return d.exists ? d.data() : null; },
     async myEntry(id) {
       if (!UID) return null;
+      if (PRACT && PRACT.id === id) return null; /* كل محاولة تدريب جديدة من الأول */
       if (String(id).indexOf("T:") === 0) {
         const att = window.__cpTestAtt;
         if (!att) return null;
@@ -79,6 +81,7 @@
       return d.exists ? d.data() : null;
     },
     async saveEntry(id, e) {
+      if (PRACT && PRACT.id === id) { await db.doc("users/" + UID + "/practice/" + id + "_" + PRACT.att).set(e, { merge: true }); return; }
       if (String(id).indexOf("T:") === 0) { await db.doc("comp_test/" + id.slice(2) + "/entries/" + UID + "_" + (window.__cpTestAtt || (window.__cpTestAtt = Date.now()))).set(e, { merge: true }); return; }
       await db.doc("comp/" + id + "/entries/" + UID).set(e, { merge: true });
     },
@@ -86,13 +89,15 @@
       const s = await db.collection("comp/" + id + "/entries").get();
       return s.docs.map(d => d.data());
     },
-    async saveBoard(id, row) { await db.doc("comp/" + id + "/board/" + UID).set(row, { merge: true }); },
+    async saveBoard(id, row) { if (PRACT) return; /* محاولة التدريب مش بتتحسب في الترتيب */ await db.doc("comp/" + id + "/board/" + UID).set(row, { merge: true }); },
     async boardRows(id) {
       const s = await db.collection("comp/" + id + "/board").get();
       return s.docs.map(d => d.data());
     },
   };
   const A = () => window.__COMP_ADAPTER || real;
+  /* وضع التدريب: محاولة على نفس أسئلة المسابقة بعد ما تقفل، بتتحفظ في مساحة الطالب (users/{uid}/practice) — مش في comp */
+  let PRACT = null;
 
   /* ---------- أدوات ---------- */
   /* وقت موثوق: فرق الساعة بين جهاز الطالب وسيرفر الموقع (من ترويسة Date)، فتغيير ساعة الجهاز مايقدّمش ولا يأخّر العدّاد */
@@ -347,6 +352,7 @@
 
   /* ---------- الدخول ---------- */
   async function enter(ex) {
+    PRACT = null;
     let entry = null;
     try { entry = await A().myEntry(ex.id); } catch (e) { entry = null; }
     if (ex.srv) {
@@ -368,13 +374,76 @@
       '<ul style="line-height:1.9;padding-inline-start:20px"><li>الاختياري بيتصحح فورًا، والمقالي بيتصحح بالذكاء الاصطناعي.</li><li>الترتيب: الدرجة الأعلى، ولو تساوت الدرجات الأسرع.</li><li>لو الوقت خلص بيتسلّم اللي كتبته تلقائي.</li><li>الترتيب بينزل للطلبة بعد انتهاء المسابقة بـ ' + (+ex.boardDelayMin == null ? 120 : +ex.boardDelayMin) + ' دقيقة.</li></ul></div>') +
       (st === "open" ? '<button class="btn" id="cp-go">ابدأ المسابقة</button>' :
         st === "soon" ? '<div class="empty">المسابقة تبدأ بعد ' + fmtLeft(ex.startAt - now()) + '.</div>' :
-          '<div class="empty">وقت المسابقة انتهى.</div><button class="btn alt" id="cp-bd">الترتيب</button>') +
+          '<div class="empty">وقت المسابقة انتهى.</div>' + (ex.srv && !ex.test ? '<button class="btn" id="cp-prac">🎯 تدريب على نفس الأسئلة (مش محسوب)</button><div class="msg" style="margin:6px 0 8px">التدريب مش بيتحسب في المسابقة ولا في الترتيب.</div>' : '') + '<button class="btn alt" id="cp-bd">الترتيب</button>') +
       '<button class="btn alt" id="cp-bk">رجوع</button>', () => open());
     const go = document.getElementById("cp-go");
     if (go) go.onclick = () => start(ex);
     const bd = document.getElementById("cp-bd");
     if (bd) bd.onclick = () => board(ex);
+    const pbtn = document.getElementById("cp-prac");
+    if (pbtn) pbtn.onclick = () => startPractice(ex);
     document.getElementById("cp-bk").onclick = () => open();
+  }
+
+  /* ---------- وضع التدريب (بعد ما المسابقة تقفل) ---------- */
+  async function startPractice(ex) {
+    if (!A().uid()) return T("سجّل الدخول الأول.");
+    if (!confirm("دي محاولة تدريب: نفس أسئلة المسابقة والوقت، وبتتصحح فورًا، ومش بتتحسب في المسابقة ولا في الترتيب. نبدأ؟")) return;
+    let qs;
+    try { qs = await A().questions(ex); } catch (e) { return T("تعذر تحميل الأسئلة (" + (e && e.code || "خطأ") + ")"); }
+    if (!qs || !qs.length) return T("مفيش أسئلة متاحة للتدريب دلوقتي.");
+    const att = Date.now();
+    PRACT = { id: ex.id, att: att };
+    const startedAt = now();
+    const pex = Object.assign({}, ex, { practice: true, srv: false, test: false, questions: qs, startAt: startedAt - 1000, endAt: startedAt + ((+ex.durMin || 60) + 60) * MIN });
+    const entry = { uid: A().uid(), name: A().name(), startedAt: startedAt, deadline: startedAt + (+ex.durMin || 0) * MIN, submittedAt: null, status: "open", mcq: {}, essay: {}, mcqScore: 0, essayScore: 0, total: 0, timeSec: 0 };
+    run(pex, entry);
+  }
+
+  async function submitPractice(ex, entry, ans, es, sec) {
+    stopTick();
+    P('<h2>جاري تصحيح التدريب…</h2><div class="empty">متقفلش الصفحة</div>', null);
+    let tok = "";
+    try { tok = (typeof auth !== "undefined" && auth.currentUser) ? await auth.currentUser.getIdToken() : ""; } catch (e) { tok = ""; }
+    if (!tok) return T("سجّل الدخول الأول عشان تتصحح محاولة التدريب.");
+    const timeSec = Math.max(0, Math.round((now() - (+entry.startedAt || now())) / 1000));
+    let r = null;
+    try {
+      const resp = await fetch("/api/comp-practice", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: tok, examId: ex.id, att: PRACT && PRACT.att, mcq: ans, essay: es, name: entry.name || A().name(), timeSec: timeSec })
+      });
+      r = await resp.json();
+    } catch (e) { r = null; }
+    if (!r || !r.ok || !r.result) return T("تعذر تصحيح التدريب دلوقتي. جرّب تاني بعد شوية.");
+    showPracticeResult(ex, r.result);
+  }
+
+  function showPracticeResult(ex, res) {
+    stopTick();
+    const qs = ex.questions || [];
+    const per = {};
+    (res.per || []).forEach(x => { per[+x.i] = x; });
+    P('<h2>نتيجة التدريب: ' + E(ex.title || "المسابقة") + '</h2>' +
+      '<div class="msg" style="margin:0 0 8px;font-weight:700">🎯 محاولة تدريب — مش محسوبة في المسابقة ولا في الترتيب.</div>' +
+      '<div class="score"><span dir="ltr">' + (+res.total || 0) + " / " + (+res.max || totalPoints(ex)) + '</span></div>' +
+      '<div class="msg" style="margin:0 0 8px;color:var(--ink)">اختياري ' + (+res.mcqScore || 0) + ' · مقالي ' + (+res.essayScore || 0) + ' · الوقت ' + fmtDur(res.timeSec) + '</div>' +
+      qs.map((q, i) => {
+        const g = per[i] || {};
+        if (q.t === "essay") return '<div class="q"><b>' + (i + 1) + '. ' + E(q.q) + '</b>' +
+          '<div class="msg" style="margin:4px 0 0;color:var(--ink)">الدرجة: ' + (+g.score || 0) + ' من ' + (+q.p || 1) + '</div>' +
+          '<details style="margin-top:6px"><summary>إجابتك</summary><div style="white-space:pre-wrap;font-size:14px">' + E(String(g.mine || "—")) + '</div></details>' +
+          (g.model ? '<details style="margin-top:6px"><summary>الإجابة النموذجية</summary><div style="white-space:pre-wrap;font-size:14px">' + E(g.model) + '</div></details>' : '') + '</div>';
+        const mine = g.mine, corr = g.corr;
+        return '<div class="q"><b>' + (i + 1) + '. ' + E(q.q) + '</b>' +
+          (q.o || []).map((o, j) => '<label class="' + (corr != null && +j === corr ? "ok" : (mine === j && corr != null ? "bad" : "")) + '">' + LET[j] + ') ' + E(o) + (corr != null && +j === corr ? ' ✓' : '') + (mine === j && corr != null && +j !== corr ? ' ✗ (إجابتك)' : (mine === j ? ' (إجابتك)' : '')) + '</label>').join("") +
+          (g.ex ? '<div class="msg" style="margin:6px 0 0">التفسير: ' + E(g.ex) + '</div>' : '') + '</div>';
+      }).join("") +
+      '<button class="btn" id="cp-again">🔁 تدريب تاني</button>' +
+      '<button class="btn alt" id="cp-bk4">رجوع للمسابقات</button>', () => open());
+    const ag = document.getElementById("cp-again");
+    if (ag) ag.onclick = () => startPractice(ex);
+    document.getElementById("cp-bk4").onclick = () => open();
   }
 
   function nameOk(v) {
@@ -465,7 +534,7 @@
       doSave();
     };
     /* بصمة المحاولة في المتصفح: بتتحدّث مع كل تغيير، عشان لو الصفحة رجعت خلال 30 ثانية نكمل نفس المحاولة */
-    const mark = left => actSave({ id: ex.id, hash: ex.hash || null, att: ex.test ? window.__cpTestAtt : null, ts: now(), left: left ? 1 : 0 });
+    const mark = left => { if (ex.practice) return; actSave({ id: ex.id, hash: ex.hash || null, att: ex.test ? window.__cpTestAtt : null, ts: now(), left: left ? 1 : 0 }); };
     /* حفظ فوري: بننقل اللي في المربعات لـ es قبل أي حفظ، عشان مفيش حرف يتضيع لو الصفحة اتقفلت */
     const flush = () => {
       try { document.querySelectorAll(".cp-ta").forEach(ta => { es[ta.dataset.i] = ta.value; }); } catch (e) { }
@@ -694,7 +763,7 @@
        الكتابة بتفشل بهدوء لو القواعد لسه مش منشورة — مش بتعطل الامتحان. ===== */
     (function () {
       try {
-        if (!A().ok()) return;
+        if (!A().ok() || ex.practice) return;
         const dev = (function () { try { let d = localStorage.getItem("cp_dev"); if (!d) { d = "d" + Math.random().toString(36).slice(2, 10); localStorage.setItem("cp_dev", d); } return d; } catch (e) { return "d-x"; } })();
         const col = db.collection("comp/" + ex.id + "/entries/" + A().uid() + "/sessions");
         const sid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -764,6 +833,7 @@
 
   async function submit(ex, entry, ans, es, auto, away, sec) {
     stopTick();
+    if (ex.practice) return submitPractice(ex, entry, ans, es, sec);
     if (ex.srv) {
       const submittedAt = now();
       const nmSrv = auto ? String(entry && entry.name || A().name() || "").trim() : await askNameAtSubmit(entry && entry.name);
