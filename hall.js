@@ -290,7 +290,7 @@ function hlBeep(){
 }
 function hlKnockAlert(){
   if(!hlSeated())return;
-  const waiting=Object.keys(HL.knock||{}).filter(k=>((HL.knock[k]||{}).state==="wait")).sort();
+  const waiting=Object.keys(HL.knock||{}).filter(k=>k!==HU()&&((HL.knock[k]||{}).state==="wait")).sort();
   const sig=waiting.join(",");
   if(sig===HL.seenK)return;
   const fresh=waiting.filter(k=>HL.seenK.indexOf(k)<0);
@@ -304,7 +304,7 @@ function hlKnockAlert(){
 }
 function hlKnockHtml(){
   if(!hlSeated())return "";
-  const ks=Object.keys(HL.knock||{}).filter(k=>((HL.knock[k]||{}).state==="wait"));
+  const ks=Object.keys(HL.knock||{}).filter(k=>k!==HU()&&((HL.knock[k]||{}).state==="wait"));
   if(!ks.length)return "";
   const full=Object.keys(HL.seats||{}).length>=HL_MAX;
   return ks.map(k=>{
@@ -410,7 +410,7 @@ function hlPaint(){
       el&&el.querySelectorAll("[data-hnk]").forEach(b=>b.onclick=()=>hlAnswer(b.dataset.hnk,false));}
     const p=hlPanelHtml();if(p!==HL.sigP){const el=$h("hlPanel");if(el)el.innerHTML=p;HL.sigP=p}
     hlKnockAlert();
-    const waiting=Object.keys(HL.knock||{}).filter(k=>((HL.knock[k]||{}).state==="wait")).length;
+    const waiting=Object.keys(HL.knock||{}).filter(k=>k!==HU()&&((HL.knock[k]||{}).state==="wait")).length;
     const cnt=$h("hlCnt");
     if(cnt)cnt.textContent="على الطاولة "+Object.keys(HL.seats||{}).length+" من "+HL_MAX+(waiting?" · "+waiting+" بيخبط":"");
     const tb=$h("hlTb"),tc=$h("hlTc");
