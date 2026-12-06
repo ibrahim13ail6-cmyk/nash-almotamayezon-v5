@@ -192,6 +192,7 @@ var CUR=null;
 function norm(t){return String(t||"").replace(/\s+/g," ").trim()}
 function clickHook(ev){
  if(ov&&ov.contains(ev.target))return;
+ if(ev.target.closest&&ev.target.closest("a[href],.optf"))return; /* صف الملف بيفتح الملف نفسه، مش اختبار */
  var n=ev.target;
  while(n&&n!==document.body){
   var tx=norm(n.textContent);
