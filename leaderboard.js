@@ -32,7 +32,7 @@ async function board(tab){
  catch(e){bd.textContent="تعذر تحميل لوحة الأوائل ("+(e.code||"خطأ")+"). تأكد من نشر قواعد Firestore الجديدة.";if(tab==="lb")return}
  const fmtH=v=>{v=Math.round(v||0);const h=Math.floor(v/3600),m=Math.round(v%3600/60);if(h&&m)return h+" س "+m+" د";if(h)return h+" ساعة";if(m)return m+" دقيقة";return "—"};
  if(tab==="st")rows.sort((a,b)=>b.st-a.st||b.p-a.p);else rows.sort((a,b)=>b.p-a.p||b.c-a.c);
- const B=bestMap(),T=totals(B),pos=rows.findIndex(r=>r.id===UID);const myPts=(rows.find(r=>r.id===UID)||{}).p;
+ const B=bestMap(),T=totals(B),pos=rows.findIndex(r=>r.id===UID);let myPts=(rows.find(r=>r.id===UID)||{}).p;try{const ms=await db.doc("leaderboard/"+UID).get();if(ms.exists&&ms.data()&&ms.data().points!=null)myPts=+ms.data().points}catch(e){}
  bd.className="";bd.style.margin="12px 0";
  if(tab==="lb"){
   const md=["🥇","🥈","🥉"];
