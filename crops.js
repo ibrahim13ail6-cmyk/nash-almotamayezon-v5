@@ -195,12 +195,14 @@ function clickHook(ev){
  if(ev.target.closest&&ev.target.closest("a[href],.optf"))return; /* صف الملف بيفتح الملف نفسه، مش اختبار */
  var n=ev.target;
  while(n&&n!==document.body){
-  var tx=norm(n.textContent);
-  for(var i=0;i<NEW.length;i++){
-   var t=NEW[i][0];
-   if(tx.indexOf(t)>=0&&tx.length<t.length+100){
-    ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();
-    CUR={ids:NEW[i][1],count:NEW[i][3]};openOv(t,NEW[i][1],NEW[i][3]);return}}
+  if(n.matches&&n.matches("button,.opt,.it")){ /* بنقارن نص الزرار نفسه، مش نص الصفحة كلها */
+   var tx=norm(n.textContent);
+   for(var i=0;i<NEW.length;i++){
+    var t=NEW[i][0];
+    if(tx.indexOf(t)>=0&&tx.length<t.length+100){
+     ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();
+     CUR={ids:NEW[i][1],count:NEW[i][3]};openOv(t,NEW[i][1],NEW[i][3]);return}}
+   return}
   n=n.parentNode}}
 
 /* خانة "أسئلة مهمة" (رابط Drive) أعلى قائمة اختبارات المحاصيل */
