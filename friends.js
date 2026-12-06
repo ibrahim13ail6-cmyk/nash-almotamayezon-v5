@@ -480,6 +480,7 @@ function rmTick(){
   bar.style.width=(p*100).toFixed(1)+"%";
   left.textContent=el<0?"استعد…":(Math.ceil(Math.max(0,total-el)/1000)+" ث");
   if(el>=total)left.textContent="انتهى الوقت";
+  if(R.host===U())rmMaybeFinish();
 }
 
 /* ---------- اللعب ---------- */
