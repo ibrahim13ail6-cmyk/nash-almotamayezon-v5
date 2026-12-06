@@ -22,7 +22,9 @@ async function enable(){
   const reg=await navigator.serviceWorker.register("push-sw.js");await navigator.serviceWorker.ready;
   let sub=await reg.pushManager.getSubscription();
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PUB)});
-  const r=await fetch("/api/push-subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),name:nm(),uid:uidOk()?UID:""})});
+  let tok="";try{tok=await firebase.auth().currentUser.getIdToken()}catch(e){}
+  if(!tok){msg("سجّل الدخول الأول عشان تفعّل الإشعارات.");return}
+  const r=await fetch("/api/push-subscribe",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({sub:sub.toJSON(),name:nm()})});
   if(!r.ok)throw new Error("srv");
   try{localStorage.setItem(KEY+(uidOk()?UID:""),"1")}catch(e){}
   const b=document.getElementById("pushOpen");if(b)b.outerHTML=btn();
@@ -30,7 +32,7 @@ async function enable(){
 }
 function btn(){
  if(on())return `<div id="pushOpen" style="width:100%;padding:11px;border:2px solid var(--pri,#1b7f5c);border-radius:14px;background:var(--card,#fff);color:var(--pri2,#0f5a41);text-align:center;font-weight:bold;margin-bottom:10px">🔔 الإشعارات مفعّلة</div>`;
- return `<div id="pushOpen" style="margin-bottom:10px"><button onclick="typeof enablePush==='function'&&enablePush()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border:2px solid var(--pri,#1b7f5c);border-radius:14px;background:var(--card,#fff);color:var(--pri2,#0f5a41);font-size:16px;font-weight:bold;font-family:inherit">🔔 فعّل الإشعارات</button><div id="pushMsg" style="font-size:12.5px;color:var(--mut,#5b6b62);text-align:center;margin-top:5px">تذكيرات خفيفة (حوالي ٣ في اليوم) عشان تفضل ماشي على خطتك</div></div>`;
+ return `<div id="pushOpen" style="margin-bottom:10px"><button onclick="typeof enablePush==='function'&&enablePush()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border:2px solid var(--pri,#1b7f5c);border-radius:14px;background:var(--card,#fff);color:var(--pri2,#0f5a41);font-size:16px;font-weight:bold;font-family:inherit">🔔 فعّل الإشعارات</button><div id="pushMsg" style="font-size:12.5px;color:var(--mut,#5b6b62);text-align:center;margin-top:5px">إشعارات القاعات: صاحبك ينبّهك لما يفتح قاعة مذاكرة</div></div>`;
 }
 window.enablePush=enable;
 window.pushBtn=()=>(ENABLED&&uidOk())?btn():"";

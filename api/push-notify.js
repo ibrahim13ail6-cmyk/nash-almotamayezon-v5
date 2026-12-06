@@ -27,7 +27,7 @@ module.exports = async (req, res) => {
   if (typeof b === "string") { try { b = JSON.parse(b); } catch (e) { b = null; } }
   const to = clean(b && b.to, 80);
   const code = clean(b && b.code, 8).replace(/[^A-Za-z0-9]/g, "");
-  const from = clean(b && b.from, 40) || "طالب";
+
   if (!to || to === me.uid) { res.status(400).json({ error: "bad-to" }); return; }
   if (!code) { res.status(400).json({ error: "bad-code" }); return; }
 
@@ -40,11 +40,12 @@ module.exports = async (req, res) => {
      1) اللي بيبعت لازم يكون قاعد على كرسي في القاعة اللي بيذكرها.
      2) اللي بيتبعتله لازم يكون صاحبه فعلًا: لازم سجل صداقة عنده بكود صاحبك الحقيقي،
         أو سجل صداقة متبادل. كده مفيش حد يقدر يبعت إشعار لـ uid عشوائي. */
-  let gate = "";
+  let gate = "", from = "طالب";
   try {
     const g = P.db();
     const seat = await g.doc("hall/" + code + "/seats/" + me.uid).get();
     if (!seat.exists) gate = "not-in-hall";
+    else from = clean((seat.data() || {}).name, 40) || "طالب";
     if (!gate) {
       const fr = await g.doc("users/" + me.uid + "/friends/" + to).get();
       if (!fr.exists) gate = "not-friend";
