@@ -1,35 +1,85 @@
-/* ===== checkin.js: وقفة صغيرة قبل ما تبدأ — نافذة تظهر مرة واحدة كل دخول للمنصة =====
-   تظهر بعد تسجيل الدخول فقط، مرة واحدة لكل جلسة (sessionStorage)، ومش بتظهر تاني
-   وانت بتتنقل بين الصفحات أو السكاشن أو قارئ الملفات في نفس الجلسة.
-   مفيش أي تخزين لإجابة الطالب — الزرارين بيقفلوا النافذة وخلاص.
-   لو التخزين مش متاح (متصفح مقيّد) النافذة بتظهر عادي ومش بتعطّل الموقع. */
+/* ===== checkin.js: وقفة صغيرة قبل ما تبدأ =====
+   بتظهر بعد تسجيل الدخول. لو الطالب دوس «لسه» بترجع تاني كل 5 دقايق لحد ما يدوس «أيوه، الحمد لله».
+   بعد «أيوه» مش بترجع تاني في نفس الجلسة. أول دخول جديد للمنصة (جلسة جديدة) يسأل تاني.
+   الحالة كلها في sessionStorage: {c:1} يعني اتأكد، أو {d:<وقت الاستحقاق بالمللي>} يعني لسه.
+   كل قراءة/كتابة متغلفة بـ try/catch، فلو التخزين مقفول النافذة بتظهر والموقع مش بيتعطّل.
+   مفيش أي تخزين لإجابة الطالب نفسها — الزرارين بيقفلوا وخلاص.
+   مش بتظهر في صفحة الامتحان ولا وقت امتحان مفتوح. */
 (function () {
   "use strict";
   var KEY = "qk_checkin_v1";
-  var shownInPage = false;
+  var GAP_MS = 5 * 60 * 1000; /* 5 دقايق بين كل ظهور والتاني لحد التأكيد */
+  var mem = { c: false, d: 0 };
+  var timer = null, showing = false;
 
-  function seen() {
-    try { return sessionStorage.getItem(KEY) === "1"; } catch (e) { return shownInPage; }
-  }
-  function mark() {
-    shownInPage = true;
-    try { sessionStorage.setItem(KEY, "1"); } catch (e) { }
-  }
   function examOn() {
     try {
       return !!window.__examOpen || !!document.getElementById("cp-sub") || !!document.querySelector(".cp-wm");
     } catch (e) { return false; }
   }
-
-  function close(o) {
-    try { if (o && o.parentNode) o.parentNode.removeChild(o); } catch (e) { }
-    document.removeEventListener("keydown", onKey);
+  function signedIn() {
+    try { return !!(window.firebase && firebase.auth && firebase.auth().currentUser); } catch (e) { return false; }
   }
+
+  /* ---------- الحالة ---------- */
+  function read() {
+    try {
+      var s = sessionStorage.getItem(KEY);
+      if (!s) return { c: false, d: 0 };
+      if (s === "yes") return { c: true, d: 0 };
+      var o = JSON.parse(s);
+      return { c: !!o.c, d: +o.d || 0 };
+    } catch (e) { return { c: mem.c, d: mem.d }; }
+  }
+  function write(st) {
+    mem = st;
+    try {
+      if (st.c) sessionStorage.setItem(KEY, "yes");
+      else sessionStorage.setItem(KEY, JSON.stringify({ d: st.d }));
+    } catch (e) { }
+  }
+
+  /* ---------- المؤقّت (مؤقّت واحد بس، مستحيل يتكرر) ---------- */
+  function clearTimer() {
+    if (timer) { clearTimeout(timer); timer = null; }
+  }
+  function schedule(ms) {
+    clearTimer();
+    timer = setTimeout(fire, Math.max(500, ms));
+  }
+  function fire() {
+    timer = null;
+    var st = read();
+    if (st.c) return;
+    var now = Date.now();
+    if (now < st.d) { schedule(st.d - now); return; }
+    show();
+  }
+
+  /* ---------- النافذة ---------- */
   function onKey(e) {
     if (e && e.key === "Escape") {
       var o = document.getElementById("qk-ov");
-      if (o) close(o);
+      if (o) close(o, "later");
     }
+  }
+  function removeOverlay() {
+    try {
+      var o = document.getElementById("qk-ov");
+      if (o && o.parentNode) o.parentNode.removeChild(o);
+    } catch (e) { }
+    document.removeEventListener("keydown", onKey);
+    showing = false;
+  }
+  function close(o, which) {
+    if (which === "yes") {
+      write({ c: true, d: 0 });
+      clearTimer();
+    } else {
+      write({ c: false, d: Date.now() + GAP_MS });
+      schedule(GAP_MS);
+    }
+    removeOverlay();
   }
 
   function build() {
@@ -53,8 +103,7 @@
       "#qk-ov .qk-yes{background:#1b5e3f;color:#fff;border:0}" +
       "#qk-ov .qk-yes:active{background:#154a32}" +
       "#qk-ov .qk-later{background:transparent;color:#1b5e3f;border:2px solid #d4a017}" +
-      "@keyframes qkIn{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}" +
-      "@media (prefers-color-scheme:dark){#qk-ov .qk-c{box-shadow:0 18px 50px rgba(0,0,0,.65)}}";
+      "@keyframes qkIn{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}";
     try { document.head.appendChild(st); } catch (e) { }
 
     var o = document.createElement("div");
@@ -80,33 +129,47 @@
     o.querySelector(".qk-yes").textContent = "أيوه، الحمد لله";
     o.querySelector(".qk-later").textContent = "لسه";
 
-    o.querySelector(".qk-yes").onclick = function () { close(o); };
-    o.querySelector(".qk-later").onclick = function () { close(o); };
-    o.addEventListener("click", function (e) { if (e.target === o) close(o); });
+    o.querySelector(".qk-yes").onclick = function () { close(o, "yes"); };
+    o.querySelector(".qk-later").onclick = function () { close(o, "later"); };
+    o.addEventListener("click", function (e) { if (e.target === o) close(o, "later"); });
     document.addEventListener("keydown", onKey);
     document.body.appendChild(o);
     return true;
   }
 
-  function go() {
-    if (examOn()) return;
-    if (seen()) return;
-    if (!build()) return;
-    mark();
+  function show() {
+    if (showing || document.getElementById("qk-ov")) { showing = true; return; }
+    if (!signedIn()) { schedule(GAP_MS); return; }
+    if (examOn()) {
+      /* مش بنزعّج في امتحان: نأجّلها 5 دقايق من غير ما نلمس حالة التأكيد */
+      write({ c: false, d: Date.now() + GAP_MS });
+      schedule(GAP_MS);
+      return;
+    }
+    if (!build()) { schedule(2000); return; }
+    showing = true;
+  }
+
+  /* ---------- التشغيل ---------- */
+  function start() {
+    var st = read();
+    if (st.c) return;                 /* اتأكد في الجلسة دي — مفيش ظهور تاني */
+    if (!st.d) { st.d = Date.now(); write(st); }  /* أول دخول: مستحقة دلوقتي */
+    var now = Date.now();
+    if (now >= st.d) show();
+    else schedule(st.d - now);
   }
 
   function watch() {
     try {
       if (!(window.firebase && firebase.auth)) { setTimeout(watch, 600); return; }
       firebase.auth().onAuthStateChanged(function (u) {
-        if (u) setTimeout(go, 700);
+        if (u) setTimeout(start, 700);
+        else clearTimer();
       });
     } catch (e) { }
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", watch);
-  } else {
-    watch();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch);
+  else watch();
 })();
