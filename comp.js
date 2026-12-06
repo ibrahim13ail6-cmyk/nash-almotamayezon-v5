@@ -388,6 +388,11 @@
   /* ---------- وضع التدريب (بعد ما المسابقة تقفل) ---------- */
   async function startPractice(ex) {
     if (!A().uid()) return T("سجّل الدخول الأول.");
+    try {
+      const h = await fetch("/api/comp-practice", { method: "GET" });
+      const j = await h.json();
+      if (!j || !j.ready) return T("التدريب مش متاح دلوقتي — جرّب بعد شوية.");
+    } catch (e) { return T("التدريب مش متاح دلوقتي — جرّب بعد شوية."); }
     if (!confirm("دي محاولة تدريب: نفس أسئلة المسابقة والوقت، وبتتصحح فورًا، ومش بتتحسب في المسابقة ولا في الترتيب. نبدأ؟")) return;
     let qs;
     try { qs = await A().questions(ex); } catch (e) { return T("تعذر تحميل الأسئلة (" + (e && e.code || "خطأ") + ")"); }

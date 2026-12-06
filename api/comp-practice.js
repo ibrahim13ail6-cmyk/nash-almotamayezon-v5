@@ -35,7 +35,7 @@ function nrm(s) {
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  if (req.method !== "POST") return res.status(405).json({ error: "method" });
+  if (req.method !== "POST") return res.status(200).json({ ready: !!process.env.FIREBASE_SERVICE_ACCOUNT });
   const b = req.body || {};
   const uid = await verify(b.idToken);
   if (!uid) return res.status(401).json({ error: "auth" });
