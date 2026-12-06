@@ -364,6 +364,8 @@ async function hlNudge(){
         const j=await r.json().catch(()=>({}));
         if(r.ok&&j.sent>0){b.textContent="تم ✓ "+b.dataset.n;HSAY("وصل إشعار لـ"+b.dataset.n)}
         else if(r.ok&&j.reason==="no-subs"){b.textContent="مفعّلش الإشعارات";HSAY("الطالب ده لسه مفعّلش الإشعارات على جهازه")}
+        else if(r.status===403&&j.error==="not-in-hall"){b.textContent="اقعد على كرسي الأول";HSAY("لازم تكون قاعد على كرسي في القاعة عشان تنبّه صحابك")}
+        else if(r.status===403&&j.error==="not-friend"){b.textContent="ده مش من أصحابك";HSAY("الطالب ده مش من أصحابك")}
         else if(r.status===429){b.textContent="بلاش كتير";HSAY("بعته كتير، استنى شوية وجرّب")}
         else {b.textContent="مش تم";HSAY("مش قادر أبعت الإشعار دلوقتي")}
       }catch(e){b.textContent="مش تم";HSAY("مش قادر أبعت الإشعار دلوقتي")}

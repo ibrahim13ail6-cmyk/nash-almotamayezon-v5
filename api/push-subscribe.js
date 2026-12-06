@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
     const id = P.idOf(sub.endpoint);
     const ref = db.collection("push_subs").doc(id);
     const had = (await ref.get()).exists;
-    await ref.set({ sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, name, uid, ua: String(req.headers["user-agent"] || "").slice(0, 160), at: Date.now() }, { merge: true });
+    await ref.set({ sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, name, uid, bcast: false, ua: String(req.headers["user-agent"] || "").slice(0, 160), at: Date.now() }, { merge: true });
     let r = "skipped";
     if (!had) r = await P.sendOne(sub, P.WELCOME());
     if (r === "gone") await ref.delete();

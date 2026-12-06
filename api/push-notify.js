@@ -29,11 +29,41 @@ module.exports = async (req, res) => {
   const code = clean(b && b.code, 8).replace(/[^A-Za-z0-9]/g, "");
   const from = clean(b && b.from, 40) || "طالب";
   if (!to || to === me.uid) { res.status(400).json({ error: "bad-to" }); return; }
+  if (!code) { res.status(400).json({ error: "bad-code" }); return; }
 
   const now = Date.now();
   const arr = (hits.get(me.uid) || []).filter(t => now - t < WINDOW);
   if (arr.length >= LIMIT) { res.status(429).json({ error: "too-many" }); return; }
   arr.push(now); hits.set(me.uid, arr);
+
+  /* ===== حراسة السيرفر: مش بنثق في الواجهة =====
+     1) اللي بيبعت لازم يكون قاعد على كرسي في القاعة اللي بيذكرها.
+     2) اللي بيتبعتله لازم يكون صاحبه فعلًا: لازم سجل صداقة عنده بكود صاحبك الحقيقي،
+        أو سجل صداقة متبادل. كده مفيش حد يقدر يبعت إشعار لـ uid عشوائي. */
+  let gate = "";
+  try {
+    const g = P.db();
+    const seat = await g.doc("hall/" + code + "/seats/" + me.uid).get();
+    if (!seat.exists) gate = "not-in-hall";
+    if (!gate) {
+      const fr = await g.doc("users/" + me.uid + "/friends/" + to).get();
+      if (!fr.exists) gate = "not-friend";
+      else {
+        const fc = String((fr.data() || {}).code || "").trim();
+        let ok = false;
+        if (fc) {
+          const c = await g.doc("codes/" + fc).get();
+          ok = c.exists && String((c.data() || {}).uid || "") === to;
+        }
+        if (!ok) {
+          const mu = await g.doc("users/" + to + "/friends/" + me.uid).get();
+          ok = mu.exists;
+        }
+        if (!ok) gate = "not-friend";
+      }
+    }
+  } catch (e) { gate = "gate-error"; }
+  if (gate) { res.status(gate === "gate-error" ? 500 : 403).json({ error: gate }); return; }
 
   try {
     const db = P.db();

@@ -21,6 +21,7 @@ module.exports = async (req, res) => {
       const snap = await db.collection("push_subs").get();
       let ok = 0, gone = 0, fail = 0;
       for (const d of snap.docs) {
+        if ((d.data() || {}).bcast === false) continue;  // ده مشترك في تنبيه القاعة بس، مش في مواعيد المذاكرة
         const r = await P.sendOne(d.data().sub, msg);
         if (r === "ok") ok++; else if (r === "gone") { gone++; await d.ref.delete(); } else fail++;
       }
