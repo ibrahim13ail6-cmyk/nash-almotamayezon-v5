@@ -44,6 +44,18 @@ function css(){
   document.head.appendChild(s);
 }
 
+/* ---------- فتح الصوت على الموبايل (سياسة التشغيل التلقائي) ---------- */
+var AC=null;
+function unlockAudio(){
+  try{
+    var C=window.AudioContext||window.webkitAudioContext;
+    if(C){AC=AC||new C();if(AC.state==="suspended")AC.resume();var b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0)}
+  }catch(e){}
+  Object.keys(PC).forEach(function(k){var a=PC[k]&&PC[k].au;if(a&&a.paused){a.play().catch(function(){})}});
+}
+document.addEventListener("pointerdown",unlockAudio,true);
+document.addEventListener("touchend",unlockAudio,true);
+
 /* ---------- المفتاح ---------- */
 function loadCfg(){
   var d=DB();if(!d)return;
@@ -91,7 +103,7 @@ function connect(mode,code,peer,kind){
   if(PC[pairId])return PC[pairId];
   var ref=vref(mode,code,pairId);if(!ref)return;
   var caller=me<peer;
-  var E={pc:null,peer:peer,mode:mode,kind:kind||"table",au:null,remoteSet:false,candN:0,unsub:null};
+  var E={pc:null,peer:peer,mode:mode,kind:kind||"table",au:null,remoteSet:false,candN:0,unsub:null,pend:[]};
   PC[pairId]=E;
   mic().then(function(st){
     var pc=new RTCPeerConnection({iceServers:ice(),iceCandidatePoolSize:2});
@@ -104,8 +116,8 @@ function connect(mode,code,peer,kind){
     };
     pc.ontrack=function(ev){
       var st2=ev.streams&&ev.streams[0];if(!st2)return;
-      if(!E.au){E.au=new Audio();E.au.autoplay=true;E.au.playsInline=true;document.body.appendChild(E.au)}
-      E.au.srcObject=st2;E.au.play().catch(function(){});
+      if(!E.au){E.au=new Audio();E.au.autoplay=true;E.au.playsInline=true;E.au.setAttribute("playsinline","");E.au.volume=1;document.body.appendChild(E.au)}
+      E.au.srcObject=st2;E.au.play().catch(function(){E.au.__need=1;unlockAudio()});
     };
     if(caller){
       return pc.createOffer().then(function(o){return pc.setLocalDescription(o)}).then(function(){
@@ -122,15 +134,19 @@ function connect(mode,code,peer,kind){
         var desc={type:caller?"answer":"offer",sdp:remote};
         if(!caller){
           pc.setRemoteDescription(new RTCSessionDescription(desc)).then(function(){
+            E.pend.splice(0).forEach(function(c){try{pc.addIceCandidate(c).catch(function(){})}catch(e){}});
             return pc.createAnswer()}).then(function(a){return pc.setLocalDescription(a)}).then(function(){
             return ref.set({a:pc.localDescription.sdp,state:"ok"},{merge:true})}).catch(function(){});
         }else{
-          pc.setRemoteDescription(new RTCSessionDescription(desc)).catch(function(){});
+          pc.setRemoteDescription(new RTCSessionDescription(desc)).then(function(){
+            E.pend.splice(0).forEach(function(c){try{pc.addIceCandidate(c).catch(function(){})}catch(e){}})
+          }).catch(function(){});
         }
       }
       var cands=(caller?d.candB:d.candA)||[];
       for(var i=E.candN;i<cands.length;i++){
-        try{pc.addIceCandidate(new RTCIceCandidate(JSON.parse(cands[i])))}catch(e){}
+        var c=null;try{c=new RTCIceCandidate(JSON.parse(cands[i]))}catch(e){}
+        if(c){ if(E.remoteSet&&pc.remoteDescription){try{pc.addIceCandidate(c).catch(function(){})}catch(e){}} else {E.pend.push(c)} }
         E.candN=i+1;
       }
     },function(){});
@@ -200,8 +216,9 @@ function render(){
       bar.appendChild(btn("🔇 اقفل صوت الطاولة","on",function(){stopTable()}));
       (CTX.peers||[]).forEach(function(p){
         var id=pairOf(CTX.me,p.uid);
-        var on=!!PC[id]&&PC[id].pc&&PC[id].pc.connectionState==="connected";
-        var sp=document.createElement("span");sp.className="vx-peer";sp.textContent=(on?"🟢 ":"⚪ ")+(p.name||"طالب");
+        var st=(PC[id]&&PC[id].pc)?PC[id].pc.connectionState:"";
+        var mark=st==="connected"?"🟢 ":st==="failed"||st==="disconnected"?"🔴 ":st?"🟡 ":"⚪ ";
+        var sp=document.createElement("span");sp.className="vx-peer";sp.textContent=mark+(p.name||"طالب");
         bar.appendChild(sp);
         if(!PRIV)bar.appendChild(btn("🔒 "+String(p.name||"").slice(0,10),null,function(){ring(p)}));
       });
@@ -215,6 +232,7 @@ function render(){
 }
 
 function startTable(){
+  unlockAudio();
   mic().then(function(){
     TABLE=true;micOn(true);
     (CTX.peers||[]).forEach(function(p){connect("hall",CTX.code,p.uid,"table")});
@@ -227,6 +245,7 @@ function stopTable(){
   render();
 }
 function ptt(on){
+  unlockAudio();
   TALK=!!on;
   if(TALK){
     mic().then(function(){micOn(true);render()}).catch(function(){TALK=false;render()});
@@ -259,6 +278,7 @@ function watchPrivate(pairId,peer){
   else PC[pairId].unsub=stop;
 }
 function accept(pairId){
+  unlockAudio();
   var r=RINGS[pairId];if(!r)return;
   var ref=vref("hall",CTX.code,pairId);if(!ref)return;
   mic().then(function(){
