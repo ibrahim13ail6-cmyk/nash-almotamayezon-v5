@@ -77,10 +77,29 @@
     m.textContent = text;
   }
 
-  function save() {
-    if (!db || !UID) return Promise.resolve();
-    var data = { marks: marks, date: date, updatedAt: Date.now() };
-    return db.doc("users/" + UID + "/prayer/" + date).set(data, { merge: true }).catch(function () { });
+  function callApi(sendMarks) {
+    if (!auth || !auth.currentUser) return Promise.resolve(null);
+    return auth.currentUser.getIdToken().then(function (tok) {
+      var body = { idToken: tok };
+      if (sendMarks) body.marks = marks;
+      return fetch("/api/prayer-award", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+    }).then(function (r) { return r.json(); });
+  }
+
+  function applyState(d) {
+    if (!d || !d.ok) return;
+    if (d.marks) marks = d.marks;
+    awarded = d.awarded === true;
+    render();
+    if (d.awardedNow) {
+      note("ok", "🎉 تم! اتضافت ٥٠ نقطة على لوحة أوائل المنصة" + (d.total != null ? " (مجموعك بقى " + d.total + ")" : "") + ". النقاط بتتحسب مرة واحدة كل يوم.");
+    } else if (awarded) {
+      note("ok", "✅ الـ ٥٠ نقطة محسوبة النهاردة خلاص — النقاط بتتحسب مرة واحدة في اليوم.");
+    }
   }
 
   function allDone() {
@@ -91,36 +110,14 @@
     if (busy) return;
     marks[k] = marks[k] === true ? false : true;
     render();
-    save();
-    if (allDone() && !awarded) award();
-  }
-
-  function award() {
-    if (busy || awarded || !auth || !auth.currentUser) return;
     busy = true;
-    note("warn", "⏳ بنسجّل النقاط…");
-    auth.currentUser.getIdToken().then(function (tok) {
-      return fetch("/api/prayer-award", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken: tok })
-      });
-    }).then(function (r) { return r.json(); }).then(function (d) {
+    callApi(true).then(function (d) {
       busy = false;
-      if (d && d.awarded) {
-        awarded = true;
-        note("ok", "🎉 تم! اتضافت ٥٠ نقطة على لوحة أوائل المنصة" + (d.total != null ? " (مجموعك بقى " + d.total + ")" : "") + ". النقاط بتتحسب مرة واحدة كل يوم.");
-      } else if (d && d.already) {
-        awarded = true;
-        note("ok", "✅ الـ ٥٠ نقطة محسوبة النهاردة خلاص — النقاط بتتحسب مرة واحدة في اليوم.");
-      } else if (d && d.error === "incomplete") {
-        note("warn", "لسه فيه فروض مش معلّمة. علّم الخمسة كلهم.");
-      } else {
-        note("warn", "تعذر تسجيل النقاط دلوقتي. جرّب تاني بعد شوية.");
-      }
+      if (d && d.ok) applyState(d);
+      else note("warn", "تعذر حفظ العلامات دلوقتي. جرّب تاني بعد شوية.");
     }).catch(function () {
       busy = false;
-      note("warn", "تعذر تسجيل النقاط دلوقتي. جرّب تاني بعد شوية.");
+      note("warn", "تعذر حفظ العلامات دلوقتي. جرّب تاني بعد شوية.");
     });
   }
 
@@ -128,15 +125,8 @@
     date = cairoDate();
     marks = {}; awarded = false;
     render();
-    if (!db || !UID) return;
-    db.doc("users/" + UID + "/prayer/" + date).get().then(function (s) {
-      if (s.exists) {
-        var d = s.data() || {};
-        marks = d.marks || {};
-        awarded = d.awarded === true;
-      }
-      render();
-      if (allDone() && !awarded) award();
+    callApi(false).then(function (d) {
+      if (d && d.ok) applyState(d);
     }).catch(function () { });
   }
 

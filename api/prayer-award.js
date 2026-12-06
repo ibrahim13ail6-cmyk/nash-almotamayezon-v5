@@ -1,10 +1,11 @@
-/* ===== api/prayer-award.js: منح 50 نقطة مرة واحدة في اليوم لما الطالب يعلّم الفروض الخمسة =====
-   - مفيش أي كتابة من المتصفح للنقاط: النقاط بتتزود هنا بمفتاح الخدمة.
-   - التاريخ بيتحدد على السيرفر بتوقيت القاهرة (Africa/Cairo)، مش من المتصفح.
-   - منع التكرار: بنسجّل awarded في users/{uid}/prayer/{date} جوه ترانزاكشن،
-     فمهما علّم/شال/علّم تاني، الـ 50 بتتحسب مرة واحدة بس في اليوم.
-   - النقاط بتتزود في نفس صف الطالب في leaderboard (لوحة أوائل المنصة)،
-     مع حقل bonus عشان إعادة كتابة العميل للنقاط ما تمسحهاش. */
+/* ===== api/prayer-award.js: حفظ علامات الفروض + منح 50 نقطة مرة واحدة في اليوم =====
+   - كل حاجة بتتكتب من السيرفر بمفتاح الخدمة: المتصفح مش بيكتب لا العلامات ولا النقاط.
+   - التاريخ من ساعة السيرفر بتوقيت القاهرة (Africa/Cairo)، مش من المتصفح.
+   - منع التكرار: awarded بيتسجل في users/{uid}/prayer/{date} جوه ترانزاكشن،
+     فمهما علّم/شال/علّم تاني الـ50 بتتحسب مرة واحدة بس في اليوم.
+   - النقاط بتتزود في نفس صف الطالب في leaderboard (لوحة أوائل المنصة) مع حقل bonus
+     عشان إعادة كتابة العميل للنقاط ما تمسحهاش.
+   POST {idToken, marks?} → {ok, date, marks, awarded, awardedNow, total} */
 
 const FB_KEY = process.env.FIREBASE_WEB_API_KEY || "AIzaSyDCliy7ZWB0tN7ozSjo2mTeCerPqDsEwKE";
 const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
@@ -40,6 +41,13 @@ function cairoDate(d) {
   }
 }
 
+function cleanMarks(m) {
+  const out = {};
+  if (!m || typeof m !== "object") return out;
+  PRAYERS.forEach(k => { if (m[k] === true) out[k] = true; });
+  return out;
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") {
@@ -63,27 +71,35 @@ module.exports = async (req, res) => {
     if (u.exists && u.data() && u.data().name) name = String(u.data().name).slice(0, 40);
   } catch (e) { }
 
-  let out = { ok: true, date: date, points: POINTS, awarded: false, already: false, total: null };
+  const out = { ok: true, date: date, points: POINTS, marks: {}, awarded: false, awardedNow: false, total: null };
+
   try {
+    if (b.marks && typeof b.marks === "object") {
+      const m = cleanMarks(b.marks);
+      await pRef.set({ marks: m, date: date, updatedAt: Date.now() }, { merge: true });
+    }
+
     await db.runTransaction(async (tx) => {
       const pSnap = await tx.get(pRef);
       const lSnap = await tx.get(lRef);
       const p = pSnap.exists ? (pSnap.data() || {}) : {};
-      if (p.awarded === true) { out.already = true; out.awarded = false; return; }
       const marks = p.marks || {};
+      out.marks = marks;
+      out.awarded = p.awarded === true;
+      if (p.awarded === true) return;
       const done = PRAYERS.every(k => marks[k] === true);
-      if (!done) { out.error = "incomplete"; out.awarded = false; return; }
+      if (!done) return;
       const l = lSnap.exists ? (lSnap.data() || {}) : {};
       const pts = (+l.points || 0) + POINTS;
       const bonus = (+l.bonus || 0) + POINTS;
       tx.set(pRef, { awarded: true, awardedAt: Date.now(), points: POINTS }, { merge: true });
       tx.set(lRef, { name: l.name || name, points: pts, bonus: bonus, updatedAt: Date.now() }, { merge: true });
       out.awarded = true;
+      out.awardedNow = true;
       out.total = pts;
     });
   } catch (e) {
     return res.status(500).json({ error: "write", message: String(e && e.message || e).slice(0, 160) });
   }
-  if (out.error === "incomplete") return res.status(409).json(out);
   return res.status(200).json(out);
 };
