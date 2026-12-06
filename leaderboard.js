@@ -5,8 +5,13 @@ const bkey=(s,q)=>(s+"~"+q).replace(/[.\/\[\]*`]/g,"_");
 const totals=B=>{let p=0,c=0,sp=0;Object.values(B).forEach(o=>{p+=o.s+(o.b||0);c++;sp+=o.t?o.s/o.t:0});return{p,c,avg:c?Math.round(sp/c*100):0}};
 function pushLB(name){if(!db||!UID)return;const B=bestMap(),T=totals(B);
  const nm=String(name||user||"طالب").slice(0,40);
- const wr=bonus=>db.doc("leaderboard/"+UID).set({name:nm,points:T.p+(+bonus||0),quizzes:T.c,studySecs:Math.round(window.__studyTot||0),bonus:+bonus||0,updatedAt:SVT()}).catch(()=>{});
- db.doc("leaderboard/"+UID).get().then(s=>wr(s.exists?(s.data()||{}).bonus:0)).catch(()=>wr(0));
+ const ref=db.doc("leaderboard/"+UID);
+ /* ماينزّلش نقاط قديمة: بياخد الأكبر بين المحفوظ على السيرفر والمحسوب على الجهاز */
+ ref.get().then(s=>{const d=(s.exists&&s.data())||{},bonus=Math.max(0,+d.bonus||0);
+  return ref.set({name:nm,points:Math.min(20000,Math.max(+d.points||0,T.p+bonus)),
+   quizzes:Math.max(+d.quizzes||0,T.c),
+   studySecs:Math.max(Math.round(+d.studySecs||0),Math.round(window.__studyTot||0)),
+   bonus:bonus,updatedAt:SVT()})}).catch(()=>{});
  db.doc("users/"+UID).set({best:B},{merge:true}).catch(()=>{})}
 function recordScore(s,q,sc,n){
  const bn=+window.__bonus||0;window.__bonus=0;

@@ -20,11 +20,12 @@ service cloud.firestore {
     match /leaderboard/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name','points','quizzes','studySecs','updatedAt'])
+        && request.resource.data.keys().hasOnly(['name','points','quizzes','studySecs','bonus','updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 40
         && request.resource.data.points is number && request.resource.data.points >= 0 && request.resource.data.points <= 20000
         && request.resource.data.quizzes is number
-        && request.resource.data.studySecs is number && request.resource.data.studySecs >= 0 && request.resource.data.studySecs <= 2000000;
+        && request.resource.data.studySecs is number && request.resource.data.studySecs >= 0 && request.resource.data.studySecs <= 2000000
+        && (!request.resource.data.keys().hasAny(['bonus']) || (request.resource.data.bonus is number && request.resource.data.bonus >= 0 && request.resource.data.bonus <= 20000));
       allow delete: if false;
     }
 
