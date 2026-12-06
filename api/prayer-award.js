@@ -101,5 +101,6 @@ module.exports = async (req, res) => {
   } catch (e) {
     return res.status(500).json({ error: "write", message: String(e && e.message || e).slice(0, 160) });
   }
+  if (b.marks && typeof b.marks === "object") out.marks = cleanMarks(b.marks);
   return res.status(200).json(out);
 };
