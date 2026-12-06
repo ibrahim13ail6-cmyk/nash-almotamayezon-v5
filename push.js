@@ -1,7 +1,7 @@
 /* ===== push.js: زر تفعيل الإشعارات بعد تسجيل الدخول ===== */
 (function(){
 "use strict";
-const ENABLED=false; /* يتحوّل لـtrue بعد ضبط السيرفر واختباره */
+const ENABLED=true; /* السيرفر متظبط ومتجرّب — الطالب يقدر يفعّل الإشعارات */
 const PUB="BK4uG1jwWwMEY-DgYAsRUsGuxANZe4KAtBeEhZqMytioSlJKCCHdqcw4XFy1tyTe7fjhWXvoEG4fzX6AWSzhO9k";
 const supported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
 const ios=()=>/iphone|ipad|ipod/i.test(navigator.userAgent);

@@ -332,6 +332,45 @@ function hlPanelHtml(){
   }).join("");
 }
 
+/* ---------- 🛎️ تنبيه صاحبك إن القاعة فتحت ---------- */
+async function hlFriends(){
+  try{
+    const s=await HD().collection("users/"+HU()+"/friends").get();
+    const a=[];s.forEach(d=>{const v=d.data()||{};a.push({uid:d.id,name:v.name||"صديق"})});
+    return a;
+  }catch(e){return[]}
+}
+async function hlNudge(){
+  if(!HL.code)return;
+  const list=await hlFriends();
+  const wrap=document.createElement("div");
+  wrap.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px";
+  const box=document.createElement("div");
+  box.style.cssText="background:#fff;border-radius:16px;max-width:430px;width:100%;max-height:72vh;overflow:auto;padding:14px;color:#111;text-align:right";
+  box.innerHTML='<b style="display:block;margin-bottom:4px">🛎️ نبّه صاحبك إن القاعة فتحت</b>'
+    +'<div style="font-size:.8rem;color:#64748b;margin-bottom:8px">بيبعتله إشعار على تليفونه لو مفعّل الإشعارات. الكود: '+HE(HL.code)+'</div>'
+    +(list.length?list.map(f=>'<button data-u="'+HE(f.uid)+'" data-n="'+HE(f.name)+'" style="display:block;width:100%;margin:6px 0;padding:10px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font:inherit;color:#111">'+HE(f.name)+'</button>').join("")
+      :'<div style="color:#64748b;padding:8px 0">مفيش أصحاب عندك لسه. ضيف صاحبك من صفحة تحدّي الأصحاب الأول.</div>')
+    +'<button id="hlNClose" style="margin-top:8px;width:100%;padding:10px;border-radius:12px;border:0;background:#0f5a41;color:#fff;font:inherit">إغلاق</button>';
+  wrap.appendChild(box);document.body.appendChild(wrap);
+  box.querySelector("#hlNClose").onclick=()=>wrap.remove();
+  box.querySelectorAll("[data-u]").forEach(b=>{
+    b.onclick=async()=>{
+      b.disabled=true;b.textContent="جاري الإرسال…";
+      try{
+        const t=await firebase.auth().currentUser.getIdToken();
+        const r=await fetch("/api/push-notify",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},
+          body:JSON.stringify({to:b.dataset.u,code:HL.code,from:(HN()||"طالب")})});
+        const j=await r.json().catch(()=>({}));
+        if(r.ok&&j.sent>0){b.textContent="تم ✓ "+b.dataset.n;HSAY("وصل إشعار لـ"+b.dataset.n)}
+        else if(r.ok&&j.reason==="no-subs"){b.textContent="مفعّلش الإشعارات";HSAY("الطالب ده لسه مفعّلش الإشعارات على جهازه")}
+        else if(r.status===429){b.textContent="بلاش كتير";HSAY("بعته كتير، استنى شوية وجرّب")}
+        else {b.textContent="مش تم";HSAY("مش قادر أبعت الإشعار دلوقتي")}
+      }catch(e){b.textContent="مش تم";HSAY("مش قادر أبعت الإشعار دلوقتي")}
+    };
+  });
+}
+
 function hlShell(){
   if(!HL.hall)return;
   const host=HL.hall.host===HU();
@@ -366,6 +405,7 @@ function hlShell(){
     <span class="hl-code">${HE(HL.code)}</span>
     <button class="fr-b" id="hlCp" style="flex:0 0 auto;min-height:36px;padding:0 10px">📋</button>
     <button class="fr-b" id="hlWp" style="flex:0 0 auto;min-height:36px;padding:0 10px">💬</button>
+    <button class="fr-b" id="hlNudge" style="flex:0 0 auto;min-height:36px;padding:0 10px" aria-label="نبّه طالب">🛎️</button>
   </div>
   <div class="hl-room">
     <div class="hl-wall"><div class="hl-door"></div><div class="hl-chalk" id="hlCnt">…</div><div class="hl-door r"></div></div>
@@ -383,6 +423,7 @@ function hlShell(){
   <div id="hlPrev"></div>
   <div class="fr-row" style="margin-top:10px"><button class="fr-b" id="hlOut">🚪 خروج من القاعة</button>${host?'<button class="fr-b x" id="hlClose">🔒 قفل القاعة</button>':''}</div>`,()=>hlLeave(true));
   $h("hlCp").onclick=async()=>{try{await navigator.clipboard.writeText(HL.code);HSAY("تم نسخ كود القاعة")}catch(e){HSAY("كود القاعة: "+HL.code)}};
+  if($h("hlNudge"))$h("hlNudge").onclick=()=>hlNudge();
   $h("hlWp").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("تعالى نذاكر مع بعض في قاعة «"+(HL.hall.title||"قاعة مذاكرة")+"» على منصة نحن المتميزين 🌱\nكود القاعة: "+HL.code),"_blank");
   $h("hlTb").onclick=()=>{HL.tab="board";HL.sigP="";hlPaint()};
   $h("hlTc").onclick=()=>{HL.tab="chat";HL.sigP="";hlPaint()};
