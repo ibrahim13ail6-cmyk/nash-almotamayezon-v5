@@ -155,6 +155,7 @@ function draw(notes){
     :`<div class="fr-n"><span>🏁 ${E(n.name)} خلّص تحدّيك في «${E(n.subject)}»: جاوب ${+n.right||0} من ${+n.total||0} وصحته ${+n.hp||0}%</span><button class="fr-b" data-ig="${E(n.id)}">حسنًا</button></div>`;
   page(`<h2>⚔️ تحدّي الأصحاب</h2>
   <button class="fr-b pri big" id="frQ" style="margin:0 0 4px">⚔️ ابدأ تحدّي جديد</button>
+  <button class="fr-b big" id="frRm" style="margin:0 0 4px">🏟️ غرف المعركة — باتل رويال بالأسئلة</button>
   <div class="fr-card"><small>كودك الشخصي — ابعته لأصحابك عشان يضيفوك</small><div class="fr-code">${fmt(MY)}</div>
    <div class="fr-row"><button class="fr-b" id="frCp">📋 نسخ الكود</button><button class="fr-b wa" id="frWa">💬 واتساب</button></div></div>
   ${notes.length?`<div class="fr-card"><b>🔔 إشعارات</b>${notes.map(note).join("")}</div>`:""}
@@ -167,6 +168,7 @@ function draw(notes){
   $("frIn").oninput=e=>{const c=clean(e.target.value).slice(0,7);e.target.value=c.length>3?c.slice(0,3)+"-"+c.slice(3):c};
   $("frAdd").onclick=async()=>{msg("جاري البحث…","ok");try{const r=await addFriend($("frIn").value);msg(r[1],r[0]);if(r[0]==="ok"&&/تمت/.test(r[1])){say(r[1]);await loadFriends();draw(notes)}}catch(e){msg(e&&e.code==="permission-denied"?PERM:"حصلت مشكلة، جرّب تاني.","bad")}};
   $("frQ").onclick=()=>setupPage(null);
+  $("frRm").onclick=()=>openRooms();
   $("frJc").oninput=e=>{const c=clean(e.target.value).slice(0,7);e.target.value=c.length>3?c.slice(0,3)+"-"+c.slice(3):c};
   $("frJg").onclick=()=>{const c=clean($("frJc").value);if(c.length!==7){say("الكود لازم 7 خانات");return}openGame({code:c})};
   app.querySelectorAll("[data-ch]").forEach(b=>b.onclick=()=>setupPage(FR.find(f=>f.uid===b.dataset.ch)));
@@ -255,11 +257,12 @@ addEventListener("message",e=>{
     sendInbox(CTX.friend,{kind:"result",ch:d.res.code,subject:d.res.subject,right:d.res.right,total:d.res.total,hp:d.res.hp,opHp:d.res.opHp},"r_"+U()+"_"+d.res.code)});
 
 /* ---------- روابط الدعوة ?f=كود الصديق  و ?c=كود التحدّي ---------- */
-const P=new URLSearchParams(location.search);let DL={f:clean(P.get("f")),c:clean(P.get("c"))};
+const P=new URLSearchParams(location.search);let DL={f:clean(P.get("f")),c:clean(P.get("c")),r:String(P.get("rm")||"").toUpperCase().replace(/[^0-9A-Z]/g,"")};
 function deepLink(){
-  if(!DL.f&&!DL.c)return;const d=DL;DL={f:"",c:""};
+  if(!DL.f&&!DL.c&&!DL.r)return;const d=DL;DL={f:"",c:"",r:""};
   try{history.replaceState(null,"",location.pathname)}catch(e){}
-  if(d.c)setTimeout(()=>openGame({code:d.c}),400);
+  if(d.r)setTimeout(()=>rmJoin(d.r),400);
+  else if(d.c)setTimeout(()=>openGame({code:d.c}),400);
   else setTimeout(async()=>{await openChallenge();const i=document.getElementById("frIn"),a=document.getElementById("frAdd");if(i&&a){i.value=fmt(d.f);a.click()}},400)}
 /* تُستدعى من الشاشة الرئيسية: تعالج الروابط وتعرض عدد الإشعارات على الزر */
 async function chPing(){
@@ -271,6 +274,301 @@ async function chPing(){
     if(!MY)return;
     watchInbox();
     const n=(await inbox()).length,s=b.querySelector(".fr-badge");if(s)s.textContent=n?"🔔 "+n:""}catch(e){}}
+
+/* ================= 🏟️ غرف المعركة: باتل رويال بالأسئلة ================= */
+const RM_MAX=6, RM_WRONG=20, RM_HIT=15, RM_CAP=30, RM_PTS_WIN=15, RM_PTS_RUN=8;
+const RM_CSS=`
+.rm-head{display:flex;align-items:center;gap:8px;margin:0 0 8px;flex-wrap:wrap}
+.rm-code{direction:ltr;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:1.5rem;letter-spacing:.2em;color:var(--pri);user-select:all;-webkit-user-select:all}
+.rm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rm-p{border:2px solid var(--line);border-radius:14px;padding:8px;background:var(--card);position:relative;min-width:0}
+.rm-p.me{border-color:var(--pri)}
+.rm-p.dead{opacity:.45}
+.rm-nm{font-weight:800;font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:22px}
+.rm-tag{position:absolute;top:7px;left:7px;font-size:.72rem;font-weight:800;color:var(--mut)}
+.rm-hp{height:8px;border-radius:6px;background:var(--line);margin-top:7px;overflow:hidden}
+.rm-hp>i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#65a30d);transition:width .35s}
+.rm-p.low .rm-hp>i{background:linear-gradient(90deg,#dc2626,#f59e0b)}
+.rm-hpn{font-size:.72rem;font-weight:800;color:var(--mut);margin-top:3px}
+.rm-q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.rm-qt{font-weight:800;font-size:1.02rem;line-height:1.65;margin:0 0 10px}
+.rm-a{display:block;width:100%;text-align:right;min-height:46px;margin:6px 0;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;line-height:1.5}
+.rm-a.ok{border-color:#16a34a;background:#dcfce7;color:#14532d}
+.rm-a.bad{border-color:#dc2626;background:#fee2e2;color:#7f1d1d}
+.rm-a:disabled{cursor:default;opacity:.9}
+.rm-bar{height:10px;border-radius:8px;background:var(--line);overflow:hidden;margin:8px 0}
+.rm-bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--pri2),var(--pri));width:100%}
+.rm-zone{font-weight:800;color:#d97706;font-size:.85rem}
+.rm-win{text-align:center;font-weight:800;font-size:1.25rem;color:var(--pri);margin:6px 0 10px}
+`;
+(function(){const s=document.createElement("style");s.textContent=RM_CSS;document.head.appendChild(s)})();
+
+let RM={code:"",room:null,members:{},ans:{},sig:"",unsub:null,memUnsub:null,ansUnsub:null,tick:null,finishing:null,beat:0,awarded:0};
+
+function rmCode(){let o="";try{const a=new Uint8Array(4);crypto.getRandomValues(a);for(const x of a)o+=AL[x%32]}catch(e){for(let i=0;i<4;i++)o+=AL[Math.floor(Math.random()*32)]}return o}
+function rmShuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
+function rmQs(subject,lec,count){
+  let pool=[];
+  const L=buildLectures(),B=buildBanks();
+  if(subject==="منوّع"){Object.keys(B).forEach(k=>{pool=pool.concat(B[k]||[])})}
+  else if(lec>0&&L[subject]&&L[subject][lec-1]){pool=(L[subject][lec-1].rows||[]).slice()}
+  else{pool=(B[subject]||[]).slice()}
+  rmShuffle(pool);
+  const seen=new Set(),out=[];
+  for(const r of pool){
+    if(!r||!r[0]||seen.has(r[0]))continue;seen.add(r[0]);
+    const opts=[r[1]].concat(r.slice(2).filter(x=>x&&x!==r[1])).slice(0,4);
+    if(opts.length<2)continue;
+    rmShuffle(opts);
+    out.push({q:r[0],o:opts,a:opts.indexOf(r[1])});
+    if(out.length>=count)break;
+  }
+  return out;
+}
+
+/* ---------- إنشاء غرفة ---------- */
+async function rmCreate(subject,lec,count,secs){
+  const qs=rmQs(subject,lec,count);
+  if(qs.length<5){say("القسم ده مفيهوش أسئلة كفاية، اختار قسم تاني.");return}
+  const name=NAME()||"لاعب";
+  for(let k=0;k<6;k++){
+    const code=rmCode(),ref=D().collection("rooms").doc(code);
+    try{
+      await D().runTransaction(async tx=>{
+        const s=await tx.get(ref);if(s.exists)throw"taken";
+        tx.set(ref,{host:U(),hostName:name,subject:subject,lec:lec,count:qs.length,secs:secs,qs:qs,state:"lobby",qIdx:-1,qStartAt:0,hp:{},alive:{},createdAt:ts()});
+      });
+      await ref.collection("members").doc(U()).set({name:name,at:ts()});
+      rmOpen(code);return;
+    }catch(e){if(e!=="taken"){say(e&&e.code==="permission-denied"?PERM:"تعذّر إنشاء الغرفة، جرّب تاني.");return}}
+  }
+  say("تعذّر إنشاء الغرفة، جرّب تاني.")
+}
+async function rmJoin(code){
+  const c=String(code||"").toUpperCase().replace(/[^0-9A-Z]/g,"");
+  if(c.length!==4){say("كود الغرفة 4 خانات");return}
+  try{
+    const ref=D().collection("rooms").doc(c),s=await ref.get();
+    if(!s.exists){say("الغرفة مش موجودة، اتأكد من الكود.");return}
+    const d=s.data()||{};
+    if(d.state==="end"){say("المعركة دي خلصت.");return}
+    const mem=await ref.collection("members").get();
+    const isIn=mem.docs.some(x=>x.id===U());
+    if(!isIn){
+      if(d.state==="play"){say("المعركة بدأت، استنى الجولة الجاية.");return}
+      if(mem.size>=RM_MAX){say("الغرفة كاملة ("+RM_MAX+" لاعبين).");return}
+      await ref.collection("members").doc(U()).set({name:NAME()||"لاعب",at:ts()});
+    }
+    rmOpen(c);
+  }catch(e){say(e&&e.code==="permission-denied"?PERM:"تعذّر الدخول على الغرفة، جرّب تاني.")}
+}
+
+/* ---------- فتح الغرفة ومتابعتها ---------- */
+function rmStop(){
+  if(RM.unsub){try{RM.unsub()}catch(e){}RM.unsub=null}
+  if(RM.memUnsub){try{RM.memUnsub()}catch(e){}RM.memUnsub=null}
+  if(RM.ansUnsub){try{RM.ansUnsub()}catch(e){}RM.ansUnsub=null}
+  if(RM.tick){clearInterval(RM.tick);RM.tick=null}
+}
+function rmCloseRoom(){rmStop();RM={code:"",room:null,members:{},ans:{},sig:"",unsub:null,memUnsub:null,ansUnsub:null,tick:null,finishing:null,beat:0,awarded:0}}
+function rmOpen(code){
+  rmStop();
+  RM.code=code;RM.room=null;RM.members={};RM.ans={};RM.sig="";RM.finishing=null;RM.beat=0;RM.awarded=0;
+  page('<h2>🏟️ غرفة المعركة</h2><div id="rmWrap"><div class="empty">جاري الدخول…</div></div>',()=>rmLeave());
+  const ref=D().collection("rooms").doc(code);
+  RM.unsub=ref.onSnapshot(snap=>{
+    if(!snap.exists){say("الغرفة اتقفلت.");rmCloseRoom();openRooms();return}
+    RM.room=snap.data()||{};rmPaint();
+  },e=>{say(e&&e.code==="permission-denied"?PERM:"مشكلة في الاتصال بالغرفة.")});
+  RM.memUnsub=ref.collection("members").onSnapshot(s=>{
+    RM.members={};s.forEach(x=>{RM.members[x.id]=x.data()||{}});rmPaint();
+  },()=>{});
+  RM.ansUnsub=ref.collection("ans").onSnapshot(s=>{
+    RM.ans={};s.forEach(x=>{RM.ans[x.id]=x.data()||{}});rmPaint();rmMaybeFinish();
+  },()=>{});
+  RM.tick=setInterval(()=>{rmTick();rmBeat()},500);
+}
+function rmBeat(){
+  const R=RM.room;if(!R||!RM.code)return;
+  const now=Date.now();if(now-RM.beat<60000)return;RM.beat=now;
+  try{D().collection("rooms").doc(RM.code).collection("members").doc(U()).set({name:NAME()||"لاعب",at:ts()},{merge:true}).catch(()=>{})}catch(e){}
+}
+
+/* ---------- الرسم ---------- */
+function rmHostGone(R){
+  const m=(RM.members||{})[R.host];
+  if(!m)return true;
+  try{const at=m.at&&m.at.toMillis?m.at.toMillis():0;return at?Date.now()-at>120000:false}catch(e){return false}
+}
+function rmCards(R,ids,mem,hp,alive){
+  return `<div class="rm-grid">`+ids.map(k=>{
+    const h=Math.max(0,Math.min(100,+((hp||{})[k])||0));
+    const live=(alive||{})[k]!==false;
+    const cls="rm-p"+(k===U()?" me":"")+(live?"":" dead")+(h<=30&&live?" low":"");
+    return `<div class="${cls}"><span class="rm-tag">${k===R.host?"👑":(live?"":"💀")}</span>`
+      +`<div class="rm-nm">${E((mem[k]||{}).name||"لاعب")}${k===U()?" (أنت)":""}</div>`
+      +`<div class="rm-hp"><i style="width:${h}%"></i></div><div class="rm-hpn">${live?h+"%":"خرج"}</div></div>`;
+  }).join("")+`</div>`;
+}
+async function rmAward(R,ranked){
+  if(RM.awarded)return;RM.awarded=1;
+  const pos=ranked.indexOf(U())+1;
+  if(pos<1||pos>2)return;
+  const pts=pos===1?RM_PTS_WIN:RM_PTS_RUN;
+  try{
+    await D().collection("rooms/"+RM.code+"/award").doc(U()).set({points:pts,at:ts()});
+    if(typeof cloudAttempt==="function")cloudAttempt(R.subject||"منوّع","غرفة المعركة · "+RM.code,pts,pts);
+    say(pos===1?"🏆 كسبت الغرفة: +"+pts+" نقطة":"🥈 وصيف الغرفة: +"+pts+" نقطة");
+  }catch(e){}
+}
+function rmPaint(){
+  const w=document.getElementById("rmWrap");if(!w)return;
+  const R=RM.room;if(!R)return;
+  const mem=RM.members||{},ids=Object.keys(mem).sort((a,b)=>String(mem[a].name||"").localeCompare(String(mem[b].name||""),"ar"));
+  const hp=R.hp||{},alive=R.alive||{},q=(R.qs&&R.qIdx>=0)?R.qs[R.qIdx]:null;
+  const mine=RM.ans[U()+"_"+R.qIdx];
+  const sig=[R.state,R.qIdx,ids.join(","),JSON.stringify(hp),JSON.stringify(alive),mine?"1":"0",R.host].join("|");
+  if(RM.sig===sig){rmTick();return}
+  RM.sig=sig;
+  const isHost=R.host===U(),live=alive[U()]!==false;
+  let h="";
+  if(R.state==="lobby"||!R.state){
+    h+=`<div class="fr-card"><div class="rm-head"><b style="margin:0">كود الغرفة</b></div>
+      <div class="rm-code">${E(RM.code)}</div>
+      <div class="fr-row"><button class="fr-b" id="rmCp">📋 نسخ الكود</button><button class="fr-b wa" id="rmWa">💬 واتساب</button></div>
+      <div style="margin-top:10px"><b style="display:block;margin-bottom:6px">اللاعبين (${ids.length}/${RM_MAX})</b>${rmCards(R,ids,mem,hp,alive)}</div>
+      <div class="fr-m" style="color:var(--mut)">${E(R.subject||"")}${+R.lec>0?" · محاضرة "+R.lec:""} · ${+R.count||0} سؤال · ${+R.secs||20} ثانية للسؤال</div>
+      ${(!isHost&&rmHostGone(R))?`<div class="fr-m" style="color:var(--bad);text-align:center">المضيف مش موجود، استنى شوية أو اخرج.</div>`:""}
+      ${isHost?`<button class="fr-b pri big" id="rmGo" style="margin-top:10px">🚀 ابدأ المعركة</button><div class="fr-m" style="color:var(--mut);text-align:center">محتاج لاعبين اتنين على الأقل</div>`
+        :`<div class="fr-m" style="text-align:center;color:var(--mut)">مستنيين المضيف يبدأ…</div>`}</div>`;
+  }else if(R.state==="play"&&q){
+    const answered=!!mine;
+    h+=`<div class="fr-card">${(!isHost&&rmHostGone(R))?`<div class="fr-m" style="color:var(--bad);text-align:center">المضيف خرج من الغرفة.</div>`:""}<div class="rm-head"><span class="rm-zone">🌫️ المنطقة بتقفل: ${R.qIdx+1} / ${R.count}</span><span class="rm-zone" id="rmLeft" style="margin-inline-start:auto"></span></div>
+      <div class="rm-bar"><i id="rmBar"></i></div>${rmCards(R,ids,mem,hp,alive)}</div>`;
+    h+=`<div class="rm-q"><p class="rm-qt">${E(q.q)}</p>`+q.o.map((o,i)=>{
+      const cls=(answered&&i===q.a)?"rm-a ok":((answered&&mine.ok===false&&i===+mine.i)?"rm-a bad":"rm-a");
+      return `<button class="${cls}" data-a="${i}" ${answered?"disabled":""}>${E(o)}</button>`;
+    }).join("")+`<div class="fr-m" id="rmMsg" style="text-align:center;color:var(--mut)">${answered?(mine.ok?"✅ إجابة صح، وضربتك نزلت على الأضعف":"❌ إجابة غلط، نزلت صحتك "+RM_WRONG):(live?"اختار إجابتك قبل ما الوقت يخلص":"خرجت من المعركة — بتتفرج")}</div></div>`;
+  }else if(R.state==="end"){
+    const ranked=ids.slice().sort((a,b)=>((alive[b]!==false?1:0)-(alive[a]!==false?1:0))||((+hp[b]||0)-(+hp[a]||0))||(String(a)<String(b)?-1:1));
+    const win=ranked[0];
+    rmAward(R,ranked);
+    h+=`<div class="fr-card"><div class="rm-win">🏆 الفايز: ${E((mem[win]||{}).name||"لاعب")}</div>${rmCards(R,ranked,mem,hp,alive)}
+      <button class="fr-b pri big" id="rmExit" style="margin-top:12px">خروج من الغرفة</button></div>`;
+  }else{
+    h+=`<div class="fr-card"><div class="empty">الغرفة لسه بتجهز…</div></div>`;
+  }
+  w.innerHTML=h;
+  const $=id=>document.getElementById(id);
+  if($("rmCp"))$("rmCp").onclick=async()=>{try{await navigator.clipboard.writeText(RM.code);say("تم نسخ كود الغرفة")}catch(e){say("كود الغرفة: "+RM.code)}};
+  if($("rmWa"))$("rmWa").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("تعالى نلعب معركة الأسئلة على منصة نحن المتميزين 🏟️\nكود الغرفة: "+RM.code+"\n"+(base()+"?rm="+RM.code)),"_blank");
+  if($("rmGo"))$("rmGo").onclick=()=>rmStart();
+  if($("rmExit"))$("rmExit").onclick=()=>rmLeave();
+  w.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>rmAnswer(+b.dataset.a));
+  rmTick();
+}
+function rmTick(){
+  const R=RM.room;if(!R||R.state!=="play")return;
+  const bar=document.getElementById("rmBar"),left=document.getElementById("rmLeft");
+  if(!bar||!left)return;
+  const total=(+R.secs||20)*1000,el=Date.now()-(+R.qStartAt||0);
+  const p=Math.max(0,Math.min(1,1-el/total));
+  bar.style.width=(p*100).toFixed(1)+"%";
+  left.textContent=el<0?"استعد…":(Math.ceil(Math.max(0,total-el)/1000)+" ث");
+  if(el>=total)left.textContent="انتهى الوقت";
+}
+
+/* ---------- اللعب ---------- */
+async function rmAnswer(i){
+  const R=RM.room;if(!R||R.state!=="play")return;
+  const key=U()+"_"+R.qIdx;
+  if(RM.ans[key])return;
+  const q=R.qs[R.qIdx],t=Math.max(0,Date.now()-(+R.qStartAt||Date.now())),ok=(i===q.a);
+  RM.ans[key]={qIdx:R.qIdx,ok:ok,t:t,i:i};
+  rmPaint();rmMaybeFinish();
+  try{await D().collection("rooms").doc(RM.code).collection("ans").doc(key).set({qIdx:R.qIdx,ok:ok,t:t})}
+  catch(e){say("مش قادر أبعت إجابتك، اتأكد من النت.")}
+}
+async function rmStart(){
+  const R=RM.room;if(!R||R.host!==U())return;
+  const ids=Object.keys(RM.members||{});
+  if(ids.length<2){say("محتاج لاعبين اتنين على الأقل");return}
+  const hp={},alive={};ids.forEach(k=>{hp[k]=100;alive[k]=true});
+  try{await D().collection("rooms").doc(RM.code).update({hp:hp,alive:alive,state:"play",qIdx:0,qStartAt:Date.now()+4000})}
+  catch(e){say("تعذّر بدء المعركة")}
+}
+function rmMaybeFinish(){
+  const R=RM.room;if(!R||R.state!=="play"||R.host!==U())return;
+  if(RM.finishing===R.qIdx)return;
+  const alive=Object.keys(R.alive||{}).filter(k=>R.alive[k]);
+  if(!alive.length)return;
+  const done=alive.every(k=>RM.ans[k+"_"+R.qIdx]);
+  const timeUp=Date.now()>=(+R.qStartAt||0)+(+R.secs||20)*1000+300;
+  if(!done&&!timeUp)return;
+  RM.finishing=R.qIdx;
+  rmFinishQ().catch(()=>{RM.finishing=null});
+}
+async function rmFinishQ(){
+  const R=RM.room,q=R.qs[R.qIdx];
+  const hp=Object.assign({},R.hp||{}),alive=Object.assign({},R.alive||{});
+  const ids=Object.keys(alive).filter(k=>alive[k]);
+  const res={};
+  ids.forEach(k=>{
+    const a=RM.ans[k+"_"+R.qIdx],ok=!!(a&&a.ok);
+    res[k]={ok:ok,t:a?+a.t:null};
+    if(!ok)hp[k]=Math.max(0,(+hp[k]||0)-RM_WRONG);
+  });
+  const dmg={};
+  ids.filter(k=>res[k].ok).forEach(k=>{
+    const cand=ids.filter(x=>x!==k).sort((x,y)=>((+hp[x]||0)-(+hp[y]||0))||(String(x)<String(y)?-1:1));
+    if(cand[0])dmg[cand[0]]=(dmg[cand[0]]||0)+RM_HIT;
+  });
+  Object.keys(dmg).forEach(v=>{hp[v]=Math.max(0,(+hp[v]||0)-Math.min(RM_CAP,dmg[v]))});
+  Object.keys(hp).forEach(k=>{if(hp[k]<=0)alive[k]=false});
+  const left=Object.keys(alive).filter(k=>alive[k]);
+  let state="play",qIdx=R.qIdx+1,qStartAt=Date.now()+3500;
+  if(left.length<=1){state="end"}
+  else if(qIdx>=R.count){state="end"}
+  await D().collection("rooms").doc(RM.code).update({hp:hp,alive:alive,state:state,qIdx:qIdx,qStartAt:qStartAt});
+}
+async function rmLeave(){
+  const code=RM.code;
+  rmStop();
+  if(code&&ok()){try{await D().collection("rooms").doc(code).collection("members").doc(U()).delete()}catch(e){}}
+  rmCloseRoom();openRooms();
+}
+
+/* ---------- صفحة الغرف ---------- */
+function openRooms(){
+  if(!ok()){page('<h2>🏟️ غرف المعركة</h2><div class="empty">سجّل الدخول عشان تعمل غرفة وتلعب مع أصحابك.</div>',backFn());return}
+  const S=subj().concat([{n:"منوّع",e:"🎲"}]),LEC=buildLectures(),CN=[10,15,20],TM=[15,20,30];
+  const st={s:0,l:0,c:1,t:1};
+  const chips=(arr,k,lab)=>arr.map((x,i)=>`<button type="button" class="fr-chip${st[k]===i?" on":""}" data-k="${k}" data-i="${i}">${lab(x)}</button>`).join("");
+  const lecOpts=()=>{const L=LEC[S[st.s].n]||[];return `<option value="0">كل المحاضرات</option>`+L.map((l,i)=>`<option value="${i+1}">${E(l.t)}</option>`).join("")};
+  const drawR=()=>{
+    page(`<h2>🏟️ غرف المعركة</h2>
+    <div class="fr-card"><b style="display:block;margin-bottom:6px">اعمل غرفة جديدة</b>
+      <div class="fr-st"><i>١</i><b style="margin:0">المادة</b></div><div class="fr-chips">${chips(S,"s",x=>x.e+" "+E(x.n))}</div>
+      <div style="margin-top:10px"><select class="fr-sel" id="rmLec">${lecOpts()}</select></div>
+      <div class="fr-st" style="margin-top:12px"><i>٢</i><b style="margin:0">عدد الأسئلة</b></div><div class="fr-chips">${chips(CN,"c",x=>x)}</div>
+      <div class="fr-st" style="margin-top:12px"><i>٣</i><b style="margin:0">وقت السؤال (ثانية)</b></div><div class="fr-chips">${chips(TM,"t",x=>x)}</div>
+      <button class="fr-b pri big" id="rmNew" style="margin-top:12px">🏟️ إنشاء الغرفة</button>
+      <div class="fr-m" style="color:var(--mut);text-align:center">الغرفة بتشيل ${RM_MAX} لاعبين. آخر واحد صاحي يفوز.</div>
+    </div>
+    <div class="fr-card"><b style="display:block;margin-bottom:6px">معاك كود غرفة؟</b>
+      <div class="fr-row"><input class="fr-in" id="rmIn" maxlength="6" placeholder="ABCD" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="fr-b pri" id="rmJg" style="flex:0 0 96px">دخول</button></div>
+      <div class="fr-m" id="rmM"></div>
+    </div>`,backFn());
+    const $=id=>document.getElementById(id);
+    app.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k;st[k]=+b.dataset.i;if(k==="s")st.l=0;drawR()});
+    const ls=$("rmLec");ls.value=String(st.l);ls.onchange=()=>{st.l=+ls.value};
+    $("rmNew").onclick=()=>{const subjName=S[st.s].n;rmCreate(subjName,st.l,CN[st.c],TM[st.t])};
+    $("rmIn").oninput=e=>{e.target.value=String(e.target.value).toUpperCase().replace(/[^0-9A-Z]/g,"").slice(0,4)};
+    $("rmJg").onclick=()=>rmJoin($("rmIn").value);
+  };
+  drawR();
+}
+window.openRooms=openRooms;
 
 window.openChallenge=openChallenge;window.chPing=chPing;
 })();

@@ -95,5 +95,44 @@ service cloud.firestore {
         allow delete: if false;
       }
     }
+
+    // ===== 🏟️ غرف المعركة: باتل رويال بالأسئلة =====
+    // الغرفة بيكتبها المضيف بس. اللاعبين بيكتبوا سطرهم في members وإجابتهم في ans.
+    match /rooms/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.keys().hasOnly(['host','hostName','subject','lec','count','secs','qs','state','qIdx','qStartAt','hp','alive','createdAt'])
+        && request.resource.data.count is number && request.resource.data.count <= 30
+        && request.resource.data.qs.size() <= 30;
+      allow update: if signedIn() && resource.data.host == request.auth.uid
+        && request.resource.data.host == resource.data.host
+        && request.resource.data.keys().hasOnly(['host','hostName','subject','lec','count','secs','qs','state','qIdx','qStartAt','hp','alive','createdAt']);
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name','at'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+
+      match /award/{uid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['points','at']);
+        allow update, delete: if false;
+      }
+
+      match /ans/{ansId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && ansId.matches(request.auth.uid + '_[0-9]+')
+          && request.resource.data.keys().hasOnly(['qIdx','ok','t']);
+        allow update, delete: if false;
+      }
+    }
   }
 }
