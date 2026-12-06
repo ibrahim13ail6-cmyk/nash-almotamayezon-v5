@@ -110,10 +110,11 @@ function connect(mode,code,peer,kind){
   var caller=me<peer;
   var E={pc:null,peer:peer,mode:mode,kind:kind||"table",au:null,remoteSet:false,candN:0,unsub:null,pend:[]};
   PC[pairId]=E;
-  mic().then(function(st){
+  mic().catch(function(){return null}).then(function(st){
     var pc=new RTCPeerConnection({iceServers:ice(),iceCandidatePoolSize:2});
     E.pc=pc;
-    st.getAudioTracks().forEach(function(t){pc.addTrack(t,st)});
+    if(st&&st.getAudioTracks){st.getAudioTracks().forEach(function(t){pc.addTrack(t,st)})}
+    else {try{pc.addTransceiver("audio",{direction:"recvonly"})}catch(e){}}
     pc.onicecandidate=function(ev){
       if(!ev.candidate)return;
       var f=caller?"candA":"candB",o={};o[f]=firebase.firestore.FieldValue.arrayUnion(JSON.stringify(ev.candidate));
@@ -266,12 +267,10 @@ function ring(p){
   if(PRIV)return;
   var me=UID_();if(!me||!p||!p.uid)return;
   var pairId=pairOf(me,p.uid),ref=vref("hall",CTX.code,pairId);if(!ref)return;
-  mic().then(function(){
-    micOn(false);
-    ref.set({uids:[me,p.uid].sort(),mode:"hall",kind:"private",ring:me,ringName:(typeof user!=="undefined"?user:"طالب"),state:"ring",at:Date.now()},{merge:true}).then(function(){
-      PRIV=pairId;toast("مستني "+String(p.name||"الطالب")+" يقبل…");
-      watchPrivate(pairId,p.uid);render();
-    });
+  ref.set({uids:[me,p.uid].sort(),mode:"hall",kind:"private",ring:me,ringName:(typeof user!=="undefined"?user:"طالب"),state:"ring",at:Date.now()},{merge:true}).then(function(){
+    PRIV=pairId;toast("مستني "+String(p.name||"الطالب")+" يقبل…");
+    watchPrivate(pairId,p.uid);render();
+    mic().then(function(){micOn(false)}).catch(function(){});
   }).catch(function(){});
 }
 function watchPrivate(pairId,peer){
@@ -290,13 +289,11 @@ function accept(pairId){
   unlockAudio();
   var r=RINGS[pairId];if(!r)return;
   var ref=vref("hall",CTX.code,pairId);if(!ref)return;
-  mic().then(function(){
-    micOn(false);
-    ref.set({state:"ok"},{merge:true}).then(function(){
-      delete RINGS[pairId];PRIV=pairId;
-      connect("hall",CTX.code,r.peer,"private");
-      render();
-    });
+  ref.set({state:"ok"},{merge:true}).then(function(){
+    delete RINGS[pairId];PRIV=pairId;
+    mic().then(function(){micOn(false)}).catch(function(){});
+    connect("hall",CTX.code,r.peer,"private");
+    render();
   }).catch(function(){});
 }
 function decline(pairId){
