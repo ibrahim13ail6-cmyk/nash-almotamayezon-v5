@@ -575,6 +575,8 @@ function openRooms(){
   };
   drawR();
 }
+window.RMV=function(){return {code:RM.code,open:!!RM.room,me:(typeof UID!=="undefined"?UID:null),
+ members:Object.keys(RM.members||{}).map(function(k){return {uid:k,name:(RM.members[k]||{}).name||"طالب"}})}};
 window.openRooms=openRooms;
 
 window.openChallenge=openChallenge;window.chPing=chPing;

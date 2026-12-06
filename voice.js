@@ -1,0 +1,315 @@
+/* ===== voice.js: صوت مباشر جوه قاعة المذاكرة وغرف الأسئلة — بث بس، مفيش تسجيل ولا تخزين ===== */
+(function(){
+if(window.__voice)return;window.__voice=1;
+
+var UID_=function(){return typeof UID!=="undefined"?UID:null};
+var DB=function(){return typeof db!=="undefined"?db:null};
+var STUN=["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"];
+var CFG={on:false,turn:[]};          /* المفتاح بيتقرا من config/voice — يتقفل من غير نشر */
+var LS="agri_voice_cfg";
+try{var c0=JSON.parse(localStorage.getItem(LS)||"null");if(c0&&typeof c0.on==="boolean")CFG=c0}catch(e){}
+
+var PC={};        /* pairId -> {pc,peer,mode,au,remoteSet,candN} */
+var MIC=null,MICERR="";
+var CTX={mode:"",code:"",me:"",peers:[],title:""};
+var RINGS={};     /* pairId -> {peer,name} */
+var TABLE=false;  /* صوت الطاولة شغال */
+var TALK=false;   /* زرار اتكلم مضغوط */
+var PRIV=null;    /* pairId للمكالمة الخاصة المفتوحة */
+var HEARD={};     /* peer -> {name,el} */
+var armed=0;
+
+/* ---------- أدوات ---------- */
+function toast(t){
+  var d=document.getElementById("vxToast");
+  if(!d){d=document.createElement("div");d.id="vxToast";d.className="vx-toast";document.body.appendChild(d)}
+  d.textContent=t;d.classList.add("on");clearTimeout(toast.t);
+  toast.t=setTimeout(function(){d.classList.remove("on")},3200);
+}
+function css(){
+  if(document.getElementById("vxCSS"))return;
+  var s=document.createElement("style");s.id="vxCSS";s.textContent=[
+   ".vx-bar{position:fixed;inset-inline:8px;bottom:8px;z-index:9998;background:#0f5a41;color:#fff;border-radius:16px;padding:8px;box-shadow:0 8px 26px rgba(0,0,0,.28);display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.86rem}",
+   ".vx-bar b{flex:1;min-width:96px;font-weight:700}",
+   ".vx-btn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:12px;padding:8px 10px;font:inherit;cursor:pointer}",
+   ".vx-btn.on{background:#fcd34d;color:#3b2f00;border-color:#fcd34d}",
+   ".vx-btn.big{min-height:46px;font-weight:700}",
+   ".vx-ring{background:#fff7ed;color:#7c2d12;border:2px solid #f59e0b;border-radius:14px;padding:8px;margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}",
+   ".vx-ring b{flex:1;min-width:110px;font-size:.88rem}",
+   ".vx-toast{position:fixed;inset-inline:12px;bottom:76px;z-index:9999;background:#111827;color:#fff;border-radius:12px;padding:10px 12px;font-size:.86rem;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}",
+   ".vx-toast.on{opacity:1;transform:none}",
+   ".vx-peer{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border-radius:99px;padding:3px 9px;font-size:.78rem}"
+  ].join("");
+  document.head.appendChild(s);
+}
+
+/* ---------- المفتاح ---------- */
+function loadCfg(){
+  var d=DB();if(!d)return;
+  d.collection("config").doc("voice").get().then(function(s){
+    if(!s.exists)return;
+    var v=s.data()||{};
+    CFG={on:v.on===true,turn:Array.isArray(v.turn)?v.turn:[]};
+    try{localStorage.setItem(LS,JSON.stringify(CFG))}catch(e){}
+    sync();
+  }).catch(function(){});
+}
+function ice(){
+  var s=STUN.slice();
+  (CFG.turn||[]).forEach(function(t){if(t&&t.urls)s.push(t)});
+  return s;
+}
+
+/* ---------- الميكروفون ---------- */
+function mic(){
+  if(MIC)return Promise.resolve(MIC);
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    MICERR="المتصفح ده مش بيدعم الميكروفون.";return Promise.reject(MICERR)}
+  return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
+    .then(function(st){MIC=st;return st})
+    .catch(function(e){
+      MICERR=(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))?"لازم تسمح بالوصول للميكروفون من إعدادات المتصفح.":"مش قادر أوصل للميكروفون.";
+      toast(MICERR);throw MICERR});
+}
+function micOn(on){
+  if(!MIC)return;
+  MIC.getAudioTracks().forEach(function(t){t.enabled=!!on});
+}
+
+/* ---------- إشارة الاتصال في فايرستور ---------- */
+function vref(mode,code,pairId){
+  var d=DB();if(!d)return null;
+  var base=mode==="hall"?d.collection("hall").doc(code):d.collection("rooms").doc(code);
+  return base.collection("voice").doc(pairId);
+}
+function pairOf(a,b){return (a<b)?a+"_"+b:b+"_"+a}
+
+function connect(mode,code,peer,kind){
+  var me=UID_();if(!me||!peer||peer===me)return;
+  var pairId=pairOf(me,peer);
+  if(PC[pairId])return PC[pairId];
+  var ref=vref(mode,code,pairId);if(!ref)return;
+  var caller=me<peer;
+  var E={pc:null,peer:peer,mode:mode,kind:kind||"table",au:null,remoteSet:false,candN:0,unsub:null};
+  PC[pairId]=E;
+  mic().then(function(st){
+    var pc=new RTCPeerConnection({iceServers:ice(),iceCandidatePoolSize:2});
+    E.pc=pc;
+    st.getAudioTracks().forEach(function(t){pc.addTrack(t,st)});
+    pc.onicecandidate=function(ev){
+      if(!ev.candidate)return;
+      var f=caller?"candA":"candB",o={};o[f]=firebase.firestore.FieldValue.arrayUnion(JSON.stringify(ev.candidate));
+      ref.set(o,{merge:true}).catch(function(){});
+    };
+    pc.ontrack=function(ev){
+      var st2=ev.streams&&ev.streams[0];if(!st2)return;
+      if(!E.au){E.au=new Audio();E.au.autoplay=true;E.au.playsInline=true;document.body.appendChild(E.au)}
+      E.au.srcObject=st2;E.au.play().catch(function(){});
+    };
+    if(caller){
+      return pc.createOffer().then(function(o){return pc.setLocalDescription(o)}).then(function(){
+        return ref.set({uids:[me,peer].sort(),mode:mode,kind:E.kind,state:"ok",o:pc.localDescription.sdp,ob:me,at:Date.now()},{merge:true})});
+    }
+    return null;
+  }).then(function(){
+    E.unsub=ref.onSnapshot(function(s){
+      if(!s.exists)return;
+      var d=s.data()||{},pc=E.pc;if(!pc)return;
+      var remote=caller?d.a:d.o;
+      if(remote&&!E.remoteSet){
+        E.remoteSet=true;
+        var desc={type:caller?"answer":"offer",sdp:remote};
+        if(!caller){
+          pc.setRemoteDescription(new RTCSessionDescription(desc)).then(function(){
+            return pc.createAnswer()}).then(function(a){return pc.setLocalDescription(a)}).then(function(){
+            return ref.set({a:pc.localDescription.sdp,state:"ok"},{merge:true})}).catch(function(){});
+        }else{
+          pc.setRemoteDescription(new RTCSessionDescription(desc)).catch(function(){});
+        }
+      }
+      var cands=(caller?d.candB:d.candA)||[];
+      for(var i=E.candN;i<cands.length;i++){
+        try{pc.addIceCandidate(new RTCIceCandidate(JSON.parse(cands[i])))}catch(e){}
+        E.candN=i+1;
+      }
+    },function(){});
+  }).catch(function(e){toast(String(e&&e.message||e))});
+  return E;
+}
+function drop(pairId){
+  var E=PC[pairId];if(!E)return;
+  try{if(E.unsub)E.unsub()}catch(e){}
+  try{if(E.pc)E.pc.close()}catch(e){}
+  try{if(E.au){E.au.srcObject=null;E.au.remove()}}catch(e){}
+  try{var r=vref(E.mode,CTX.code,pairId);if(r)r.delete().catch(function(){})}catch(e){}
+  delete PC[pairId];
+}
+function dropAll(){
+  Object.keys(PC).forEach(drop);TABLE=false;TALK=false;PRIV=null;RINGS={};
+}
+
+/* ---------- الحالة من القاعة والغرف ---------- */
+function sync(){
+  if(!CFG.on){if(bar){bar.remove();bar=null}return}
+  var me=UID_();if(!me)return;
+  var H=(typeof window.HLV==="function")?window.HLV():null;
+  var R=(typeof window.RMV==="function")?window.RMV():null;
+  var mode="",code="",peers=[],title="";
+  if(H&&H.seated&&H.code){mode="hall";code=H.code;title="صوت الطاولة";peers=(H.seats||[]).map(function(s){return {uid:s.uid,name:s.name||"طالب"}}).filter(function(s){return s.uid!==me})}
+  else if(R&&R.open&&R.code){mode="room";code=R.code;title="صوت الغرفة";peers=(R.members||[]).map(function(m){return {uid:m.uid,name:m.name||"طالب"}}).filter(function(m){return m.uid!==me})}
+  if(mode!==CTX.mode||code!==CTX.code){
+    dropAll();CTX={mode:mode,code:code,me:me,peers:peers,title:title};
+    if(bar){bar.remove();bar=null}
+  }else{
+    CTX.peers=peers;CTX.me=me;
+  }
+  if(!mode){if(bar){bar.remove();bar=null}return}
+  if(TABLE&&mode==="hall"){peers.forEach(function(p){connect("hall",code,p.uid,"table")})}
+  render();
+}
+
+/* ---------- الواجهة ---------- */
+function btn(label,cls,fn){
+  var b=document.createElement("button");b.className="vx-btn "+(cls||"");b.type="button";b.textContent=label;
+  b.onclick=fn;return b;
+}
+function render(){
+  css();
+  if(!CFG.on||!CTX.mode){if(bar){bar.remove();bar=null}return}
+  if(!bar){bar=document.createElement("div");bar.className="vx-bar";document.body.appendChild(bar)}
+  bar.innerHTML="";
+  var head=document.createElement("b");
+  head.textContent="🎙️ "+(CTX.mode==="hall"?"صوت الطاولة":"صوت الغرفة");
+  bar.appendChild(head);
+
+  var ringIds=Object.keys(RINGS);
+  if(ringIds.length){
+    var rid=ringIds[0],r=RINGS[rid];
+    var card=document.createElement("div");card.className="vx-ring";
+    card.innerHTML='<b>🎙️ '+(r.name||"طالب")+' عايز يكلمك لوحده</b>';
+    card.appendChild(btn("اقبل","pri",function(){accept(rid)}));
+    card.appendChild(btn("لا",null,function(){decline(rid)}));
+    bar.appendChild(card);
+  }
+
+  if(CTX.mode==="hall"){
+    if(!TABLE){
+      bar.appendChild(btn("🔊 شغّل صوت الطاولة","pri big",function(){startTable()}));
+    }else{
+      bar.appendChild(btn("🔇 اقفل صوت الطاولة","on",function(){stopTable()}));
+      (CTX.peers||[]).forEach(function(p){
+        var id=pairOf(CTX.me,p.uid);
+        var on=!!PC[id]&&PC[id].pc&&PC[id].pc.connectionState==="connected";
+        var sp=document.createElement("span");sp.className="vx-peer";sp.textContent=(on?"🟢 ":"⚪ ")+(p.name||"طالب");
+        bar.appendChild(sp);
+        if(!PRIV)bar.appendChild(btn("🔒 "+String(p.name||"").slice(0,10),null,function(){ring(p)}));
+      });
+      if(PRIV)bar.appendChild(btn(TALK?"🎙️ بتتكلم…":"🎙️ اضغط تتكلم","big "+(TALK?"on":""),function(){ptt(!TALK)}));
+      if(PRIV)bar.appendChild(btn("✖ اقفل","x",function(){endPriv()}));
+    }
+  }else{
+    bar.appendChild(btn(TALK?"🎙️ بتتكلم…":"🎙️ اضغط تتكلم","pri big "+(TALK?"on":""),function(){ptt(!TALK)}));
+    if(TALK)(CTX.peers||[]).forEach(function(p){connect("room",CTX.code,p.uid,"room")});
+  }
+}
+
+function startTable(){
+  mic().then(function(){
+    TABLE=true;micOn(true);
+    (CTX.peers||[]).forEach(function(p){connect("hall",CTX.code,p.uid,"table")});
+    render();toast("صوت الطاولة شغال — كله سامع كله");
+  }).catch(function(){});
+}
+function stopTable(){
+  TABLE=false;micOn(false);
+  Object.keys(PC).forEach(function(id){if(PC[id].kind==="table")drop(id)});
+  render();
+}
+function ptt(on){
+  TALK=!!on;
+  if(TALK){
+    mic().then(function(){micOn(true);render()}).catch(function(){TALK=false;render()});
+  }else{micOn(false);render()}
+}
+
+/* مكالمة خاصة: اللي بيطلب بيكتب ring، والتاني بيقبل */
+function ring(p){
+  if(PRIV)return;
+  var me=UID_();if(!me||!p||!p.uid)return;
+  var pairId=pairOf(me,p.uid),ref=vref("hall",CTX.code,pairId);if(!ref)return;
+  mic().then(function(){
+    micOn(false);
+    ref.set({uids:[me,p.uid].sort(),mode:"hall",kind:"private",ring:me,ringName:(typeof user!=="undefined"?user:"طالب"),state:"ring",at:Date.now()},{merge:true}).then(function(){
+      PRIV=pairId;toast("مستني "+String(p.name||"الطالب")+" يقبل…");
+      watchPrivate(pairId,p.uid);render();
+    });
+  }).catch(function(){});
+}
+function watchPrivate(pairId,peer){
+  var ref=vref("hall",CTX.code,pairId);if(!ref)return;
+  if(PC[pairId]&&PC[pairId].unsub)return;
+  var stop=ref.onSnapshot(function(s){
+    if(!s.exists){if(PRIV===pairId){PRIV=null;drop(pairId);render()}return}
+    var d=s.data()||{};
+    if(d.state==="no"){toast("محدش قبل المكالمة.");if(PRIV===pairId)PRIV=null;drop(pairId);render();return}
+    if(d.state==="ok"&&PRIV===pairId&&!PC[pairId])connect("hall",CTX.code,peer,"private");
+  },function(){});
+  if(!PC[pairId])PC[pairId]={unsub:stop};
+  else PC[pairId].unsub=stop;
+}
+function accept(pairId){
+  var r=RINGS[pairId];if(!r)return;
+  var ref=vref("hall",CTX.code,pairId);if(!ref)return;
+  mic().then(function(){
+    micOn(false);
+    ref.set({state:"ok"},{merge:true}).then(function(){
+      delete RINGS[pairId];PRIV=pairId;
+      connect("hall",CTX.code,r.peer,"private");
+      render();
+    });
+  }).catch(function(){});
+}
+function decline(pairId){
+  var ref=vref("hall",CTX.code,pairId);
+  if(ref)ref.set({state:"no"},{merge:true}).catch(function(){});
+  delete RINGS[pairId];drop(pairId);render();
+}
+function endPriv(){
+  if(PRIV){drop(PRIV);PRIV=null;micOn(false);render()}
+}
+
+/* ---------- الاستماع للطلبات الجاية ---------- */
+function watchIncoming(){
+  var me=UID_();if(!me||!CTX.code||!CFG.on)return;
+  if(watchIncoming.key===CTX.mode+CTX.code)return;
+  watchIncoming.key=CTX.mode+CTX.code;
+  var d=DB();if(!d)return;
+  var base=CTX.mode==="hall"?d.collection("hall").doc(CTX.code):d.collection("rooms").doc(CTX.code);
+  base.collection("voice").onSnapshot(function(s){
+    var now={};
+    s.forEach(function(x){
+      var v=x.data()||{},uids=v.uids||[];
+      if(v.kind!=="private"||v.state!=="ring")return;
+      if(v.ring===me)return;
+      if(uids.indexOf(me)<0)return;
+      var other=uids.filter(function(u){return u!==me})[0];
+      if(!other)return;
+      now[x.id]={peer:other,name:v.ringName||"طالب"};
+    });
+    var changed=false;
+    Object.keys(now).forEach(function(k){if(!RINGS[k]){RINGS[k]=now[k];changed=true}});
+    Object.keys(RINGS).forEach(function(k){if(!now[k]){delete RINGS[k];changed=true}});
+    if(changed)render();
+  },function(){});
+}
+
+/* ---------- التشغيل ---------- */
+loadCfg();
+setInterval(function(){
+  if(!CFG.on)return;
+  sync();
+  watchIncoming();
+},2000);
+window.addEventListener("beforeunload",function(){try{dropAll()}catch(e){}});
+window.VOICE={cfg:function(){return CFG},on:function(){return CFG.on}};
+})();

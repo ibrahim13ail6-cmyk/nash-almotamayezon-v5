@@ -429,5 +429,7 @@ function hlPaint(){
   }
 }
 
+window.HLV=function(){return {code:HL.code,seated:hlSeated(),me:HU(),hall:!!HL.hall,
+ seats:Object.keys(HL.seats||{}).map(function(k){return {uid:k,name:(HL.seats[k]||{}).name||"طالب",seat:+((HL.seats[k]||{}).seat||0)}})}};
 window.openHall=openHall;
 })();
