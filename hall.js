@@ -318,7 +318,7 @@ function hlShell(){
     <div class="fr-card hl-doorwrap">
       <div class="hl-doorface"><span class="hl-knob"></span></div>
       <b style="display:block">${HE(HL.hall.title||"قاعة مذاكرة")}</b>
-      <div class="hl-m">${HE(HL.hall.hostName||"طالب")} فاتح القاعة · جوه ${Object.keys(HL.seats||{}).length} من ${HL_MAX}</div>
+      <div class="hl-m">${HE(HL.hall.hostName||"طالب")} فاتح القاعة · <span id="hlDoorCnt">جوه ${Object.keys(HL.seats||{}).length} من ${HL_MAX}</span></div>
       <div id="hlDoorMsg" class="hl-m">${st==="wait"?"خبطت، مستني حد يفتحلك…":st==="no"?"محدش فتح الباب دلوقتي. جرّب تاني.":"انت واقف عند الباب."}</div>
       <button class="fr-b pri big" id="hlK" style="margin-top:10px">${st==="wait"?"✊ خبطت، استنى…":"✊ خبّط على الباب"}</button>
       <button class="fr-b" id="hlOut" style="margin-top:8px">رجوع</button>
@@ -359,7 +359,9 @@ function hlShell(){
   $h("hlFile").onchange=e=>{const f=e.target.files&&e.target.files[0];hlPick(f);e.target.value=""};
   $h("hlTx").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();hlSend()}});
   $h("hlOut").onclick=()=>hlLeave(true);
-  if($h("hlClose"))$h("hlClose").onclick=()=>{if(confirm("تقفل القاعة على الكل؟"))hlCloseHall()};
+  if($h("hlClose")){let arm=0;$h("hlClose").onclick=()=>{
+    if(!arm){arm=1;$h("hlClose").textContent="متأكد؟ اضغط تاني";setTimeout(()=>{arm=0;const b=$h("hlClose");if(b)b.textContent="🔒 قفل القاعة"},4000);return}
+    hlCloseHall()}};
   HL.sigS=HL.sigK=HL.sigP="";
 }
 
@@ -384,7 +386,8 @@ function hlPaint(){
     hlPrev();
   }else if(want==="door"){
     const st=(HL.mine||{}).state||"";
-    const dm=$h("hlDoorMsg"),k=$h("hlK");
+    const dm=$h("hlDoorMsg"),k=$h("hlK"),dc=$h("hlDoorCnt");
+    if(dc)dc.textContent="جوه "+Object.keys(HL.seats||{}).length+" من "+HL_MAX;
     if(dm)dm.textContent=st==="wait"?"خبطت، مستني حد يفتحلك…":st==="no"?"محدش فتح الباب دلوقتي. جرّب تاني.":"انت واقف عند الباب.";
     if(k){k.textContent=st==="wait"?"✊ خبطت، استنى…":"✊ خبّط على الباب";k.onclick=()=>{if(st==="wait")return;hlKnock()}}
     if(st==="ok")hlSit();
