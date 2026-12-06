@@ -94,6 +94,24 @@ function micOn(on){
   MIC.getAudioTracks().forEach(function(t){t.enabled=!!on});
 }
 
+/* عنصر صوت واحد لكل طالب بعيد — ممنوع نسخة تانية بتعمل صدى */
+var AU={};
+function auFor(peer){
+  if(AU[peer]&&AU[peer].el)return AU[peer].el;
+  var el=new Audio();el.autoplay=true;el.playsInline=true;el.setAttribute("playsinline","");el.volume=0.85;
+  document.body.appendChild(el);
+  AU[peer]={el:el};
+  return el;
+}
+function auRelease(peer,el){
+  var a=AU[peer];if(!a)return;
+  if(a.el!==el)return;
+  var used=Object.keys(PC).some(function(k){var x=PC[k];return x&&x.peer===peer&&x.au===el&&x.pc&&x.pc.connectionState!=="closed"});
+  if(used)return;
+  try{a.el.srcObject=null;a.el.remove()}catch(e){}
+  delete AU[peer];
+}
+
 /* ---------- إشارة الاتصال في فايرستور ---------- */
 function vref(mode,code,pairId){
   var d=DB();if(!d)return null;
@@ -122,7 +140,7 @@ function connect(mode,code,peer,kind){
     };
     pc.ontrack=function(ev){
       var st2=ev.streams&&ev.streams[0];if(!st2)return;
-      if(!E.au){E.au=new Audio();E.au.autoplay=true;E.au.playsInline=true;E.au.setAttribute("playsinline","");E.au.volume=1;document.body.appendChild(E.au)}
+      if(!E.au){E.au=auFor(E.peer)}
       E.au.srcObject=st2;E.au.play().catch(function(){E.au.__need=1;unlockAudio()});
     };
     if(caller){
@@ -163,7 +181,7 @@ function drop(pairId){
   var E=PC[pairId];if(!E)return;
   try{if(E.unsub)E.unsub()}catch(e){}
   try{if(E.pc)E.pc.close()}catch(e){}
-  try{if(E.au){E.au.srcObject=null;E.au.remove()}}catch(e){}
+  try{if(E.au)auRelease(E.peer,E.au)}catch(e){}
   try{var r=vref(E.mode,CTX.code,pairId);if(r)r.delete().catch(function(){})}catch(e){}
   delete PC[pairId];
 }
@@ -187,7 +205,10 @@ function sync(){
     CTX.peers=peers;CTX.me=me;
   }
   if(!mode){if(bar){bar.remove();bar=null}return}
-  if(TABLE&&mode==="hall"){peers.forEach(function(p){connect("hall",code,p.uid,"table")})}
+  if(TABLE&&mode==="hall"){
+    var privPeer=PRIV?String(PRIV).split("_").filter(function(u){return u!==me})[0]:"";
+    peers.forEach(function(p){if(privPeer&&p.uid===privPeer)return;connect("hall",code,p.uid,"table")});
+  }
   render();
 }
 
@@ -268,7 +289,7 @@ function ring(p){
   var me=UID_();if(!me||!p||!p.uid)return;
   var pairId=pairOf(me,p.uid),ref=vref("hall",CTX.code,pairId);if(!ref)return;
   ref.set({uids:[me,p.uid].sort(),mode:"hall",kind:"private",ring:me,ringName:(typeof user!=="undefined"?user:"طالب"),state:"ring",at:Date.now()},{merge:true}).then(function(){
-    PRIV=pairId;toast("مستني "+String(p.name||"الطالب")+" يقبل…");
+    PRIV=pairId;drop(pairOf(me,p.uid));toast("مستني "+String(p.name||"الطالب")+" يقبل…");
     watchPrivate(pairId,p.uid);render();
     mic().then(function(){micOn(false)}).catch(function(){});
   }).catch(function(){});
