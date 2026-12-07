@@ -596,6 +596,7 @@ function hlFsOn(on){
       bx.style.paddingBottom=Math.max(12,bh+14)+"px";
     },700);
     setTimeout(()=>{hlInkDraw();hlAnnoDraw()},80);
+    setTimeout(()=>{hlInkDraw();hlAnnoDraw()},420);
   }else{
     box.classList.remove("fs");
     box.style.paddingBottom="";
