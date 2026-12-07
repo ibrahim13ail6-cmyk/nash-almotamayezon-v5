@@ -80,6 +80,16 @@ const HL_CSS=`
 .hl-boardbox.fs #hlPanel{flex:0 1 auto;overflow-y:auto;max-height:32vh}
 .hl-boardbox.fs.hl-annomode .hl-inkwrap{display:none}
 .hl-boardbox.fs.hl-annomode #hlPanel{flex:1 1 auto;max-height:none;overflow-y:auto}
+.hl-imgfs{position:fixed;inset:0;z-index:9001;background:#0b1512;display:none;flex-direction:column;gap:8px;padding:8px 8px 12px}
+.hl-imgfs.on{display:flex}
+.hl-imgfs-bar{flex:0 0 auto;display:flex;align-items:center;gap:8px;color:#fff}
+.hl-imgfs-bar b{flex:1;font-size:.88rem;font-weight:800}
+.hl-imgfs-bar .fr-b{background:#fff;color:#111;border-color:#fff}
+.hl-imgfs-stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.hl-imgfs .hl-wrap{position:relative;display:block}
+.hl-imgfs img{display:block;border-radius:10px;max-width:none;max-height:none}
+.hl-imgfs .hl-anno{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:auto;touch-action:none;border-radius:10px;outline:2px dashed #1b7f5c}
+.hl-imgfs-pal{flex:0 0 auto;background:#fff;border-radius:14px;padding:4px 6px}
 .hl-inkwrap canvas{display:block;width:100%;height:210px;touch-action:none;cursor:crosshair}
 .hl-shot{position:relative;display:block;margin-top:6px;max-width:100%}
 .hl-shot img{display:block;width:100%;height:auto;max-height:none;object-fit:fill;border-radius:10px}
@@ -461,6 +471,7 @@ function hlPanelHtml(){
 const HL_INK_ALL=true;               /* كل اللي قاعدين يرسموا — خليها false لو عايز المالك بس */
 const HL_INK_MAX=200;                /* أقصى عدد خطوط بنحمّلها */
 let INK={col:"#111827",erase:false,pen:null,tool:"p"};
+let HLIFS={bid:"",open:0};
 function hlInkCanDraw(){
   if(!hlSeated())return false;
   if(HL_INK_ALL)return true;
@@ -528,7 +539,7 @@ function hlInkDraw(){
   hlAnnoDraw();
 }
 function hlAnnoDraw(){
-  [].slice.call(document.querySelectorAll("#hlPanel .hl-anno")).forEach(cv=>hlSurfRedraw(cv,cv.getAttribute("data-anno")||""));
+  [].slice.call(document.querySelectorAll("#hlPanel .hl-anno, #hlImgFs .hl-anno")).forEach(cv=>hlSurfRedraw(cv,cv.getAttribute("data-anno")||HLIFS.bid||""));
 }
 function hlInkPreview(){
   const pen=INK.pen;if(!pen||!pen.cv)return;
@@ -545,7 +556,7 @@ function hlBindSurface(cv,bid){
     if(!hlInkCanDraw()){HSAY("لازم تكون قاعد على الطاولة عشان ترسم.");return}
     if(e.pointerType==="mouse"&&e.button!==0)return;
     try{cv.setPointerCapture(e.pointerId)}catch(x){}
-    INK.pen={c:INK.erase?"#ffffff":INK.col,w:INK.erase?14:4,pts:[pos(e)],bid:bid||"",shape:INK.erase?"p":(INK.tool||"p"),cv:cv};
+    INK.pen={c:INK.erase?"#ffffff":INK.col,w:INK.erase?14:4,pts:[pos(e)],bid:(cv.getAttribute("data-anno")||bid||""),shape:INK.erase?"p":(INK.tool||"p"),cv:cv};
     hlInkPreview();e.preventDefault();
   });
   cv.addEventListener("pointermove",e=>{
@@ -628,6 +639,66 @@ function hlAnnoToggle(bid){
   setTimeout(()=>{hlShotFit();hlAnnoDraw()},90);
   hlAnnoDraw();
 }
+/* ---------- 🖼️ الصورة على الشاشة كلها للشرح عليها ---------- */
+function hlImgFsFit(){
+  const st=$h("hlImgFsStage"),im=$h("hlImgFsImg"),wrap=$h("hlImgFsWrap");
+  if(!st||!im||!wrap)return;
+  const nw=im.naturalWidth||0,nh=im.naturalHeight||0;if(!nw||!nh)return;
+  const aw=Math.max(80,st.clientWidth-2),ah=Math.max(80,st.clientHeight-2);
+  let w=aw,h=Math.round(aw*nh/nw);
+  if(h>ah){h=ah;w=Math.round(ah*nw/nh)}
+  w=Math.max(40,w);h=Math.max(40,h);
+  im.style.width=w+"px";im.style.height=h+"px";
+  wrap.style.width=w+"px";wrap.style.height=h+"px";
+  const cv=$h("hlImgFsCv");if(cv)hlSurfRedraw(cv,HLIFS.bid);
+}
+function hlImgFsOpen(bid){
+  const sh=[].slice.call(document.querySelectorAll("#hlPanel .hl-shot")).filter(s=>s.getAttribute("data-shot")===bid)[0];
+  if(!sh)return;
+  const src=sh.querySelector("img");if(!src)return;
+  const bx=$h("hlBoardBox");if(!bx)return;
+  HLIFS.bid=bid;
+  let ov=$h("hlImgFs");
+  if(!ov){
+    ov=document.createElement("div");ov.id="hlImgFs";ov.className="hl-imgfs";
+    ov.innerHTML='<div class="hl-imgfs-bar"><b>✍️ اشرح على الصورة</b><button class="fr-b" id="hlImgFsX">✕ رجوع</button></div>'
+      +'<div class="hl-imgfs-stage" id="hlImgFsStage"><div class="hl-wrap" id="hlImgFsWrap"><img id="hlImgFsImg" alt="صورة السؤال"><canvas class="hl-anno" id="hlImgFsCv"></canvas></div></div>'
+      +'<div class="hl-imgfs-pal" id="hlImgFsPal"></div>';
+    bx.appendChild(ov);
+    const x=$h("hlImgFsX");if(x)x.onclick=()=>hlImgFsClose();
+    if(!window.__hlImgFsPop){window.__hlImgFsPop=1;window.addEventListener("popstate",function(){if(HLIFS.open)hlImgFsClose(true)})}
+  }
+  const vbar=document.querySelector(".vx-bar");
+  const bh=vbar?Math.round(vbar.getBoundingClientRect().height):0;
+  ov.style.paddingBottom=Math.max(12,bh+14)+"px";
+  const im=$h("hlImgFsImg");
+  im.onload=()=>hlImgFsFit();
+  im.src=src.getAttribute("src")||"";
+  const pal=$h("hlPal");
+  if(pal){
+    if(!pal.__home||!pal.__home.parent||!pal.__home.parent.isConnected)pal.__home={parent:pal.parentNode,next:pal.nextSibling};
+    const holder=$h("hlImgFsPal");
+    if(holder&&pal.parentNode!==holder)holder.appendChild(pal);
+  }
+  const cv=$h("hlImgFsCv");if(cv){cv.setAttribute("data-anno",bid);hlBindSurface(cv,bid)}
+  ov.classList.add("on");
+  HLIFS.open=1;
+  try{if(!(history.state&&history.state.hlImgFs))history.pushState({hlImgFs:1},"")}catch(e){}
+  setTimeout(hlImgFsFit,60);setTimeout(hlImgFsFit,320);
+}
+function hlImgFsClose(fromPop){
+  const ov=$h("hlImgFs");
+  if(!ov||!HLIFS.open)return;
+  HLIFS.open=0;
+  ov.classList.remove("on");
+  const pal=$h("hlPal");
+  if(pal&&pal.__home&&pal.__home.parent&&pal.__home.parent.isConnected){
+    pal.__home.parent.insertBefore(pal,(pal.__home.next&&pal.__home.next.isConnected)?pal.__home.next:null);
+  }
+  const im=$h("hlImgFsImg");if(im)im.removeAttribute("src");
+  hlAnnoDraw();
+  if(!fromPop){try{if(history.state&&history.state.hlImgFs)history.back()}catch(e){}}
+}
 function hlFsOn(on){
   const box=$h("hlBoardBox");if(!box)return;
   if(on){
@@ -659,14 +730,14 @@ function hlAnnoInit(){
   [].slice.call(document.querySelectorAll("#hlPanel .hl-annob")).forEach(b=>{
     if(b.__b)return;b.__b=1;b.onclick=()=>hlAnnoToggle(b.getAttribute("data-annob")||"");
   });
-  /* نقرة على الصورة نفسها تفتح الرسم عليها — من غير ما يدوّر على الزرار */
+  /* نقرة على الصورة نفسها تفتحها على الشاشة كلها للشرح عليها */
   [].slice.call(document.querySelectorAll("#hlPanel .hl-shot")).forEach(sh=>{
     if(sh.__b)return;sh.__b=1;
     sh.onclick=function(e){
       const t=e.target;
       if(t&&(t.tagName==="CANVAS"||(t.classList&&t.classList.contains("hl-annob"))))return;
       if(sh.classList.contains("on"))return;
-      hlAnnoToggle(sh.getAttribute("data-shot")||"");
+      hlImgFsOpen(sh.getAttribute("data-shot")||"");
     };
   });
   hlAnnoDraw();
