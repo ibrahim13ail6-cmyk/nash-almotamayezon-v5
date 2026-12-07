@@ -220,9 +220,8 @@
 .lab .sec.inStep .chartwrap{margin-top:0}
 .lab .sec.inStep.v0 .lsl,.lab .sec.inStep.v0 .qb,.lab .sec.inStep.v0 .real,.lab .sec.inStep.v0 .why{display:none!important}
 @media (min-width:620px){
-  .lab main{max-width:780px}
-  .lab.gmode #start,.lab.gmode #guide{max-width:820px;padding:16px 22px 26px}
-  .lab.gmode .gbody{max-height:calc(100vh - 150px)}
+  .lab main{max-width:430px}
+  .lab.gmode #start,.lab.gmode #guide{max-width:430px;padding:16px 18px 26px}
   .lab.gmode .startgrid{grid-template-columns:1fr 1fr 1fr}
 }
 </style>
@@ -292,7 +291,7 @@ function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cl
 
 /* ================= محرك السوق ================= */
 var X0=54,Y0=214,W=254,H=150;
-function X(q){return X0+(clamp(q,0,40)/40)*W}
+function X(q){return X0+(clamp(q,0,30)/30)*W}
 function Y(p){return Y0-(clamp(p,0,20)/20)*H}
 function base(){return {P:10,I:50,Pc:50,Ps:50,C:50,T:0,N:50,E:1}}
 function Ai(s){return 24+8*(s.I-50)/50-6*(s.Pc-50)/50+8*(s.Ps-50)/50+6*(s.N-50)/50}
@@ -309,7 +308,7 @@ function txt(svg,x,y,str,o){
 }
 function chip(svg,cx,cy,label){
   var w=Math.max(28,String(label).length*10+16),h=22;
-  svg.appendChild(svgEl("rect",{x:cx-w/2,y:cy-h/2,width:w,height:h,rx:7,fill:"#ffffff",stroke:"#0b1310","stroke-width":1.4}));
+  svg.appendChild(svgEl("rect",{x:cx-w/2,y:cy-h/2,width:w,height:h,rx:7,fill:"#ffffff",stroke:"#0b1310","stroke-width":1.4,"stroke-dasharray":"none",opacity:1}));
   txt(svg,cx,cy+5,label,{anchor:"middle",size:15,weight:800,halo:false});
 }
 function frame(svg,skip){
@@ -319,8 +318,8 @@ function frame(svg,skip){
   for(i=1;i<=3;i++)svg.appendChild(svgEl("line",{x1:X0,y1:Y(i*5),x2:X0+W,y2:Y(i*5),stroke:"#d5dbd3","stroke-width":1,"stroke-dasharray":"3 5"}));
   svg.appendChild(svgEl("line",{x1:X0,y1:Y0,x2:X0+W,y2:Y0,stroke:"#8b9c92","stroke-width":1.6}));
   svg.appendChild(svgEl("line",{x1:X0,y1:Y0,x2:X0,y2:Y0-H,stroke:"#8b9c92","stroke-width":1.6}));
-  for(i=0;i<=4;i++){if(skip&&skip.y!=null&&Math.abs(Y(i*5)-skip.y)<15)continue;txt(svg,X0-9,Y(i*5)+5,ar(i*5),{anchor:"end"});}
-  for(i=1;i<=3;i++){if(skip&&skip.x!=null&&Math.abs(X(i*10)-skip.x)<20)continue;txt(svg,X(i*10),Y0+22,ar(i*10),{anchor:"middle"});}
+  for(i=1;i<=4;i++){if(skip&&skip.y!=null&&Math.abs(Y(i*5)-skip.y)<15)continue;txt(svg,X0-9,Y(i*5)+5,ar(i*5),{anchor:"end"});}
+  for(i=1;i<=3;i++){if(skip&&skip.x!=null&&Math.abs(X(i*10)-skip.x)<16)continue;txt(svg,X(i*10),Y0+22,ar(i*10),{anchor:"middle"});}
   txt(svg,X0,28,"السعر (ج.م)",{size:15,weight:700});
   txt(svg,(X0+X0+W)/2,Y0+46,"الكمية (وحدة)",{size:15,weight:700,anchor:"middle"});
 }
@@ -355,8 +354,8 @@ function renderMarket(svg,s,o){
     curve(svg,function(p){return clamp(24-p,0,40)},"#0f6b4a",0.22,"5 5");
     curve(svg,function(p){return clamp(p-2,0,40)},"#a83a0a",0.22,"5 5");
   }
-  curve(svg,function(p){return qd(p,s)},"#0f6b4a",o.hi==="s"?0.35:1);
-  curve(svg,function(p){return qs(p,s)},"#a83a0a",o.hi==="d"?0.35:1);
+  curve(svg,function(p){return qd(p,s)},"#0f6b4a",o.hi==="s"?0.55:1);
+  curve(svg,function(p){return qs(p,s)},"#a83a0a",o.hi==="d"?0.55:1);
   txt(svg,X(qd(20,s))+7,Y(20)-15,"الطلب",{size:15,weight:800,fill:"#0b1310"});
   txt(svg,X(qs(20,s))+7,Y(20)-15,"العرض",{size:15,weight:800,fill:"#0b1310"});
   if(o.shade){
