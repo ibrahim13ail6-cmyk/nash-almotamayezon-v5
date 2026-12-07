@@ -245,12 +245,12 @@ html.lab,body.lab{background:#fafbf8;color:#0b1310}
 .lab .dem,.lab .sup,.lab .tp,.lab .mp,.lab .tc,.lab .ac,.lab .mc{stroke-width:3}
 .lab .axis{stroke:#8b9c92;stroke-width:1.6}
 .lab .grid{stroke:#cfd9d2;stroke-width:1;stroke-dasharray:3 5;opacity:1}
-.lab .tick{font-size:13.5px;font-weight:600;fill:#1f2a24;paint-order:stroke;stroke:#fff;stroke-width:3.4;stroke-linejoin:round}
+.lab .tick{font-size:15px;font-weight:600;fill:#1f2a24;paint-order:stroke;stroke:#fff;stroke-width:3.4;stroke-linejoin:round}
 .lab .cname{font-size:14px;font-weight:800;fill:#0b1310;paint-order:stroke;stroke:#fff;stroke-width:4;stroke-linejoin:round}
 .lab .lbl{font-size:13px;font-weight:600;fill:#1f2a24;paint-order:stroke;stroke:#fff;stroke-width:3.4;stroke-linejoin:round}
 .lab .lbl2{font-size:13px;font-weight:800;fill:#0b1310;paint-order:stroke;stroke:#fff;stroke-width:4;stroke-linejoin:round}
 .lab .glbl{font-size:12.5px;font-weight:800;paint-order:stroke;stroke:#fff;stroke-width:3}
-.lab .dot{fill:#fff;stroke-width:2.6}
+.lab .dot{fill:#0f6b4a;stroke:#fff;stroke-width:1.6}
 .lab .eqd{fill:#0b1310;stroke:#fff;stroke-width:2}
 .lab .chip{fill:#fff;stroke:#0b1310;stroke-width:1.3}
 .lab .chipt{font-size:13px;font-weight:800;fill:#0b1310}
@@ -368,6 +368,13 @@ function renderMarket(svg,s,o){
     svg.appendChild(svgEl("line",{x1:X0,y1:Y(s.P),x2:X(qend),y2:Y(s.P),class:"price"}));
     if(!o.shade){
       var pl=svgEl("text",{x:X0+8,y:Y(s.P)-9,class:"lbl2"});pl.textContent=fmt(s.P)+" ج.م";svg.appendChild(pl);
+    }
+    if(!o.eq){
+      var qm=qd(s.P,s);
+      svg.appendChild(svgEl("line",{x1:X(qm),y1:Y0,x2:X(qm),y2:Y(s.P),class:"guide"}));
+      svg.appendChild(svgEl("circle",{cx:X(qm),cy:Y(s.P),r:6,class:"eqd"}));
+      valChip(svg,X0-5,Y(s.P),fmt(s.P),"end");
+      valChip(svg,X(qm),Y0+17,fmt(qm),"middle");
     }
   }
   if(o.eq){
