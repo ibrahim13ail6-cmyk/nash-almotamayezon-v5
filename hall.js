@@ -582,7 +582,8 @@ function hlInkInit(){
   const cl=$h("hlInkClr");if(cl)cl.onclick=()=>hlInkClear();
   hlInkPal();setTimeout(hlInkDraw,150);window.addEventListener("resize",()=>{hlInkDraw();hlShotFit()});
   if(!window.__hlFsPop){window.__hlFsPop=1;window.addEventListener("popstate",function(){
-    const box=$h("hlBoardBox");if(box&&box.classList.contains("fs")){box.classList.remove("fs");box.style.paddingBottom="";setTimeout(function(){hlInkDraw();hlAnnoDraw()},80)}
+    if(HLIFS.open||Date.now()-(HLIFS.justClosed||0)<500)return;
+    const box=$h("hlBoardBox");if(box&&box.classList.contains("fs")){box.classList.remove("fs");box.classList.remove("hl-annomode");box.style.paddingBottom="";setTimeout(function(){hlInkDraw();hlShotFit();hlAnnoDraw()},80)}
   })}
 }
 function hlInkPal(){
@@ -690,6 +691,7 @@ function hlImgFsClose(fromPop){
   const ov=$h("hlImgFs");
   if(!ov||!HLIFS.open)return;
   HLIFS.open=0;
+  HLIFS.justClosed=Date.now();
   ov.classList.remove("on");
   const pal=$h("hlPal");
   if(pal&&pal.__home&&pal.__home.parent&&pal.__home.parent.isConnected){
