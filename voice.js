@@ -5,9 +5,9 @@ if(window.__voice)return;window.__voice=1;
 var UID_=function(){return typeof UID!=="undefined"?UID:null};
 var DB=function(){return typeof db!=="undefined"?db:null};
 var STUN=["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"];
-var CFG={on:false,turn:[],turnApi:false};   /* المفتاح بيتقرا من config/voice — يتقفل من غير نشر */
+var CFG={on:false,turn:[],turnApi:false,turnKey:"",turnHost:""};   /* المفتاح بيتقرا من config/voice — يتقفل من غير نشر */
 var LS="agri_voice_cfg";
-try{var c0=JSON.parse(localStorage.getItem(LS)||"null");if(c0&&typeof c0.on==="boolean")CFG=c0}catch(e){}
+try{var c0=JSON.parse(localStorage.getItem(LS)||"null");if(c0&&typeof c0.on==="boolean"){CFG=c0;CFG.turnKey=CFG.turnKey||"";CFG.turnHost=CFG.turnHost||""}}catch(e){}
 
 var bar=null;     /* شريط الصوت تحت */
 var PC={};        /* pairId -> {pc,peer,mode,au,remoteSet,candN} */
@@ -63,26 +63,36 @@ function loadCfg(){
   d.collection("config").doc("voice").get().then(function(s){
     if(!s.exists)return;
     var v=s.data()||{};
-    CFG={on:v.on===true,turn:Array.isArray(v.turn)?v.turn:[],turnApi:v.turnApi===true};
-    try{localStorage.setItem(LS,JSON.stringify(CFG))}catch(e){}
-    if(CFG.turnApi)prefetchTurn();
+    CFG={on:v.on===true,turn:Array.isArray(v.turn)?v.turn:[],turnApi:v.turnApi===true,turnKey:String(v.turnKey||""),turnHost:String(v.turnHost||"")};
+    try{localStorage.setItem(LS,JSON.stringify({on:CFG.on,turn:CFG.turn,turnApi:CFG.turnApi,turnHost:CFG.turnHost}))}catch(e){}
+    if(CFG.turnApi||CFG.turnKey)prefetchTurn();
     sync();
   }).catch(function(){});
 }
 /* ---------- TURN (مطفي لحد ما يتحط مفتاح) ---------- */
 var TURNX=null,TURNP=null;
+function turnNorm(a){
+  return (Array.isArray(a)?a:[]).filter(function(x){return x&&x.urls}).slice(0,12)
+    .map(function(x){return {urls:x.urls,username:x.username,credential:x.credential}});
+}
 function prefetchTurn(){
-  if(!CFG.turnApi)return Promise.resolve([]);
+  if(!CFG.turnApi&&!CFG.turnKey)return Promise.resolve([]);
   if(TURNP)return TURNP;
   TURNP=(function(){
+    if(CFG.turnKey){
+      /* المفتاح المقيّد بالاعتماد: مصرّح استخدامه من الصفحة، وبيرجّع قايمة ICE بس */
+      var host=String(CFG.turnHost||"nahnu-elmotamiezoon.metered.live").replace(/^https?:\/\//,"").replace(/\/+$/,"");
+      var url="https://"+host+"/api/v1/turn/credentials?apiKey="+encodeURIComponent(CFG.turnKey);
+      return fetch(url,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){
+        TURNX=turnNorm(Array.isArray(j)?j:((j&&j.iceServers)||[]));return TURNX;
+      }).catch(function(){TURNX=[];return TURNX});
+    }
     var tokP;
     try{tokP=firebase.auth().currentUser.getIdToken()}catch(e){tokP=Promise.reject(e)}
     return tokP.then(function(t){
       return fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t}});
     }).then(function(r){return r.ok?r.json():null}).then(function(j){
-      var a=(j&&j.iceServers)||[];
-      TURNX=a.filter(function(x){return x&&x.urls}).map(function(x){return {urls:x.urls,username:x.username,credential:x.credential}});
-      return TURNX;
+      TURNX=turnNorm((j&&j.iceServers)||[]);return TURNX;
     }).catch(function(){TURNX=[];return TURNX});
   })();
   return TURNP;
@@ -462,5 +472,5 @@ setInterval(function(){
   watchIncoming();
 },2000);
 window.addEventListener("beforeunload",function(){try{dropAll()}catch(e){}});
-window.VOICE={cfg:function(){return CFG},on:function(){return CFG.on}};
+window.VOICE={cfg:function(){return {on:CFG.on,turn:CFG.turn,turnApi:CFG.turnApi,turnHost:CFG.turnHost,hasKey:!!CFG.turnKey}},on:function(){return CFG.on}};
 })();
