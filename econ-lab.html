@@ -83,6 +83,34 @@
 .lab .fcap{font-size:12px;color:var(--mut);line-height:1.7;padding:5px 6px 3px}
 .lab .fcap b{color:var(--pri2)}
 .lab .fcap .bad{color:#b91c1c;font-weight:bold}
+.lab .start{background:color-mix(in srgb,var(--pri) 7%,var(--card));border:1.5px solid color-mix(in srgb,var(--pri) 32%,var(--line));border-radius:16px;padding:14px;margin:8px 0 14px}
+.lab .start h2{font-size:17px;margin:0 0 6px;color:var(--pri2)}
+.lab .start p{font-size:12.5px;color:var(--mut);line-height:1.7;margin:0 0 10px}
+.lab .startgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.lab .startgrid button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 8px;font-size:12.5px;font-weight:bold;font-family:inherit;cursor:pointer;text-align:right;line-height:1.45}
+.lab .startgrid button:active{transform:scale(.98)}
+.lab .primary{width:100%;border:0;background:var(--pri);color:#fff;border-radius:12px;padding:11px;font-size:13.5px;font-weight:bold;font-family:inherit;cursor:pointer}
+.lab .ghost{width:100%;border:1.5px solid var(--line);background:transparent;color:var(--mut);border-radius:12px;padding:9px;font-size:12.5px;font-family:inherit;cursor:pointer;margin-top:8px}
+.lab .guide{position:sticky;top:6px;z-index:7;background:var(--card);border:2px solid var(--pri);border-radius:16px;padding:12px;margin:8px 0 14px;box-shadow:0 6px 18px rgba(20,35,27,.09)}
+.lab .guide.hide,.lab .start.hide{display:none}
+.lab .guide .gh{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--mut);margin-bottom:7px;gap:8px}
+.lab .guide .gx{border:0;background:transparent;font-size:20px;color:var(--mut);cursor:pointer;line-height:1;padding:0 2px}
+.lab .guide h4{margin:0 0 6px;font-size:15px;color:var(--pri2)}
+.lab .guide p{font-size:13px;line-height:1.85;margin:0 0 10px}
+.lab .clipbox{display:flex;gap:10px;align-items:center;border:1.5px dashed var(--ac);border-radius:12px;padding:12px;background:color-mix(in srgb,var(--ac) 7%,var(--card));margin-bottom:10px}
+.lab .clipbox .ic{width:34px;height:34px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto}
+.lab .clipbox b{display:block;font-size:12.5px;color:var(--ink);margin-bottom:2px}
+.lab .clipbox span{font-size:11.5px;color:var(--mut);line-height:1.65;display:block}
+.lab .grow{display:flex;gap:8px;margin-top:4px}
+.lab .grow button{flex:1;border:1.5px solid var(--pri);background:var(--pri);color:#fff;border-radius:11px;padding:9px 6px;font-size:12.5px;font-weight:bold;font-family:inherit;cursor:pointer}
+.lab .grow button.sec{background:var(--card);color:var(--pri2)}
+.lab .dots{display:flex;gap:5px}
+.lab .dots i{width:7px;height:7px;border-radius:50%;background:var(--line);display:block}
+.lab .dots i.on{background:var(--pri)}
+.lab .sec.flash{outline:3px solid var(--ac);outline-offset:4px;border-radius:14px}
+.lab .gskip{border:1.5px solid var(--line);background:var(--card);color:var(--mut);border-radius:9px;padding:4px 9px;font-size:11.5px;font-family:inherit;font-weight:bold;cursor:pointer}
+.lab .skipbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fffbe8;border:1px solid #f0d98c;border-radius:10px;padding:6px 8px;margin-bottom:9px;font-size:11.5px;color:var(--mut)}
+.lab .skipbar .skj{border:1px solid #d9b74a;background:#fff;border-radius:8px;padding:3px 8px;font-size:11.5px;font-family:inherit;font-weight:bold;color:#8a6d1a;cursor:pointer}
 .lab .credit{font-size:11.5px;opacity:.85;margin-top:6px}
 @media(min-width:600px){.lab .qb{justify-content:flex-start}}
 </style>
@@ -93,6 +121,14 @@
 <button class="back" id="bk" style="margin-bottom:10px">→ رجوع للمنصة</button>
 <div class="card">
 <p class="lead">السكاشن مرتبة زي الدروس، وكل سكشن فيه منحنى واحد وأرقامه. حرّك السلايدر أو دوس على أي نقطة على المنحنى تشوف أرقامها ومعناها، وفي آخر كل سكشن مثال من السوق المصري بتحوّله على المنحنى بضغطة. آخر سكشن هو التكاليف.</p>
+<div class="start" id="start">
+<h2>تبدأ منين؟</h2>
+<p>اختار درس تبدأ منه، وأنا هامشي معاك نقطة نقطة: الشرح، وبعدين فيديو النقطة، وبعدين تجرّبها بنفسك على المنحنى.</p>
+<div class="startgrid" id="startGrid"></div>
+<button class="primary" id="startAll">ابدأ من الأول</button>
+<button class="ghost" id="startFree">أتصفح لوحدي من غير دليل</button>
+</div>
+<div class="guide hide" id="guide"></div>
 <div class="chips" id="chips"></div>
 <div id="secs"></div>
 </div>
@@ -285,7 +321,7 @@ var SECS=[
 ];
 
 /* ================= أدوات البناء ================= */
-var chips=$("chips"),secsBox=$("secs");
+var chips=$("chips"),secsBox=$("secs"),SECAPI=[];
 function readBox(rd,arr){rd.innerHTML=arr.map(function(a){return '<div><span>'+a[0]+'</span><b>'+a[1]+'</b></div>'}).join("")}
 function realBlock(sec,r,after,arg){
   var d=el("details","real");d.open=true;
@@ -359,6 +395,7 @@ function buildMarket(o,i){
     sec.appendChild(qb);
   }
   realBlock(sec,o.real,function(){sync();draw()},s);
+  SECAPI[i]=function(patch){for(var k in patch)s[k]=patch[k];sync();draw()};
   draw();sync();
 }
 
@@ -504,6 +541,7 @@ function buildProd(o,i){
   });
   sec.appendChild(qb);
   realBlock(sec,o.real,function(){syncSliders(defs,pre,function(k){return P2[k]});drawProd()},null);
+  SECAPI[i]=function(patch){if(patch.B!==undefined)P2.B=patch.B;if(patch.R!==undefined)P2.R=patch.R;syncSliders(defs,pre,function(k){return P2[k]});drawProd()};
   window.__setB=function(v){P2.B=v;syncSliders(defs,pre,function(k){return P2[k]});drawProd()};
   drawProd();
 }
@@ -577,6 +615,7 @@ function buildCostSec(o,i){
   }
   mkSliders(slBox,pre,defs,function(k){return S2[k]},function(k,v){S2[k]=v},drawCost);
   realBlock(sec,o.real,function(){syncSliders(defs,pre,function(k){return S2[k]});drawCost()},null);
+  SECAPI[i]=function(patch){for(var k in patch)S2[k]=patch[k];syncSliders(defs,pre,function(k){return S2[k]});drawCost()};
   drawCost();
 }
 
@@ -589,6 +628,114 @@ SECS.forEach(function(o,i){
 SECS.forEach(function(o,i){
   var a=document.createElement("a");a.href="#sec"+(i+1);a.textContent=ar(i+1)+". "+o.t;chips.appendChild(a);
 });
+
+/* ================= الدليل: اختار درس وامشي نقطة نقطة ================= */
+var POINTS=[
+ [{t:"السعر يعلى ← الكمية المطلوبة تقل",text:"منحنى الطلب نازل لتحت: كل ما السعر يعلى، الناس عايزة تشتري أقل. جرّب بنفسك تشوف النقطة بتتحرك على نفس الخط.",patch:{P:16},say:"حرّك سلايدر السعر لـ ١٦ وشوف الكمية المطلوبة نزلت لكام."},
+  {t:"الطلب نفسه بيتزح لما المشترين يزيدوا",text:"لو عدد المشترين زاد (موسم، سوق مزدحم)، الطلب كله بيتحرك لليمين، والتوازن بيطلع بسعر أعلى وكمية أكبر.",patch:{N:85,P:12},say:"زوّد عدد المشترين لـ ٨٥ وشوف المنحنى اتحرك لليمين إزاي."}],
+ [{t:"السعر يعلى ← المنتج عايز يبيع أكتر",text:"منحنى العرض طالع لفوق: كل ما السعر يعلى، المنتج مستعد يبيع كمية أكبر.",patch:{P:16},say:"حرّك السعر لـ ١٦ وشوف الكمية المعروضة زادت."},
+  {t:"التكلفة بتزح منحنى العرض",text:"لو مستلزمات الإنتاج غليت، المنتج بيقلل الكمية عند نفس السعر، فالعرض بيتحرك للشمال والسعر يطلع.",patch:{C:85},say:"ارفع تكلفة مستلزمات الإنتاج لـ ٨٥ وشوف العرض اتحرك فين."}],
+ [{t:"فين نقطة التوازن",text:"التوازن هو النقطة اللي الكمية المطلوبة فيها تساوي الكمية المعروضة. عندها مفيش فايض ولا عجز.",patch:{P:13},say:"خلّي السعر عند ١٣ وشوف الكمية المطلوبة والمعروضة بقوا متساويين."},
+  {t:"فوق التوازن فايض، وتحته عجز",text:"لو السعر أعلى من التوازن، المعروض أكبر من المطلوب فيبقى فايض. لو أقل، يبقى عجز وطوابير.",patch:{P:16},say:"ارفع السعر لـ ١٦ وشوف كلمة فايض ظهرت في القراءة."}],
+ [{t:"حركة على المنحنى بالسعر",text:"تغيّر السعر بيحرّكك على نفس المنحنى: الكمية المطلوبة تتغير، لكن الطلب نفسه ما اتحركش.",patch:{P:16},say:"حرّك السعر لـ ١٦ وشوف النقطة نزلت على نفس الخط، والخط الأخضر ثابت مكانه."},
+  {t:"إزاحة المنحنى بالدخل",text:"تغيّر الدخل أو سعر سلعة تانية بيزح المنحنى نفسه لليمين أو الشمال. ده مش حركة على الخط، ده تغيّر في الطلب.",patch:{I:85},say:"زوّد الدخل لـ ٨٥ وشوف المنحنى الأخضر نفسه اتحرك عن الخط المتقطع."}],
+ [{t:"طلب مرن: الكمية بتتأثر بالسعر بسرعة",text:"لو الطلب مرن (أكبر من ١)، رفع السعر بيقلل الكمية بنسبة أكبر، والإيراد الكلي بيقل.",patch:{E:2.2,P:10},say:"خلّي الحساسية ٢.٢ وشوف المرونة عند النقطة بقت أكبر من واحد."},
+  {t:"طلب غير مرن: الكمية مش بتتحرك كتير",text:"لو الطلب غير مرن (أقل من ١) زي الدوا والأكل الأساسي، السعر يعلى والكمية تقل شوية بس.",patch:{E:0.5,P:10},say:"خلّي الحساسية ٠.٥ وشوف الكمية بقت شبه ثابتة والمرونة أقل من واحد."}],
+ [{t:"المكمّلة: سعرها يعلى ← طلبنا يقل",text:"الجبنة والعيش بيتاكلوا مع بعض. لو الجبنة غليت، طلب العيش يقل، فالمنحنى بيتحرك للشمال.",patch:{Pc:85},say:"ارفع سعر السلعة المكمّلة لـ ٨٥ وشوف الطلب اتحرك للشمال."},
+  {t:"البديلة: سعرها يعلى ← طلبنا يزيد",text:"القهوة والشاي بدايل. لو القهوة غليت، الناس تحوّل للشاي، فطلب الشاي يزيد والمنحنى يتحرك لليمين.",patch:{Ps:85},say:"ارفع سعر السلعة البديلة لـ ٨٥ وشوف الطلب اتحرك لليمين."}],
+ [{t:"كل كيس سماد بيزوّد المحصول، بس أقل من اللي قبله",text:"الأرض ثابتة. أول أكياس بتفرق كتير، وبعدين كل كيس بيزوّد محصول أقل من اللي قبله. عند ٦ أكياس بتوصل ٢٠.٤ أردب، والزيادة بتقرب من الصفر.",patch:{B:6},say:"حرّك سلايدر السماد لـ ٦ أكياس وشوف النبات والمنحنى والأرقام مع بعض."},
+  {t:"الكيس الزيادة بيضر",text:"بعد ستة أكياس، السماد الزيادة بيملّح الأرض ويحرّق الجذور، فالمحصول ينقص بدل ما يزيد: ٨ أكياس بتنزّله لـ ١٧.٥ أردب.",patch:{B:8},say:"زوّد لـ ٨ أكياس وشوف النبات بقى بنّي والتربة عليها بقع ملح والمحصول نزل."}],
+ [{t:"التكلفة الثابتة بتتوزّع على الوحدات",text:"الإيجار والرخصة بتتدفع سواء أنتجت ولا لأ. كل ما الكمية تزيد، نصيب الوحدة من الثابتة يقل، فالمتوسطة تنزل الأول.",patch:{Q:6},say:"قلّل الكمية لـ ٦ وشوف التكلفة المتوسطة طلعت، وزوّدها وشوفها بتنزل."},
+  {t:"MC بيقطع AC عند أقل نقطة فيها",text:"التكلفة الحدية (تكلفة آخر وحدة) بتقطع المتوسطة عند أقل نقطة في المتوسطة. بعد كده المتوسطة تبدأ تطلع تاني.",patch:{Q:14},say:"خلّي الكمية ١٤ وشوف نقطة تقاطع MC مع AC."}]
+];
+var PID=[
+ ["sec1-price-down","sec1-demand-shift"],
+ ["sec2-price-up","sec2-cost-shift"],
+ ["sec3-equilibrium","sec3-surplus-shortage"],
+ ["sec4-movement","sec4-shift"],
+ ["sec5-elastic","sec5-inelastic"],
+ ["sec6-complement","sec6-substitute"],
+ ["sec7-fertilizer","sec7-overuse"],
+ ["sec8-fixed-spread","sec8-mc-ac"]
+];
+var G={L:0,P:0,S:0},SKIPPED=[];
+function arDots(n,cur){var s="",i;for(i=0;i<n;i++)s+='<i class="'+(i<=cur?"on":"")+'"></i>';return s}
+function openStart(){$("start").classList.remove("hide");$("guide").classList.add("hide")}
+function closeGuide(){$("guide").classList.add("hide")}
+function startLesson(i){G.L=i;G.P=0;G.S=0;SKIPPED=[];$("start").classList.add("hide");renderGuide()}
+function skipBar(){
+  if(!SKIPPED.length)return "";
+  var h='<div class="skipbar"><span>متخطى:</span>';
+  SKIPPED.forEach(function(k,ix){
+    h+='<button class="skj" data-ix="'+ix+'">درس '+ar(k.l+1)+' · نقطة '+ar(k.p+1)+'</button>';
+  });
+  return h+'</div>';
+}
+function renderGuide(){
+  var pts=POINTS[G.L],p=pts[G.P],o=SECS[G.L],g=$("guide"),h="";
+  h+='<div class="gh"><span>الدرس '+ar(G.L+1)+' من ٨ · '+o.t+' · النقطة '+ar(G.P+1)+' من '+ar(pts.length)+'</span><span class="dots">'+arDots(3,G.S)+'</span><button class="gskip" id="gskip">تخطي</button><button class="gx" id="gx">×</button></div>';
+  h+=skipBar();
+  h+='<h4>'+p.t+'</h4>';
+  if(G.S===0){
+    h+='<p>'+p.text+'</p><div class="grow"><button id="gnext">التالي: فيديو النقطة</button><button class="sec" id="gclose">اقفل الدليل</button></div>';
+  }else if(G.S===1){
+    h+='<div class="clipbox" data-clip="point-'+PID[G.L][G.P]+'"><div class="ic">▶</div><div><b>مكان فيديو النقطة دي</b><span>كليب قصير يشرح «'+p.t+'». لسه بيتجهز، ومفيش أي فيديو محمّل على الصفحة دلوقتي.</span></div></div><div class="grow"><button id="gnext">التالي: جرّبها بنفسك</button><button class="sec" id="gback">رجوع</button></div>';
+  }else{
+    h+='<p>'+p.say+'</p><div class="grow"><button id="gopen">شوف الجزء التفاعلي</button><button class="sec" id="gnext">'+(G.P+1<pts.length?"النقطة اللي بعدها":"خلص الدرس")+'</button></div>';
+  }
+  g.innerHTML=h;g.classList.remove("hide");
+  $("gx").onclick=closeGuide;
+  if($("gclose"))$("gclose").onclick=closeGuide;
+  if($("gback"))$("gback").onclick=function(){G.S=1;renderGuide()};
+  $("gskip").onclick=function(){
+    SKIPPED.push({l:G.L,p:G.P,t:pts[G.P].t});
+    advance();
+  };
+  Array.prototype.forEach.call(g.querySelectorAll(".skj"),function(b){
+    b.onclick=function(){
+      var ix=+b.getAttribute("data-ix"),k=SKIPPED[ix];
+      SKIPPED.splice(ix,1);
+      G.L=k.l;G.P=k.p;G.S=0;renderGuide();
+    };
+  });
+  if($("gopen"))$("gopen").onclick=function(){
+    SECAPI[G.L](p.patch);
+    var el=$("sec"+(G.L+1));
+    if(el){
+      el.scrollIntoView({behavior:"smooth",block:"center"});
+      setTimeout(function(){var tp=el.getBoundingClientRect().top;if(tp<-40||tp>window.innerHeight*0.7)el.scrollIntoView({block:"center"})},650);
+      el.classList.add("flash");setTimeout(function(){el.classList.remove("flash")},2600);
+    }
+  };
+  if($("gnext"))$("gnext").onclick=function(){
+    if(G.S<2){G.S++;renderGuide();return}
+    advance();
+  };
+}
+function advance(){
+  var pts=POINTS[G.L];
+  if(G.P+1<pts.length){G.P++;G.S=0;renderGuide();return}
+  if(G.L+1<SECS.length){G.L++;G.P=0;G.S=0;renderGuide();return}
+  closeGuide();openStart();
+}
+function buildStart(){
+  var box=$("startGrid");
+  box.innerHTML="";
+  SECS.forEach(function(o,i){
+    var b=el("button",null,ar(i+1)+". "+o.t);
+    b.onclick=function(){startLesson(i)};
+    box.appendChild(b);
+  });
+  $("startAll").onclick=function(){startLesson(0)};
+  $("startFree").onclick=function(){$("start").classList.add("hide")};
+  var c=document.createElement("a");
+  c.href="#start";c.textContent="الدليل";c.onclick=function(e){e.preventDefault();openStart();window.scrollTo({top:0,behavior:"smooth"})};
+  chips.insertBefore(c,chips.firstChild);
+}
+window.__guide=function(l,p,s){G.L=l;G.P=p;G.S=s;$("start").classList.add("hide");renderGuide()};
+window.__skip=function(l,p){G.L=l;G.P=p;G.S=0;SKIPPED.push({l:l,p:p,t:POINTS[l][p].t});advance()};
+buildStart();
+
 $("bk").addEventListener("click",function(){location.href="index.html"});
 })();
 </script>
