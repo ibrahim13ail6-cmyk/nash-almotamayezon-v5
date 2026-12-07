@@ -64,12 +64,18 @@ const HL_CSS=`
 .hl-mecode{direction:ltr;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:1.55rem;letter-spacing:.14em;color:var(--pri);user-select:all;-webkit-user-select:all;margin:4px 0 6px}
 .hl-fr{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin:6px 0;font-weight:800;color:var(--ink)}
 .hl-empty{color:var(--mut);text-align:center;padding:16px 6px;font-weight:700}
+.hl-inkwrap{background:#fff;border:2px solid var(--line);border-radius:14px;margin:8px 0 0;overflow:hidden;touch-action:none}
+.hl-inkwrap canvas{display:block;width:100%;height:210px;touch-action:none;cursor:crosshair}
+.hl-pal{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;margin:6px 0 0;overflow-x:auto}
+.hl-sw{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:#fff;cursor:pointer;font:inherit;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.hl-sw.on{border-color:var(--pri);box-shadow:0 0 0 3px rgba(27,127,92,.18)}
+.hl-sw.wide{width:auto;border-radius:12px;padding:0 10px;gap:4px}
 .hl-room.hl-flash{box-shadow:0 0 0 3px #f59e0b,0 0 18px rgba(245,158,11,.55);animation:hlPulse .8s ease-in-out 2}
 @keyframes hlPulse{0%,100%{box-shadow:0 0 0 3px #f59e0b}50%{box-shadow:0 0 0 6px rgba(245,158,11,.35)}}
 `;
 (function(){const s=document.createElement("style");s.textContent=HL_CSS;document.head.appendChild(s)})();
 
-let HL={code:"",hall:null,seats:{},knock:{},mine:null,board:[],chat:[],unsubs:[],tick:null,beat:0,tab:"board",img:"",shell:"",sigS:"",sigK:"",sigP:"",subK:0,subB:0,subC:0,closing:0,autoKnock:0,seenK:""};
+let HL={code:"",hall:null,seats:{},knock:{},mine:null,board:[],chat:[],ink:[],inkSub:0,unsubs:[],tick:null,beat:0,tab:"board",img:"",shell:"",sigS:"",sigK:"",sigP:"",subK:0,subB:0,subC:0,closing:0,autoKnock:0,seenK:""};
 
 function $h(id){return document.getElementById(id)}
 function hlStop(){
@@ -78,7 +84,7 @@ function hlStop(){
   if(HL.kRetry){clearTimeout(HL.kRetry);HL.kRetry=0}
   HL.subK=HL.subB=HL.subC=0;
 }
-function hlReset(){hlStop();HL={code:"",hall:null,seats:{},knock:{},mine:null,board:[],chat:[],unsubs:[],tick:null,beat:0,tab:"board",img:"",shell:"",sigS:"",sigK:"",sigP:"",subK:0,subB:0,subC:0,closing:0}}
+function hlReset(){hlStop();HL={code:"",hall:null,seats:{},knock:{},mine:null,board:[],chat:[],ink:[],inkSub:0,unsubs:[],tick:null,beat:0,tab:"board",img:"",shell:"",sigS:"",sigK:"",sigP:"",subK:0,subB:0,subC:0,closing:0}}
 const hlSeated=()=>!!(HL.seats&&HL.seats[HU()]);
 const hlRef=()=>HD().collection("hall").doc(HL.code);
 
@@ -241,6 +247,11 @@ function hlSubs(){
     if(!HL.subK)hlKnockSub(ref);
     if(!HL.subB){HL.subB=1;const un=ref.collection("board").orderBy("at","desc").limit(40).onSnapshot(s=>{HL.board=[];s.forEach(x=>HL.board.push(Object.assign({id:x.id},x.data()||{})));hlPaint()},()=>{HL.subB=0;try{un()}catch(e){}hlRetry()});HL.unsubs.push(un)}
     if(!HL.subC){HL.subC=1;const un=ref.collection("chat").orderBy("at","desc").limit(60).onSnapshot(s=>{HL.chat=[];s.forEach(x=>HL.chat.push(Object.assign({id:x.id},x.data()||{})));HL.chat.reverse();hlPaint()},()=>{HL.subC=0;try{un()}catch(e){}hlRetry()});HL.unsubs.push(un)}
+    if(!HL.inkSub){HL.inkSub=1;const un=ref.collection("ink").orderBy("at","asc").limit(HL_INK_MAX).onSnapshot(s=>{
+      const rows=[];s.forEach(x=>rows.push(Object.assign({id:x.id},x.data()||{})));
+      const keep=[];rows.forEach(r=>{if(r.c==="clear"){keep.length=0;return}keep.push(r)});
+      HL.ink=keep;hlInkDraw();
+    },()=>{HL.inkSub=0;try{un()}catch(e){}hlRetry()});HL.unsubs.push(un)}
   }
 }
 function hlPrune(){
@@ -416,6 +427,92 @@ function hlPanelHtml(){
   }).join("");
 }
 
+/* ---------- ✏️ أقلام السبورة: رسم حر بيظهر لكل اللي على الطاولة ---------- */
+const HL_INK_ALL=true;               /* كل اللي قاعدين يرسموا — خليها false لو عايز المالك بس */
+const HL_INK_MAX=200;                /* أقصى عدد خطوط بنحمّلها */
+let INK={col:"#111827",erase:false,pen:null,ctx:null,ready:false};
+function hlInkCanDraw(){
+  if(!hlSeated())return false;
+  if(HL_INK_ALL)return true;
+  return !!HL.hall&&String(HL.hall.host||"")===String(HU());
+}
+function hlInkQ(v){return Math.max(0,Math.min(1000,Math.round(v*1000)))}
+function hlInkInit(){
+  const c=$h("hlInkC"),wrap=$h("hlInkWrap");if(!c||!wrap)return;
+  INK.ctx=c.getContext("2d");
+  const fit=()=>{
+    const w=wrap.clientWidth||320,h=wrap.clientHeight||210,dpr=Math.min(2,window.devicePixelRatio||1);
+    if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+    INK.w=w;INK.h=h;INK.dpr=dpr;INK.ready=true;hlInkDraw();
+  };
+  fit();setTimeout(fit,120);window.addEventListener("resize",fit);
+  [].slice.call(document.querySelectorAll("#hlPal .hl-sw[data-col]")).forEach(b=>{
+    b.onclick=()=>{INK.col=b.getAttribute("data-col");INK.erase=false;hlInkPal()};
+  });
+  const er=$h("hlInkEr");if(er)er.onclick=()=>{INK.erase=!INK.erase;hlInkPal()};
+  const cl=$h("hlInkClr");if(cl)cl.onclick=()=>hlInkClear();
+  hlInkPal();
+  const pos=e=>{const r=c.getBoundingClientRect();const x=(e.clientX-r.left)/Math.max(1,r.width);const y=(e.clientY-r.top)/Math.max(1,r.height);return [hlInkQ(x),hlInkQ(y)]};
+  c.addEventListener("pointerdown",e=>{
+    if(!hlInkCanDraw()){HSAY("لازم تكون قاعد على الطاولة عشان ترسم.");return}
+    if(e.pointerType==="mouse"&&e.button!==0)return;
+    try{c.setPointerCapture(e.pointerId)}catch(x){}
+    INK.pen={c:INK.erase?"#ffffff":INK.col,w:INK.erase?14:4,pts:[pos(e)]};
+    hlInkSeg(INK.pen);e.preventDefault();
+  });
+  c.addEventListener("pointermove",e=>{
+    if(!INK.pen)return;
+    const p=pos(e),q=INK.pen.pts[INK.pen.pts.length-1];
+    if(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])<4)return;
+    INK.pen.pts.push(p);hlInkSeg(INK.pen,true);e.preventDefault();
+  });
+  const end=()=>{
+    const pen=INK.pen;INK.pen=null;
+    if(!pen||pen.pts.length<2)return;
+    hlInkSend(pen);
+  };
+  c.addEventListener("pointerup",end);c.addEventListener("pointercancel",end);
+}
+function hlInkPal(){
+  [].slice.call(document.querySelectorAll("#hlPal .hl-sw[data-col]")).forEach(b=>{
+    b.className="hl-sw"+((!INK.erase&&b.getAttribute("data-col")===INK.col)?" on":"");
+  });
+  const er=$h("hlInkEr");if(er)er.className="hl-sw"+(INK.erase?" on":"");
+}
+function hlInkXY(p){return [p[0]/1000*(INK.w||1),p[1]/1000*(INK.h||1)]}
+function hlInkSeg(pen,last){
+  const ctx=INK.ctx;if(!ctx||!INK.ready)return;
+  ctx.save();ctx.strokeStyle=pen.c;ctx.lineWidth=(pen.w/760)*(INK.w||1)*1.6;ctx.lineCap="round";ctx.lineJoin="round";
+  const a=pen.pts[last?pen.pts.length-2:pen.pts.length-1],b=pen.pts[pen.pts.length-1];
+  if(!a||!b){ctx.restore();return}
+  const A=hlInkXY(a),B=hlInkXY(b);
+  ctx.beginPath();ctx.moveTo(A[0]*INK.dpr,A[1]*INK.dpr);ctx.lineTo(B[0]*INK.dpr,B[1]*INK.dpr);ctx.stroke();ctx.restore();
+}
+function hlInkDraw(){
+  const ctx=INK.ctx;if(!ctx||!INK.ready)return;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#ffffff";ctx.fillRect(0,0,INK.ctx.canvas.width,INK.ctx.canvas.height);ctx.restore();
+  (HL.ink||[]).forEach(st=>{
+    const pts=String(st.pts||"").split(" ").filter(Boolean).map(v=>v.split(",").map(Number));
+    if(pts.length<2)return;
+    ctx.save();ctx.strokeStyle=st.c||"#111827";ctx.lineWidth=(Number(st.w)||4)/760*(INK.w||1)*1.6;ctx.lineCap="round";ctx.lineJoin="round";
+    ctx.beginPath();
+    pts.forEach((p,i)=>{const q=hlInkXY(p);if(i===0)ctx.moveTo(q[0]*INK.dpr,q[1]*INK.dpr);else ctx.lineTo(q[0]*INK.dpr,q[1]*INK.dpr)});
+    ctx.stroke();ctx.restore();
+  });
+}
+async function hlInkSend(pen){
+  const ref=hlRef();if(!ref)return;
+  const pts=pen.pts.slice(0,120).map(p=>p[0]+","+p[1]).join(" ").slice(0,2000);
+  try{await ref.collection("ink").add({uid:HU(),pts:pts,c:pen.c,w:pen.w,at:Date.now()})}
+  catch(e){HSAY(e&&e.code==="permission-denied"?"مش مسموح ترسم دلوقتي.":"الرسمة مش راحت، جرّب تاني.")}
+}
+async function hlInkClear(){
+  if(!hlInkCanDraw())return;
+  const ref=hlRef();if(!ref)return;
+  try{await ref.collection("ink").add({uid:HU(),pts:"",c:"clear",w:0,at:Date.now()})}
+  catch(e){HSAY("مش قادر أمسح السبورة.")}
+}
+
 /* ---------- 🛎️ تنبيه صاحبك إن القاعة فتحت ---------- */
 async function hlFriends(){
   if(!HOK())return null;
@@ -502,6 +599,15 @@ function hlShell(){
   </div>
   <div id="hlKnockList"></div>
   <div class="hl-tabs"><button id="hlTb">📋 السبورة</button><button id="hlTc">💬 الشات</button></div>
+  <div class="hl-inkwrap" id="hlInkWrap"><canvas id="hlInkC"></canvas></div>
+  <div class="hl-pal" id="hlPal">
+    <button class="hl-sw on" data-col="#111827" style="background:#111827" aria-label="أسود"></button>
+    <button class="hl-sw" data-col="#dc2626" style="background:#dc2626" aria-label="أحمر"></button>
+    <button class="hl-sw" data-col="#1b7f5c" style="background:#1b7f5c" aria-label="أخضر"></button>
+    <button class="hl-sw" data-col="#2563eb" style="background:#2563eb" aria-label="أزرق"></button>
+    <button class="hl-sw" id="hlInkEr" aria-label="مسّاحة">🧽</button>
+    <button class="hl-sw wide" id="hlInkClr" aria-label="مسح الكل">🗑 مسح</button>
+  </div>
   <div id="hlPanel"></div>
   <div class="hl-compose">
     <textarea id="hlTx" maxlength="400" placeholder="اكتب سؤالك لأهل الطاولة…"></textarea>
@@ -516,6 +622,7 @@ function hlShell(){
   $h("hlWp").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("تعالى نذاكر مع بعض في قاعة «"+(HL.hall.title||"قاعة مذاكرة")+"» على منصة نحن المتميزين 🌱\nكود القاعة: "+HSHOW(HL.code)),"_blank");
   $h("hlTb").onclick=()=>{HL.tab="board";HL.sigP="";hlPaint()};
   $h("hlTc").onclick=()=>{HL.tab="chat";HL.sigP="";hlPaint()};
+  hlInkInit();
   $h("hlSend").onclick=()=>hlSend();
   $h("hlPic").onclick=()=>{const f=$h("hlFile");if(f)f.click()};
   $h("hlFile").onchange=e=>{const f=e.target.files&&e.target.files[0];hlPick(f);e.target.value=""};
@@ -538,6 +645,9 @@ function hlPaint(){
     const k=hlKnockHtml();if(k!==HL.sigK){const el=$h("hlKnockList");if(el)el.innerHTML=k;HL.sigK=k;
       el&&el.querySelectorAll("[data-hok]").forEach(b=>b.onclick=()=>hlAnswer(b.dataset.hok,true));
       el&&el.querySelectorAll("[data-hnk]").forEach(b=>b.onclick=()=>hlAnswer(b.dataset.hnk,false));}
+    const iw=$h("hlInkWrap"),ip=$h("hlPal"),showInk=HL.tab==="board";
+    if(iw)iw.style.display=showInk?"":"none";
+    if(ip)ip.style.display=showInk?"":"none";
     const p=hlPanelHtml();if(p!==HL.sigP){const el=$h("hlPanel");if(el)el.innerHTML=p;HL.sigP=p}
     hlKnockAlert();
     const waiting=Object.keys(HL.knock||{}).filter(k=>k!==HU()&&((HL.knock[k]||{}).state==="wait")).length;
