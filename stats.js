@@ -119,6 +119,21 @@ const css=`
 .stp .bt{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;padding:11px 14px;border-radius:99px;border:1px solid var(--acc);background:var(--acc);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer}
 .stp .bt.alt{background:transparent;color:var(--acc)}
 .stp .msg{font-size:13px;color:var(--mut);text-align:center}
+.stp .dplan{display:flex;gap:10px;align-items:flex-start;background:var(--w);border:1px solid var(--ln);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.stp .dplan>i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.stp .dplan .dpbody{flex:1;min-width:0}
+.stp .dplan span{display:block;font-size:13.5px;line-height:1.65}
+.stp .dplbtn{margin-top:9px;border:0;background:var(--acc);color:#fff;border-radius:99px;padding:8px 16px;font-size:12.5px;font-weight:800;cursor:pointer}
+.stp .dtodo{background:var(--w);border:1px solid var(--ln);border-radius:18px;padding:4px 14px;margin-bottom:8px}
+.stp .dtrow{padding:12px 0;border-bottom:1px solid var(--ln)}
+.stp .dtrow:last-child{border-bottom:0}
+.stp .dth{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;margin-bottom:4px}
+.stp .dtchip{font-size:10.5px;font-weight:800;border-radius:99px;padding:2px 8px;background:rgba(109,31,44,.1);color:var(--acc)}
+.stp .dtchip.none{background:rgba(0,0,0,.06);color:var(--mut)}
+.stp .dtm{font-size:12.5px;color:var(--mut);line-height:1.7}
+.stp .dtb{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.stp .dtb button{border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:99px;padding:7px 14px;font-size:12.5px;font-weight:800;cursor:pointer}
+.stp .dtb button.ghost{background:transparent;color:var(--acc)}
 @keyframes stIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes stUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 `;
@@ -170,6 +185,24 @@ async function openStats(){
  const avg5=(()=>{const r=hist.slice(-5).filter(h=>h.n).map(h=>h.sc/h.n);return r.length?r.reduce((x,y)=>x+y,0)/r.length:null})();
  const ic={chart:'<svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 16V9m4 7V6m4 10v-4"/></svg>',target:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/></svg>',clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="M12 4l2.3 4.8 5.2.7-3.8 3.6.9 5.1L12 15.8 7.4 18.2l.9-5.1L4.5 9.5l5.2-.7z"/></svg>'};
  const chartBars=hist.slice(-12).map((h,i,arr)=>{const p=h.n?Math.round(h.sc/h.n*100):0;return '<div class="dbar'+(i===arr.length-1?' last':'')+'"><i style="--h:'+Math.max(3,p)+'%"></i></div>'}).join("");
+const drill=a=>{const M=(a.miss||[]).slice(0,15);const bank=M.map(m=>[m.q].concat(m.o));quiz(a.s,["🎯 تدريب نقاط ضعفي – "+a.s,bank.map((_,i)=>i),bank,0,bank.length*60])};
+ const shortU=t=>E(String(t).replace(/\s*\(.*?\)\s*$/,""));
+ const plan=[];
+ {const sorted=started.slice().sort((a,b)=>a.pct-b.pct);
+  const wu=(()=>{for(const a of sorted){if(a.weakUnits&&a.weakUnits.length)return{a,u:a.weakUnits[0]}}return null})();
+  const wm=sorted.filter(a=>a.miss&&a.miss.length)[0]||null;
+  const zr=A.filter(a=>!a.cnt&&a.total)[0]||null;
+  if(wu)plan.push({t:`ذاكر «${shortU(wu.u.u)}» من ${E(wu.a.s)} — نسبتك فيها ${pc(wu.u.pct)}`,b:"افتح اختبارات "+wu.a.s,k:"q",s:wu.a.s});
+  if(wm)plan.push({t:`اعمل تدريب على نقاط ضعفك في ${E(wm.s)} (${AR(Math.min(wm.miss.length,15))} سؤال)`,b:"ابدأ التدريب",k:"d",s:wm.s});
+  if(zr)plan.push({t:`${E(zr.s)} لسه ما بدأتش — اعمل أول اختبار فيها`,b:"افتح الاختبارات",k:"q",s:zr.s});
+  if(plan.length<3&&mins<45){const t0=(sorted[0]||A[0]);if(t0)plan.push({t:`مذاكرتك على المنصة ${AR(Math.round(mins))} دقيقة — خصص ${AR(20)} دقيقة النهارده في ${E(t0.s)}`,b:"افتح المادة",k:"q",s:t0.s})}
+  plan.splice(3)}
+ const planHtml=`<div class="stsec">خطة النهارده</div>`+(plan.length?plan.map((p,i)=>`<div class="dplan"><i>${AR(i+1)}</i><div class="dpbody"><span>${p.t}</span><button class="dplbtn" data-plan="${i}">${p.b}</button></div></div>`).join(""):`<div class="stpr"><i>١</i><span>ابدأ أول اختبار وسيبني لك خطة هنا.</span></div>`);
+ const todoHtml=`<div class="stsec">المفروض تذاكره</div><div class="dtodo">`+A.slice().sort((a,b)=>{const pa=a.pct==null?-1:a.pct,pb=b.pct==null?-1:b.pct;return pa-pb}).map(a=>{
+  const cov=a.total?Math.round(a.done/a.total*100):0;
+  const left=(a.untried||[]).slice(0,2).map(t=>"«"+shortU(t)+"»").join(" ، ");
+  const weak=(a.weakUnits||[])[0];
+  return `<div class="dtrow"><div class="dth">${E(a.s)}<span class="dtchip${a.pct==null?" none":""}">${a.pct==null?"لسه مبَدأتش":pc(a.pct)}</span></div><div class="dtm">غطيت ${AR(a.done)} من ${AR(a.total)} اختبار (${AR(cov)}٪)${weak?` · أضعف وحدة: «${shortU(weak.u)}» ${pc(weak.pct)}`:""}${left?` · فاضل: ${left}`:""}</div><div class="dtb"><button data-dt="${E(a.s)}">اختبارات ${E(a.s)}</button>${(a.miss&&a.miss.length)?`<button class="ghost" data-dtd="${E(a.s)}">تدريب نقاط ضعفي</button>`:""}</div></div>`}).join("")+`</div>`;
  const html=`<div class="stp">
   <div class="dhero">
     <div>
@@ -180,6 +213,7 @@ async function openStats(){
     </div>
     <div class="dring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="fg" id="stfg" cx="50" cy="50" r="42"/></svg><b><span class="cu" data-v="${T.pct==null?0:Math.round(T.pct*100)}">0</span>٪</b></div>
   </div>
+  ${planHtml}
   <div class="dstats">
     <div class="dstat"><div class="di">${ic.chart}</div><span class="dlab">محاولات الاختبار</span><b class="dnum cu" data-v="${T.cnt}">0</b>${dAtt?`<span class="dchip">${dAtt>0?"+":""}${AR(dAtt)} آخر ٧ أيام</span>`:`<span class="dchip neu">لا تغيير هذا الأسبوع</span>`}<span class="dcap">آخر ${AR(Math.min(hist.length,12))} محاولة</span>${spark(scoreSeries)}</div>
     <div class="dstat"><div class="di">${ic.target}</div><span class="dlab">تغطية الاختبارات</span><b class="dnum"><span class="cu" data-v="${Math.round(T.cov*100)}">0</span>٪</b><span class="dchip neu">${AR(startedN)} من ${AR(A.length)} مواد</span><span class="dcap">الاختبارات المنجزة لكل مادة</span>${spark(covSeries)}</div>
@@ -193,6 +227,7 @@ async function openStats(){
     <div class="dlegend"><span>الأقدم</span><span>الأحدث</span></div>
   </div>
   ${studyHtml}
+  ${todoHtml}
   <div class="stsec">أولوياتك الآن</div>
   ${pri.map((p,i)=>`<div class="stpr"><i>${i+1}</i><span>${p[1]}</span></div>`).join("")}
   <div class="stsec">تقرير كل مادة</div>
@@ -214,6 +249,9 @@ async function openStats(){
   root.querySelectorAll(".cu").forEach(el=>{const v=+el.dataset.v,t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/1200);el.textContent=AR(Math.round(v*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})},80));
  root.querySelectorAll(".sts").forEach(c=>c.querySelector(".sth").onclick=()=>c.classList.toggle("open"));
  root.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>quizList(A[+b.dataset.q].s));
+ root.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{const p=plan[+b.dataset.plan];if(!p)return;if(p.k==="d"){const a=A.find(x=>x.s===p.s);if(a)drill(a)}else quizList(p.s)});
+ root.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>quizList(b.dataset.dt));
+ root.querySelectorAll("[data-dtd]").forEach(b=>b.onclick=()=>{const a=A.find(x=>x.s===b.dataset.dtd);if(a)drill(a)});
  root.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const a=A[+b.dataset.d],M=a.miss.slice(0,15);
   const bank=M.map(m=>[m.q].concat(m.o));quiz(a.s,["🎯 تدريب نقاط ضعفي – "+a.s,bank.map((_,i)=>i),bank,0,bank.length*60])});
  const ms=document.getElementById("stms"),mk=()=>textPDF(pdfLines(A,T));
