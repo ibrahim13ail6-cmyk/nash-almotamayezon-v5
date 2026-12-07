@@ -65,6 +65,18 @@ const HL_CSS=`
 .hl-fr{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin:6px 0;font-weight:800;color:var(--ink)}
 .hl-empty{color:var(--mut);text-align:center;padding:16px 6px;font-weight:700}
 .hl-inkwrap{background:#fff;border:2px solid var(--line);border-radius:14px;margin:8px 0 0;overflow:hidden;touch-action:none}
+.hl-fsbar{display:flex;align-items:center;gap:8px;margin:8px 0 0}
+.hl-fsbar b{flex:1;font-size:.82rem;font-weight:800;color:var(--ink)}
+.hl-fsbar button{flex:0 0 auto;min-height:36px;padding:0 12px}
+#hlFsExit{display:none}
+.hl-boardbox.fs{position:fixed;inset:0;z-index:9000;background:var(--bg);padding:6px 8px 92px;display:flex;flex-direction:column;overflow:hidden}
+.hl-boardbox.fs .hl-fsbar{flex:0 0 auto}
+.hl-boardbox.fs #hlFsExit{display:inline-block}
+.hl-boardbox.fs #hlFsBtn{display:none}
+.hl-boardbox.fs .hl-inkwrap{flex:1 1 auto;min-height:36vh;margin:6px 0 0}
+.hl-boardbox.fs .hl-inkwrap canvas{height:100%}
+.hl-boardbox.fs .hl-pal{flex:0 0 auto}
+.hl-boardbox.fs #hlPanel{flex:0 1 auto;overflow-y:auto;max-height:32vh}
 .hl-inkwrap canvas{display:block;width:100%;height:210px;touch-action:none;cursor:crosshair}
 .hl-shot{position:relative;display:block;margin-top:6px;max-width:100%}
 .hl-shot img{display:block;width:100%;height:auto;border-radius:10px}
@@ -546,6 +558,9 @@ function hlInkInit(){
   const er=$h("hlInkEr");if(er)er.onclick=()=>{INK.erase=!INK.erase;if(INK.erase)INK.tool="p";hlInkPal()};
   const cl=$h("hlInkClr");if(cl)cl.onclick=()=>hlInkClear();
   hlInkPal();setTimeout(hlInkDraw,150);window.addEventListener("resize",hlInkDraw);
+  if(!window.__hlFsPop){window.__hlFsPop=1;window.addEventListener("popstate",function(){
+    const box=$h("hlBoardBox");if(box&&box.classList.contains("fs")){box.classList.remove("fs");box.style.paddingBottom="";setTimeout(function(){hlInkDraw();hlAnnoDraw()},80)}
+  })}
 }
 function hlInkPal(){
   [].slice.call(document.querySelectorAll("#hlPal .hl-sw[data-col]")).forEach(b=>{
@@ -564,6 +579,22 @@ function hlAnnoToggle(bid){
   all.forEach(s=>s.classList.remove("on"));
   if(on){sh.classList.add("on");HSAY("تقدر ترسم على الصورة دلوقتي — اختار القلم أو أي شكل")}
   hlAnnoDraw();
+}
+function hlFsOn(on){
+  const box=$h("hlBoardBox");if(!box)return;
+  if(on){
+    box.classList.add("fs");
+    const bar=document.querySelector(".vx-bar");
+    const bh=bar?Math.min(180,Math.round(bar.getBoundingClientRect().height)+14):12;
+    box.style.paddingBottom=Math.max(12,bh+8)+"px";
+    try{if(!(history.state&&history.state.hlFs))history.pushState({hlFs:1},"")}catch(e){}
+    setTimeout(()=>{hlInkDraw();hlAnnoDraw()},80);
+  }else{
+    box.classList.remove("fs");
+    box.style.paddingBottom="";
+    setTimeout(()=>{hlInkDraw();hlAnnoDraw()},80);
+    try{if(history.state&&history.state.hlFs)history.back()}catch(e){}
+  }
 }
 function hlAnnoInit(){
   [].slice.call(document.querySelectorAll("#hlPanel .hl-anno")).forEach(cv=>hlBindSurface(cv,cv.getAttribute("data-anno")||""));
@@ -671,6 +702,8 @@ function hlShell(){
   </div>
   <div id="hlKnockList"></div>
   <div class="hl-tabs"><button id="hlTb">📋 السبورة</button><button id="hlTc">💬 الشات</button></div>
+  <div class="hl-boardbox" id="hlBoardBox">
+  <div class="hl-fsbar"><b>📋 السبورة</b><button class="fr-b" id="hlFsExit" aria-label="رجوع">✕ رجوع</button><button class="fr-b" id="hlFsBtn" aria-label="تكبير السبورة">⛶ تكبير</button></div>
   <div class="hl-inkwrap" id="hlInkWrap"><canvas id="hlInkC"></canvas></div>
   <div class="hl-pal" id="hlPal">
     <button class="hl-sw on" data-col="#111827" style="background:#111827" aria-label="أسود"></button>
@@ -685,6 +718,7 @@ function hlShell(){
     <button class="hl-sw wide" id="hlInkClr" aria-label="مسح الكل">🗑 مسح</button>
   </div>
   <div id="hlPanel"></div>
+  </div>
   <div class="hl-compose">
     <textarea id="hlTx" maxlength="400" placeholder="اكتب سؤالك لأهل الطاولة…"></textarea>
     <input type="file" id="hlFile" accept="image/*" style="display:none">
@@ -696,6 +730,8 @@ function hlShell(){
   $h("hlCp").onclick=async()=>{try{await navigator.clipboard.writeText(HSHOW(HL.code));HSAY("تم نسخ كود القاعة")}catch(e){HSAY("كود القاعة: "+HSHOW(HL.code))}};
   if($h("hlNudge"))$h("hlNudge").onclick=()=>hlNudge();
   $h("hlWp").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("تعالى نذاكر مع بعض في قاعة «"+(HL.hall.title||"قاعة مذاكرة")+"» على منصة نحن المتميزين 🌱\nكود القاعة: "+HSHOW(HL.code)),"_blank");
+  if($h("hlFsBtn"))$h("hlFsBtn").onclick=()=>hlFsOn(true);
+  if($h("hlFsExit"))$h("hlFsExit").onclick=()=>hlFsOn(false);
   $h("hlTb").onclick=()=>{HL.tab="board";HL.sigP="";hlPaint()};
   $h("hlTc").onclick=()=>{HL.tab="chat";HL.sigP="";hlPaint()};
   hlInkInit();
