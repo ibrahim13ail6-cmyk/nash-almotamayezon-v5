@@ -11,7 +11,7 @@ try{var c0=JSON.parse(localStorage.getItem(LS)||"null");if(c0&&typeof c0.on==="b
 
 var bar=null;     /* شريط الصوت تحت */
 var PC={};        /* pairId -> {pc,peer,mode,au,remoteSet,candN} */
-var MIC=null,MICERR="";
+var MIC=null,MICERR="",MICBUSY=0;
 var CTX={mode:"",code:"",me:"",peers:[],title:""};
 var RINGS={};     /* pairId -> {peer,name} */
 var TABLE=false;  /* صوت الطاولة شغال */
@@ -125,15 +125,24 @@ function vFail(pairId){
 }
 
 /* ---------- الميكروفون ---------- */
+/* الميكروفون: مهلة عشان لو إذن المتصفح علق ميفضلش الزرار ميت من غير رسالة */
 function mic(){
   if(MIC)return Promise.resolve(MIC);
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     MICERR="المتصفح ده مش بيدعم الميكروفون.";return Promise.reject(MICERR)}
-  return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
-    .then(function(st){MIC=st;return st})
-    .catch(function(e){
-      MICERR=(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))?"لازم تسمح بالوصول للميكروفون من إعدادات المتصفح.":"مش قادر أوصل للميكروفون.";
-      toast(MICERR);throw MICERR});
+  MICBUSY=1;MICERR="";
+  var p=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  var guard=new Promise(function(_,rej){setTimeout(function(){rej({name:"TimeoutError"})},15000)});
+  return Promise.race([p,guard]).then(function(st){
+    MICBUSY=0;MIC=st;MICERR="";return st;
+  }).catch(function(e){
+    MICBUSY=0;
+    MICERR=(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))?"لازم تسمح بالوصول للميكروفون من إعدادات المتصفح."
+      :(e&&e.name==="TimeoutError")?"الميكروفون مفتحش. راجع إذن الميكروفون في المتصفح وجرّب تاني."
+      :"مش قادر أوصل للميكروفون.";
+    p.then(function(st){if(MIC!==st){try{st.getTracks().forEach(function(t){t.stop()})}catch(x){}}},function(){});
+    toast(MICERR);render();throw MICERR;
+  });
 }
 function micOn(on){
   if(!MIC)return;
@@ -268,14 +277,37 @@ function sync(){
 }
 
 /* ---------- الواجهة ---------- */
+var ACT={},ACTN=0;
 function btn(label,cls,fn){
   var b=document.createElement("button");b.className="vx-btn "+(cls||"");b.type="button";b.textContent=label;
-  b.onclick=fn;return b;
+  var k="a"+(++ACTN);ACT[k]=fn;b.setAttribute("data-act",k);return b;
+}
+var SIG="";
+function sig(){
+  var ps=(CTX.peers||[]).map(function(p){
+    var id=pairOf(CTX.me,p.uid),E=PC[id];
+    var st=(E&&E.pc)?E.pc.connectionState:"";
+    return p.uid+":"+(p.name||"")+":"+st+":"+(FAIL[id]?"F":"")+":"+(E?1:0);
+  }).join(",");
+  return [CTX.mode,CTX.code,TABLE?1:0,TALK?1:0,PRIV||"",Object.keys(RINGS).sort().join("+"),ps,MICERR||"",MICBUSY?1:0].join("|");
 }
 function render(){
   css();
-  if(!CFG.on||!CTX.mode){if(bar){bar.remove();bar=null}return}
-  if(!bar){bar=document.createElement("div");bar.className="vx-bar";document.body.appendChild(bar)}
+  if(!CFG.on||!CTX.mode){if(bar){bar.remove();bar=null}SIG="";return}
+  if(!bar){
+    bar=document.createElement("div");bar.className="vx-bar";
+    /* مستمع واحد على الشريط: لو الزرار اتغيّر تحت الصباع الضغطة متتوهش */
+    bar.addEventListener("click",function(e){
+      var t=e.target,b=t&&t.closest?t.closest("[data-act]"):null;
+      if(!b||!bar.contains(b))return;
+      var f=ACT[b.getAttribute("data-act")];
+      if(f){try{f()}catch(err){}}
+    });
+    document.body.appendChild(bar);
+  }
+  var S=sig();
+  if(S===SIG&&bar.firstChild)return;
+  SIG=S;ACT={};
   bar.innerHTML="";
   var head=document.createElement("b");
   head.textContent="🎙️ "+(CTX.mode==="hall"?"صوت الطاولة":"صوت الغرفة");
@@ -294,6 +326,8 @@ function render(){
   if(CTX.mode==="hall"){
     if(!TABLE){
       bar.appendChild(btn("🔊 شغّل صوت الطاولة","pri big",function(){startTable()}));
+      if(MICBUSY){var wb=document.createElement("span");wb.className="vx-peer";wb.textContent="بنستنى إذن الميكروفون…";bar.appendChild(wb)}
+      if(MICERR){var fb=document.createElement("div");fb.className="vx-fail";fb.textContent=MICERR;bar.appendChild(fb)}
     }else{
       bar.appendChild(btn("🔇 اقفل صوت الطاولة","on",function(){stopTable()}));
       if(!(CTX.peers||[]).length){
@@ -332,6 +366,7 @@ function render(){
 
 function startTable(){
   unlockAudio();
+  MICERR="";render();
   mic().then(function(){
     TABLE=true;micOn(true);
     (CTX.peers||[]).forEach(function(p){connect("hall",CTX.code,p.uid,"table")});
