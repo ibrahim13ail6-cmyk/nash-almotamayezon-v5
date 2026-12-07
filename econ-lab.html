@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>معمل الاقتصاد التفاعلي – نحن المتميزون</title>
+<link rel="icon" href="logo.jpg">
+<link rel="stylesheet" href="style.css">
+<style>
+.lab main{max-width:640px}
+.lab .lead{font-size:13.5px;color:var(--mut);margin:0 0 10px;line-height:1.75}
+.lab .chips{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin}
+.lab .chips a{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:bold;text-decoration:none}
+.lab .sec{border-top:1.5px solid var(--line);padding:16px 0 4px;scroll-margin-top:10px}
+.lab .sec h3{font-size:16.5px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.lab .sec h3 .n{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:var(--pri);color:#fff;font-size:12.5px;display:flex;align-items:center;justify-content:center}
+.lab .idea{background:color-mix(in srgb,var(--pri) 8%,var(--card));border-right:3px solid var(--pri);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.8;margin:0 0 4px}
+.lab .idea b{color:var(--pri2)}
+.lab .chartwrap{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:6px;margin-top:10px}
+.lab svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.lab .axis{stroke:var(--line);stroke-width:1.2}
+.lab .grid{stroke:var(--line);stroke-width:.6;stroke-dasharray:3 4;opacity:.7}
+.lab .dem{stroke:#1b7f5c;stroke-width:2.6;fill:none;stroke-linecap:round}
+.lab .sup{stroke:#c2410c;stroke-width:2.6;fill:none;stroke-linecap:round}
+.lab .tc{stroke:#1b7f5c;stroke-width:2.4;fill:none}
+.lab .ac{stroke:#7c3aed;stroke-width:2.4;fill:none}
+.lab .mc{stroke:#c2410c;stroke-width:2.4;fill:none}
+.lab .tp{stroke:#1b7f5c;stroke-width:2.6;fill:none}
+.lab .mp{stroke:#c2410c;stroke-width:2.6;fill:none}
+.lab .ap{stroke:#7c3aed;stroke-width:2.4;fill:none;stroke-dasharray:6 4}
+.lab .dot{fill:#fff;stroke-width:2;cursor:pointer}
+.lab .dot.d{stroke:#1b7f5c}
+.lab .dot.s{stroke:#c2410c}
+.lab .dot.on{fill:#f59e0b;stroke-width:3}
+.lab .eqd{fill:#14231b}
+.lab .mk{fill:#fde68a;stroke:#7c3aed;stroke-width:2}
+.lab .lbl{font-size:10.5px;fill:var(--mut)}
+.lab .lbl2{font-size:11px;font-weight:bold;fill:var(--ink)}
+.lab .read{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.lab .read div{background:color-mix(in srgb,var(--pri) 7%,var(--card));border:1.5px solid color-mix(in srgb,var(--pri) 25%,var(--line));border-radius:12px;padding:7px 6px;text-align:center}
+.lab .read span{display:block;font-size:10.5px;color:var(--mut);margin-bottom:2px}
+.lab .read b{font-size:14px;color:var(--pri2)}
+.lab .why{font-size:12.5px;color:var(--mut);line-height:1.8;margin-top:8px}
+.lab .why i{color:var(--pri2);font-style:normal;font-weight:bold}
+.lab .pt{background:#fffdf3;border:1.5px solid #f0d98c;border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.75;margin-top:8px}
+.lab .pt.hide{display:none}
+.lab .lsl{margin-top:10px}
+.lab .lsl label{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:bold;color:var(--ink);margin-bottom:4px}
+.lab .lsl em{font-style:normal;color:var(--pri2);font-size:12.5px;background:color-mix(in srgb,var(--pri) 12%,var(--card));border-radius:8px;padding:1px 8px}
+.lab .lsl input[type=range]{width:100%;accent-color:var(--pri);height:26px;margin:0}
+.lab .qb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.lab .qb button{border:1.5px solid var(--ac);background:var(--card);color:var(--ink);border-radius:11px;padding:7px 11px;font-size:12px;font-weight:bold;font-family:inherit;cursor:pointer}
+.lab .qb button:active{transform:scale(.97)}
+.lab .real{margin-top:10px;background:color-mix(in srgb,var(--ac) 6%,var(--card));border:1.5px solid color-mix(in srgb,var(--ac) 30%,var(--line));border-radius:14px;padding:9px 11px}
+.lab .real summary{font-size:13px;font-weight:bold;color:var(--pri2);cursor:pointer;list-style:none}
+.lab .real summary::-webkit-details-marker{display:none}
+.lab .real summary:before{content:"◂ ";font-size:11px}
+.lab .real[open] summary:before{content:"▾ "}
+.lab .real p{margin:8px 0;font-size:13px;line-height:1.85}
+.lab .real button{border:1.5px solid var(--pri);background:var(--card);color:var(--pri2);border-radius:10px;padding:7px 12px;font-family:inherit;font-weight:bold;font-size:12.5px;cursor:pointer}
+.lab .real .out{display:block;font-size:12.5px;color:var(--pri2);margin-top:8px;font-weight:bold;line-height:1.7}
+.lab .src{font-size:11.5px;color:var(--mut);line-height:1.7;margin-top:8px;border-top:1px dashed var(--line);padding-top:7px}
+.lab .cvtabs{display:flex;gap:7px;margin-top:10px}
+.lab .cvtabs button{flex:1;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:11px;padding:7px 4px;font-size:12.5px;font-weight:bold;font-family:inherit;cursor:pointer}
+.lab .cvtabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.lab .perbag{font-size:13px;line-height:1.85;margin-top:10px;background:color-mix(in srgb,var(--pri) 7%,var(--card));border-radius:12px;padding:9px 11px}
+.lab .perbag b{color:var(--pri2)}
+.lab .link{font-size:12.5px;line-height:1.8;margin-top:8px;border-right:3px solid var(--ac);padding:6px 10px;background:color-mix(in srgb,var(--ac) 8%,var(--card));border-radius:10px}
+.lab .legend{display:flex;flex-wrap:wrap;gap:7px 12px;margin-top:8px;font-size:11.5px;color:var(--mut)}
+.lab .legend .lg{display:inline-flex;align-items:center;gap:5px}
+.lab .legend i{width:14px;height:3px;border-radius:2px;display:inline-block;background:var(--mut)}
+.lab .legend i.k1{background:#1b7f5c}.lab .legend i.k2{background:#c2410c}.lab .legend i.k3{background:#14231b;height:8px;width:8px;border-radius:50%}.lab .legend i.k4{background:repeating-linear-gradient(90deg,#9aa 0 3px,transparent 3px 6px)}
+.lab .tick{font-size:9.5px;fill:var(--mut)}
+.lab .arw{fill:#9aa8a0}
+.lab .guide{stroke:#14231b;stroke-width:1;stroke-dasharray:3 3;opacity:.5}
+.lab .price{stroke:#b91c1c;stroke-width:1.3;stroke-dasharray:5 3}
+.lab .lbl2,.lab .cname,.lab .glbl,.lab .lbl,.lab .tick{paint-order:stroke;stroke:#fff;stroke-width:2.6;stroke-linejoin:round}
+.lab .glbl{font-size:10px;font-weight:bold}
+.lab .cname{font-size:11px;font-weight:bold;fill:var(--ink)}
+.lab .dem,.lab .sup{stroke-width:3}
+.lab .fieldwrap{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:6px;margin-top:10px}
+.lab .fcap{font-size:12px;color:var(--mut);line-height:1.7;padding:5px 6px 3px}
+.lab .fcap b{color:var(--pri2)}
+.lab .fcap .bad{color:#b91c1c;font-weight:bold}
+.lab .credit{font-size:11.5px;opacity:.85;margin-top:6px}
+@media(min-width:600px){.lab .qb{justify-content:flex-start}}
+</style>
+</head>
+<body class="lab">
+<header><h1>معمل الاقتصاد التفاعلي</h1><p>ثمان سكاشن، كل سكشن بمنحنى وأرقام وسلايدرات</p></header>
+<main>
+<button class="back" id="bk" style="margin-bottom:10px">→ رجوع للمنصة</button>
+<div class="card">
+<p class="lead">السكاشن مرتبة زي الدروس، وكل سكشن فيه منحنى واحد وأرقامه. حرّك السلايدر أو دوس على أي نقطة على المنحنى تشوف أرقامها ومعناها، وفي آخر كل سكشن مثال من السوق المصري بتحوّله على المنحنى بضغطة. آخر سكشن هو التكاليف.</p>
+<div class="chips" id="chips"></div>
+<div id="secs"></div>
+</div>
+</main>
+<footer><b>كلية الزراعة – نحن المتميزون</b><div class="credit">إعداد: إبراهيم علي السيد أبو يحيى</div></footer>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var fmt=function(n){return (Math.round(n*10)/10).toLocaleString('ar-EG')};
+var ar=function(n){return Math.round(n).toLocaleString('ar-EG')};
+var clamp=function(v,a,b){return v<a?a:v>b?b:v};
+function svgEl(tag,attrs){var e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(var k in attrs)e.setAttribute(k,attrs[k]);return e}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+
+/* ================= محرك السوق ================= */
+var X0=46,Y0=196,W=274,H=150;
+function X(q){return X0+(clamp(q,0,40)/40)*W}
+function Y(p){return Y0-(clamp(p,0,20)/20)*H}
+function base(){return {P:10,I:50,Pc:50,Ps:50,C:50,T:0,N:50,E:1}}
+function Ai(s){return 24+8*(s.I-50)/50-6*(s.Pc-50)/50+8*(s.Ps-50)/50+6*(s.N-50)/50}
+function Bi(s){return 2+6*(s.C-50)/50+0.4*s.T}
+function qd(p,s){return clamp(Ai(s)-(s.E||1)*p,0,40)}
+function qs(p,s){return clamp(p-Bi(s),0,40)}
+function eqm(s){var a=Ai(s),b=Bi(s),e=s.E||1;var P=(a+b)/(e+1);return {P:clamp(P,0,20),Q:clamp(a-e*P,0,40)}}
+
+function frame(svg){
+  svg.innerHTML="";
+  var i;
+  for(i=1;i<=4;i++){
+    svg.appendChild(svgEl("line",{x1:X(i*10),y1:Y0,x2:X(i*10),y2:Y0-H,class:"grid"}));
+    svg.appendChild(svgEl("line",{x1:X0,y1:Y(i*5),x2:X0+W,y2:Y(i*5),class:"grid"}));
+  }
+  svg.appendChild(svgEl("line",{x1:X0,y1:Y0,x2:X0+W+4,y2:Y0,class:"axis"}));
+  svg.appendChild(svgEl("line",{x1:X0,y1:Y0,x2:X0,y2:Y0-H-4,class:"axis"}));
+  svg.appendChild(svgEl("path",{d:"M"+(X0+W+4)+" "+(Y0-3.5)+" L"+(X0+W+12)+" "+Y0+" L"+(X0+W+4)+" "+(Y0+3.5)+" Z",class:"arw"}));
+  svg.appendChild(svgEl("path",{d:"M"+(X0-3.5)+" "+(Y0-H-4)+" L"+X0+" "+(Y0-H-12)+" L"+(X0+3.5)+" "+(Y0-H-4)+" Z",class:"arw"}));
+  for(i=0;i<=4;i++){
+    var yt=svgEl("text",{x:X0-5,y:Y(i*5)+3.4,"text-anchor":"end",class:"tick"});yt.textContent=ar(i*5);svg.appendChild(yt);
+    var xt=svgEl("text",{x:X(i*10),y:Y0+12.5,"text-anchor":"middle",class:"tick"});xt.textContent=ar(i*10);svg.appendChild(xt);
+  }
+  var t1=svgEl("text",{x:X0+W+8,y:Y0+24,"text-anchor":"end",class:"lbl"});t1.textContent="الكمية (وحدة)";svg.appendChild(t1);
+  var t2=svgEl("text",{x:X0+74,y:12,"text-anchor":"end",class:"lbl"});t2.textContent="السعر (ج.م)";svg.appendChild(t2);
+}
+function mpoly(svg,f,cls,op,arr){
+  var pts=[],p;
+  for(p=0;p<=20;p+=0.5)pts.push(X(f(p)).toFixed(1)+","+Y(p).toFixed(1));
+  var e=svgEl("polyline",{points:pts.join(" "),class:cls});
+  if(op)e.setAttribute("opacity",op);
+  if(arr)e.setAttribute("stroke-dasharray",arr);
+  svg.appendChild(e);return e;
+}
+function renderMarket(svg,s,o){
+  frame(svg);
+  if(o.ghost){
+    mpoly(svg,function(p){return clamp(24-p,0,40)},"dem","0.26","5 5");
+    mpoly(svg,function(p){return clamp(p-2,0,40)},"sup","0.26","5 5");
+  }
+  mpoly(svg,function(p){return qd(p,s)},"dem",o.hi==="s"?"0.35":"1");
+  mpoly(svg,function(p){return qs(p,s)},"sup",o.hi==="d"?"0.35":"1");
+  var ld=svgEl("text",{x:X(qd(19.2,s))+5,y:Y(19.2)+4,class:"cname"});ld.textContent="الطلب";svg.appendChild(ld);
+  var ls=svgEl("text",{x:X(qs(19.2,s))-5,y:Y(19.2)+4,"text-anchor":"end",class:"cname"});ls.textContent="العرض";svg.appendChild(ls);
+  var e=eqm(s);
+  if(o.shade){
+    var q1=qd(s.P,s),q2=qs(s.P,s),gap=q2-q1;
+    if(Math.abs(gap)>0.4){
+      var xa=X(Math.min(q1,q2)),xb=X(Math.max(q1,q2)),yy=Y(s.P),short=gap<0;
+      svg.appendChild(svgEl("rect",{x:xa,y:yy-11,width:Math.max(2,xb-xa),height:22,rx:3,fill:short?"#ef4444":"#3b82f6",opacity:".33"}));
+      var gl=svgEl("text",{x:(xa+xb)/2,y:yy+4,"text-anchor":"middle",class:"glbl"});
+      gl.setAttribute("fill",short?"#b91c1c":"#1d4ed8");
+      gl.textContent=(short?"عجز ":"فايض ")+fmt(Math.abs(gap));
+      svg.appendChild(gl);
+    }
+  }
+  if(o.price){
+    var qend=Math.max(qd(s.P,s),qs(s.P,s));
+    svg.appendChild(svgEl("line",{x1:X0,y1:Y(s.P),x2:X(qend),y2:Y(s.P),class:"price"}));
+    if(!o.shade){
+      var pl=svgEl("text",{x:X0+30,y:Y(s.P)-6,class:"lbl2"});pl.setAttribute("fill","#b91c1c");pl.textContent=fmt(s.P)+" ج.م";svg.appendChild(pl);
+    }
+  }
+  if(o.eq){
+    svg.appendChild(svgEl("line",{x1:X0,y1:Y(e.P),x2:X(e.Q),y2:Y(e.P),class:"guide"}));
+    svg.appendChild(svgEl("line",{x1:X(e.Q),y1:Y0,x2:X(e.Q),y2:Y(e.P),class:"guide"}));
+    svg.appendChild(svgEl("circle",{cx:X(e.Q),cy:Y(e.P),r:5,class:"eqd"}));
+    var lb=svgEl("text",{x:X(e.Q)+12,y:Y(e.P)+4,"text-anchor":"start",class:"lbl2"});
+    lb.textContent="التوازن ("+fmt(e.P)+" ، "+fmt(e.Q)+")";svg.appendChild(lb);
+  }
+  if(o.dots&&o.hi){
+    [2,5,8,11,14,17].forEach(function(p){
+      var q=o.hi==="d"?qd(p,s):qs(p,s);
+      var c=svgEl("circle",{cx:X(q),cy:Y(p),r:4.6,class:"dot "+o.hi,"data-p":p});
+      c.addEventListener("click",function(){o.onDot(o.hi,p,c)});
+      svg.appendChild(c);
+    });
+  }
+}
+
+/* ================= السكاشن ================= */
+var SECS=[
+{t:"الطلب",
+ idea:"السعر يعلى ← الكمية اللي الناس عايزة تشتريها تقل. عشان كده منحنى الطلب نازل لتحت، وكل سعر ليه كمية واحدة بس.",
+ dots:true,price:true,hi:"d",
+ sliders:[["P","السعر الحالي",1,20,0.5],["I","دخل المستهلك",0,100,1],["N","عدد المشترين",0,100,1]],
+ read:function(s){return [["السعر",fmt(s.P)],["الكمية المطلوبة",fmt(qd(s.P,s))],["الطلب",s.I>51||s.N>51?"اتحرك لليمين":(s.I<49||s.N<49?"اتحرك للشمال":"على حاله")]]},
+ why:function(s){return "منحنى الطلب مبني على: كل ما السعر يقل، الكمية المطلوبة تزيد. دوس على أي نقطة على الخط الأخضر تشوف السعر والكمية بتوعها."},
+ card:function(cur,p,s){return "<b>نقطة على الطلب:</b> عند سعر "+fmt(p)+" ج.م، الناس عايزة تشتري "+fmt(qd(p,s))+" وحدة. كل ما تنزل بالسعر على نفس الخط، الكمية المطلوبة تزيد — دي علاقة عكسية."},
+ quick:[["الصيف: مشترين أكتر",function(s){s.N=85;s.P=12}],["السعر غلي",function(s){s.P=16}],["رجّع الأساس",function(s){var b=base();for(var k in b)s[k]=b[k]}]],
+ real:{t:"مثال من الحياة: البطيخ في الصيف",
+  body:"في عز الصيف عدد المشترين بيزيد والناس بتشتري أكتر، فالطلب كله بيتحرك لليمين والسعر بيطلع. في الشتا العكس: نفس البطيخ، بس طلب أقل فالسعر ينزل. يعني الحركة جوه الموسم بتحرّك المنحنى نفسه، مش بس بتغيّر السعر.",
+  apply:function(s){s.N=85;s.P=12},
+  out:function(s){var e=eqm(s);return "الطلب اتحرك لليمين: التوازن بقى عند سعر "+fmt(e.P)+" ج.م وكمية "+fmt(e.Q)+" وحدة."}}},
+
+{t:"العرض",
+ idea:"السعر يعلى ← المنتج عايز يبيع أكتر. عشان كده منحنى العرض طالع لفوق، وأي زيادة في التكلفة بتزح المنحنى للشمال.",
+ dots:true,price:true,hi:"s",
+ sliders:[["P","السعر الحالي",1,20,0.5],["C","تكلفة مستلزمات الإنتاج",0,100,1],["T","ضريبة على السلعة",-20,20,1]],
+ read:function(s){return [["السعر",fmt(s.P)],["الكمية المعروضة",fmt(qs(s.P,s))],["العرض",s.C>51||s.T>0.5?"اتحرك للشمال":(s.C<49||s.T<-0.5?"اتحرك لليمين":"على حاله")]]},
+ why:function(s){return "المنتج بيبيع أكتر لما السعر يعلى، وبيقلل لما تكلفته تعلى. دوس على أي نقطة على الخط البرتقالي تشوف السعر والكمية اللي مستعد يبيعها."},
+ card:function(cur,p,s){return "<b>نقطة على العرض:</b> عند سعر "+fmt(p)+" ج.م، المنتج مستعد يبيع "+fmt(qs(p,s))+" وحدة. السعر أعلى ← مستعد يبيع أكتر، والسعر أقل ← بيقلل الكمية."},
+ quick:[["البرد قلل الإنتاج",function(s){s.C=85;s.P=12}],["ضريبة على السلعة",function(s){s.T=15}],["دعم للسلعة",function(s){s.T=-15}]],
+ real:{t:"مثال من الحياة: الطماطم في الشتا",
+  body:"سعر الطماطم بيتحرك بعنف لأن المعروض هو اللي بيتحرك. في سوق العبور يوم ٥ يونيو ٢٠٢٦ كان الكيلو بين ٧ و١١ جنيه، وقبلها بشهر كان أعلى بحوالي ٣٠ جنيه للكيلو، ويوم ٧ ديسمبر ٢٠٢٦ بين ٩ و١٥ جنيه. نفس السلعة ونفس الفلاح ونفس الأرض، اللي بيتغير هو كمية المعروض في السوق. حرّك سلايدر تكلفة مستلزمات الإنتاج وشوف العرض بيتزح إزاي.",
+  apply:function(s){s.C=85;s.P=12},
+  out:function(s){var e=eqm(s);return "العرض اتحرك للشمال: التوازن بقى عند سعر "+fmt(e.P)+" ج.م وكمية "+fmt(e.Q)+" وحدة."},
+  src:"المصادر: سوق العبور للجملة (oboormarket.org.eg) أسعار ٧ ديسمبر ٢٠٢٦: طماطم ٩–١٥ ج.م/كجم. cairo24.com خبر ٥ يونيو ٢٠٢٦: طماطم ٧–١١ ج.م/كجم بانخفاض ~٣٠ ج.م عن الشهر السابق. الأسعار بتتغير يوميًا."}},
+
+{t:"التوازن",
+ idea:"التوازن هو النقطة اللي الطلب فيها يساوي العرض. فوقها في فايض، وتحتها في عجز، والسوق بيرجع للتوازن لوحده.",
+ eq:true,price:true,shade:true,hi:"d",
+ sliders:[["P","السعر الحالي",1,20,0.5],["N","عدد المشترين",0,100,1],["C","تكلفة مستلزمات الإنتاج",0,100,1]],
+ read:function(s){var e=eqm(s);var g=qs(s.P,s)-qd(s.P,s);return [["سعر التوازن",fmt(e.P)],["كمية التوازن",fmt(e.Q)],["حالة السوق",Math.abs(g)<1?"توازن":(g>0?"فايض "+fmt(g):"عجز "+fmt(-g))]]},
+ why:function(s){var g=qs(s.P,s)-qd(s.P,s);if(Math.abs(g)<1)return "السعر عند نقطة التوازن: الكمية المطلوبة = الكمية المعروضة، ومفيش لا فايض ولا عجز.";return g>0?"السعر أعلى من التوازن ← المنتج عايز يبيع أكتر من اللي الناس عايزة تشتريه ← <i>فايض</i>، والبائع ينزّل السعر.":"السعر أقل من التوازن ← الناس عايزة تشتري أكتر من المعروض ← <i>عجز</i> وطوابير، والسعر يطلع.";},
+ quick:[["سعر فوق التوازن",function(s){s.P=16}],["سعر تحت التوازن",function(s){s.P=8}],["رجّع للتوازن",function(s){s.P=eqm(s).P}]],
+ real:{t:"مثال من الحياة: آخر النهار في سوق الخضار",
+  body:"لو البائع سعّر أعلى من التوازن، هيفضل معاه كراتين مش بتبيع (فايض) فينزّل السعر آخر النهار لحد ما الكمية المطلوبة تساوي المعروضة. لو سعّر أقل، الكراتين تخلص في ساعة ويبقى في ناس مش لاقية (عجز). حرّك سلايدر السعر فوق وتحت وشوف الكلمة بتتغير.",
+  apply:function(s){s.P=16},
+  out:function(s){return "عند سعر ١٦ ج.م: الكمية المطلوبة "+fmt(qd(16,s))+" والكمية المعروضة "+fmt(qs(16,s))+". التوازن الحقيقي عند "+fmt(eqm(s).P)+" ج.م."}}},
+
+{t:"التغير في الطلب مقابل الكمية المطلوبة",
+ idea:"تغيّر السعر = حركة على نفس المنحنى (تغيّر في الكمية المطلوبة). تغيّر الدخل أو سعر سلعة تانية = المنحنى نفسه بيتزح (تغيّر في الطلب).",
+ ghost:true,eq:true,price:true,hi:"d",dots:true,
+ sliders:[["P","السعر الحالي",1,20,0.5],["I","دخل المستهلك",0,100,1],["Ps","سعر السلعة البديلة",0,100,1]],
+ read:function(s){var a=Ai(s);return [["الكمية المطلوبة",fmt(qd(s.P,s))],["الطلب",Math.abs(a-24)<0.6?"على مكانه":(a>24?"اتحرك لليمين":"اتحرك للشمال")],["التوازن",fmt(eqm(s).P)+" / "+fmt(eqm(s).Q)]]},
+ why:function(s){return "الخط المتقطع هو المنحنى الأصلي قبل أي تغيير. حرّك السعر وشوف النقطة الحمرا بتتحرك <i>على نفس الخط</i>. حرّك الدخل أو سعر البديل وشوف الخط الأخضر نفسه <i>بيتزح</i> عن المتقطع."},
+ quick:[["حرّك السعر بس",function(s){s.P=16}],["الدخل زاد",function(s){s.I=85}],["البديل غلي",function(s){s.Ps=85}],["رجّع الأساس",function(s){var b=base();for(var k in b)s[k]=b[k]}]],
+ real:{t:"مثال من الحياة: الموبايل",
+  body:"لما سعر الموبايل يعلى، الناس بتشتري أقل — دي حركة على نفس المنحنى ومش بتنقل الخط. لكن لما تنزل ماركة أرخص أو موديل جديد، الطلب على الموديل القديم بيقل كله — هنا المنحنى نفسه بيتزح للشمال. الفرق ده هو اللي بيفرّق بين سؤال «الكمية اتغيرت ليه؟» وسؤال «الطلب اتغير ليه؟».",
+  apply:function(s){s.Ps=85},
+  out:function(s){return "البديل غلي ← الطلب اتحرك لليمين كله (مش حركة على الخط). التوازن بقى عند سعر "+fmt(eqm(s).P)+" وكمية "+fmt(eqm(s).Q)+"."}}},
+
+{t:"المرونات",
+ idea:"المرونة = حساسية الكمية للسعر. أكبر من ١ يبقى الطلب مرن (الناس بتتأثر بالسعر بسرعة)، وأقل من ١ يبقى غير مرن (زي الدوا والأكل الأساسي).",
+ eq:true,price:true,hi:"d",dots:true,
+ sliders:[["P","السعر الحالي",1,20,0.5],["E","حساسية الطلب للسعر",0.4,2.6,0.1]],
+ read:function(s){var q=qd(s.P,s);var e=q>0?(s.E*s.P/q):0;return [["الكمية المطلوبة",fmt(q)],["المرونة عند النقطة",fmt(e)],["نوع الطلب",e>1.05?"مرن":(e<0.95?"غير مرن":"قرابة الواحد")]]},
+ why:function(s){var q=qd(s.P,s);var e=q>0?s.E*s.P/q:0;return e>1?"الطلب مرن: نسبة تغيّر الكمية أكبر من نسبة تغيّر السعر، فلو رفعت السعر الإيراد الكلي يقل.":"الطلب غير مرن: الكمية مش بتتأثر بالسعر كتير، فرفع السعر بيزوّد الإيراد الكلي.";},
+ quick:[["طلب مرن (كماليات)",function(s){s.E=2.2;s.P=10}],["طلب غير مرن (دوا)",function(s){s.E=0.5;s.P=10}],["سعر عالي على طلب مرن",function(s){s.E=2.2;s.P=16}]],
+ real:{t:"مثال من الحياة: الدوا والكانز",
+  body:"لو سعر الدوا غلي ١٠٪، المريض مش هيقدر يقلل الشراء، فالطلب غير مرن والسعر بيطلع من غير ما الكمية تقل كتير. لكن لو سعر الكانز غلي ١٠٪، الناس تتحول للمية أو العصير، فالطلب مرن والكمية تقل بسرعة. جرّب السلايدر التاني وانتقل بين الحالتين.",
+  apply:function(s){s.E=2.2;s.P=16},
+  out:function(s){var q=qd(s.P,s);return "طلب مرن عند سعر "+fmt(s.P)+": الكمية المطلوبة نزلت لـ "+fmt(q)+" وحدة، والمرونة "+fmt(s.E*s.P/q)+"."}}},
+
+{t:"السلع المكملة والبديلة",
+ idea:"المكمّلة بتتستخدم معاها: سعرها يعلى ← طلب سلعتنا يقل. البديلة تغني عنها: سعرها يعلى ← طلب سلعتنا يزيد. الاتنين بيزحوا منحنى الطلب نفسه.",
+ ghost:true,eq:true,hi:"d",
+ sliders:[["Pc","سعر السلعة المكمّلة",0,100,1],["Ps","سعر السلعة البديلة",0,100,1]],
+ read:function(s){var a=Ai(s);return [["سعر المكمّلة",fmt(s.Pc)],["سعر البديلة",fmt(s.Ps)],["الطلب",Math.abs(a-24)<0.6?"على مكانه":(a>24?"لليمين":"للشمال")]]},
+ why:function(s){return "المكمّلة بتتحرك عكس الاتجاه: سعرها يعلى ← طلبنا يقل (المنحنى للشمال). البديلة بتتحرك مع الاتجاه: سعرها يعلى ← طلبنا يزيد (المنحنى لليمين). شوف المتقطع عشان تقارن."},
+ quick:[["الجبنة غليت (مكمّلة)",function(s){s.Pc=85}],["القهوة غليت (بديلة)",function(s){s.Ps=85}],["الاتنين",function(s){s.Pc=85;s.Ps=85}],["رجّع الأساس",function(s){s.Pc=50;s.Ps=50}]],
+ real:{t:"مثال من الحياة: العيش والجبنة، والشاي والقهوة",
+  body:"الجبنة غليت؟ الناس هتشتري عيش أقل معاها، لأنهم بيتاكلوا مع بعض، فطلب العيش يقل. القهوة غليت؟ الناس هتشرب شاي أكتر، فطلب الشاي يزيد. نفس الحركة في السعر، بس الاتجاه مختلف لأن العلاقة مختلفة.",
+  apply:function(s){s.Pc=85},
+  out:function(s){return "المكمّلة غليت ← الطلب اتحرك للشمال: التوازن بقى عند سعر "+fmt(eqm(s).P)+" وكمية "+fmt(eqm(s).Q)+"."}}},
+
+{t:"الإنتاج والإنتاج الحدي",
+ idea:"الأرض ثابتة. كل كيس سماد بيزوّد المحصول، بس الزيادة بتقل كيس ورا كيس، وفي الآخر الكيس الزيادة بيضر. ده قانون تناقص الغلة.",
+ kind:"prod",
+ real:{t:"مثال من الحياة: القمح في مصر (أرقام استرشادية)",
+  body:"الفدان ثابت، اللي بيتغير هو السماد والمية. من غير سماد نيتروجيني المحصول حوالي ٨ أردب للفدان، والاحتياج الموصى به ٣–٤ أكياس يوريا ٥٠ كجم للفدان، والمحصول الجيد ١٨–٢٢ أردب للفدان. المنحنى هنا مبني على دالة إنتاج بتيجي على شكل استجابة السماد الحقيقية: تزايد بسيط في الأول، بعدين تناقص، بعدين صفر، بعدين ضرر. يعني أرقام تدريسية بشكل علمي، مش بيانات تجربة حقل بعينها.",
+  src:"أرقام السوق (٧ ديسمبر ٢٠٢٦): سعر توريد أردب القمح المحلي ٢٨٥٠ ج.م (قرار مجلس الوزراء ٢ ديسمبر ٢٠٢٦، اليوم السابع وصدى البلد)، وشيكارة اليوريا ٥٠ كجم ≈ ١٢٢٠ ج.م (طن اليوريا المخصوصة ٢٤.٤ ألف جنيه، tafsela.net، ٢٨ نوفمبر ٢٠٢٦). أرقام الزراعة: الأردب ≈ ١٥٠ كجم، الفدان ٤٢٠٠ م²، الموصى به ٣–٤ أكياس للفدان، والمحصول الجيد ١٨–٢٢ أردب. المنحنى دالة تدريسية على شكل استجابة السماد، مش بيانات تجربة حقل."}},
+
+{t:"التكاليف",
+ idea:"الثابتة مش بتتغير مع الإنتاج، والمتغيرة بتزيد مع كل وحدة. المتوسطة = الكلية ÷ الكمية، والحدية = تكلفة آخر وحدة. MC بيقطع AC عند أقل نقطة في AC.",
+ kind:"cost",
+ real:{t:"مثال من الحياة: مخبز",
+  body:"إيجار الفرن والرخصة تكلفة ثابتة بتتدفع سواء خبزت ولا لأ. الدقيق والخميرة والعمالة تكلفة متغيرة بتزيد مع كل رغيف. أول ما الإنتاج يزيد، التكلفة المتوسطة بتقل لأن الثابتة بتتوزّع على وحدات أكتر، لحد نقطة معينة بعدها بتبدأ تطلع تاني لأن الورشة بتبقى زحمة.",
+  apply:function(){S2.FC=40;S2.a=6;S2.Q=10},
+  out:function(){return "ثابتة ٤٠ ج.م ومتغيرة ٦ ج.م للوحدة عند كمية ١٠: الكلية "+fmt(tc(10))+" والمتوسطة "+fmt(ac(10))+" والحدية "+fmt(mc(10))+"."}}}
+];
+
+/* ================= أدوات البناء ================= */
+var chips=$("chips"),secsBox=$("secs");
+function readBox(rd,arr){rd.innerHTML=arr.map(function(a){return '<div><span>'+a[0]+'</span><b>'+a[1]+'</b></div>'}).join("")}
+function realBlock(sec,r,after,arg){
+  var d=el("details","real");d.open=true;
+  d.appendChild(el("summary",null,r.t));
+  d.appendChild(el("p",null,r.body));
+  if(r.apply){
+    var b=el("button",null,"طبّق المثال على المنحنى"),out=el("span","out");
+    b.addEventListener("click",function(){r.apply(arg);after();out.textContent=r.out?r.out(arg):"";});
+    d.appendChild(b);d.appendChild(out);
+  }
+  if(r.src)d.appendChild(el("div","src",r.src));
+  sec.appendChild(d);
+}
+function mkSliders(box,pre,defs,get,set,after){
+  box.innerHTML="";
+  defs.forEach(function(d){
+    var k=d[0],row=el("div","lsl"),lb=el("label");
+    lb.innerHTML=d[1]+' <em id="v'+pre+k+'">'+fmt(get(k))+'</em>';
+    var inp=document.createElement("input");
+    inp.type="range";inp.id="s"+pre+k;inp.min=d[2];inp.max=d[3];inp.step=d[4];inp.value=get(k);
+    row.appendChild(lb);row.appendChild(inp);box.appendChild(row);
+    inp.addEventListener("input",function(){
+      set(k,+inp.value);
+      var vv=$("v"+pre+k);if(vv)vv.textContent=fmt(get(k));
+      after();
+    });
+  });
+}
+function syncSliders(defs,pre,get){
+  defs.forEach(function(d){
+    var inp=$("s"+pre+d[0]);if(inp)inp.value=get(d[0]);
+    var vv=$("v"+pre+d[0]);if(vv)vv.textContent=fmt(get(d[0]));
+  });
+}
+function secShell(o,i){
+  var sec=el("section","sec");sec.id="sec"+(i+1);
+  var h=el("h3");h.innerHTML='<span class="n">'+ar(i+1)+'</span><span>'+o.t+'</span>';sec.appendChild(h);
+  var idea=el("p","idea");idea.innerHTML="<b>الفكرة:</b> "+o.idea;sec.appendChild(idea);
+  secsBox.appendChild(sec);
+  return sec;
+}
+
+/* ================= سكشن سوق ================= */
+function buildMarket(o,i){
+  var sec=secShell(o,i),s=base();
+  var wrap=el("div","chartwrap"),svg=svgEl("svg",{viewBox:"0 0 340 240"});
+  wrap.appendChild(svg);sec.appendChild(wrap);
+  var rd=el("div","read");sec.appendChild(rd);
+  var why=el("div","why");sec.appendChild(why);
+  var pt=el("div","pt hide");sec.appendChild(pt);
+  var slBox=el("div");sec.appendChild(slBox);
+  var pre="m"+i+"_";
+  function draw(){
+    renderMarket(svg,s,{dots:o.dots,price:o.price,ghost:o.ghost,eq:o.eq,hi:o.hi,shade:o.shade,
+      onDot:function(cur,p,c){
+        Array.prototype.forEach.call(svg.querySelectorAll(".dot"),function(x){x.classList.remove("on")});
+        c.classList.add("on");pt.classList.remove("hide");pt.innerHTML=o.card(cur,p,s);
+      }});
+    readBox(rd,o.read(s));
+    why.innerHTML=o.why?o.why(s):"";
+  }
+  function sync(){syncSliders(o.sliders,pre,function(k){return s[k]})}
+  mkSliders(slBox,pre,o.sliders,function(k){return s[k]},function(k,v){s[k]=v},draw);
+  if(o.quick){
+    var qb=el("div","qb");
+    o.quick.forEach(function(q){
+      var b=el("button",null,q[0]);
+      b.addEventListener("click",function(){q[1](s);sync();draw()});
+      qb.appendChild(b);
+    });
+    sec.appendChild(qb);
+  }
+  realBlock(sec,o.real,function(){sync();draw()},s);
+  draw();sync();
+}
+
+/* ================= سكشن الإنتاج ================= */
+var P2={B:4,R:4},PMODE="tp",BAG=1220,ARDEB=1000,prodDraw=null,costLinkEl=null;
+function wf(R){return R<=5?0.80+0.07*R:1.15-0.05*(R-5)}
+function tpRaw(b){return 8+2.1*b+0.21*b*b-0.043*b*b*b}
+function TP(b,R){return Math.max(0,tpRaw(b)*wf(R))}
+function MP(b,R){return b<=0?0:TP(b,R)-TP(b-1,R)}
+function AP(b,R){return b<=0?0:TP(b,R)/b}
+
+function perBagText(){
+  var B=P2.B,R=P2.R;
+  if(B<=0)return "من غير سماد خالص المحصول "+fmt(TP(0,R))+" أردب للفدان. زوّد أول كيس وشوف الفرق في المنحنى.";
+  var m=MP(B,R),pm=MP(B-1,R),t="<b>الكيس رقم "+ar(B)+":</b> ";
+  if(B===1)t+="زوّد المحصول "+fmt(m)+" أردب عن الأرض الفاضية — دي أول استفادة من السماد.";
+  else if(m>pm+0.005)t+="زوّد المحصول "+fmt(m)+" أردب، وأكتر من الزيادة اللي قبله — لسه في استفادة متزايدة.";
+  else if(m>=0.9)t+="زوّد المحصول "+fmt(m)+" أردب، بس أقل من الزيادة اللي قبله — <b>ده تناقص الغلة</b>.";
+  else if(m>0.25)t+="زوّد المحصول "+fmt(m)+" أردب بس — الزيادة بقت ضعيفة والأرض شبه مكتفية.";
+  else if(m>0)t+="زوّد المحصول "+fmt(m)+" أردب — تقريبًا صفر. الكيس ده فلوس على الأرض من غير محصول.";
+  else t+="المحصول <b>نقص</b> "+fmt(-m)+" أردب. السماد الزيادة بيملّح الأرض ويحرّق الجذور، فالنبات بيتضر بدل ما يستفيد.";
+  return t;
+}
+function prodLinkText(){
+  if(P2.B<=0)return "زوّد كيس سماد الأول عشان تشوف العلاقة بين الإنتاج والتكلفة.";
+  var m=MP(P2.B,P2.R);
+  if(m<=0.05)return "الزيادة في المحصول صفر، فتكلفة الأردب الحدية مالهاش معنى — إنت بتدفع من غير محصول. ده اللي بيخلي منحنى التكلفة الحدية يطلع لفوق بشدة.";
+  return "لو كيس اليوريا بـ"+ar(BAG)+" ج.م، تكلفة الأردب الحدية = "+ar(BAG)+" ÷ "+fmt(m)+" ≈ <b>"+ar(BAG/m)+" ج.م</b>. كل ما الزيادة تقل، التكلفة الحدية تزيد — وده اللي بيربط الدرس بدرس التكاليف اللي بعده.";
+}
+
+function buildProd(o,i){
+  var sec=secShell(o,i);
+  var fwrap=el("div","fieldwrap"),fsvg=svgEl("svg",{viewBox:"0 0 340 130"}),fcap=el("div","fcap");
+  fwrap.appendChild(fsvg);fwrap.appendChild(fcap);sec.appendChild(fwrap);
+  var wrap=el("div","chartwrap"),svg=svgEl("svg",{viewBox:"0 0 340 240"});
+  wrap.appendChild(svg);sec.appendChild(wrap);
+  var tabs=el("div","cvtabs");
+  [["tp","الناتج الكلي"],["mp","الإنتاج الحدي"],["ap","الإنتاج المتوسط"]].forEach(function(t){
+    var b=el("button",null,t[1]);
+    if(t[0]==="tp")b.className="on";
+    b.addEventListener("click",function(){
+      PMODE=t[0];
+      Array.prototype.forEach.call(tabs.children,function(x){x.classList.remove("on")});
+      b.classList.add("on");drawProd();
+    });
+    tabs.appendChild(b);
+  });
+  sec.appendChild(tabs);
+  var rd=el("div","read");sec.appendChild(rd);
+  var pb=el("div","perbag");sec.appendChild(pb);
+  var lk=el("div","link");sec.appendChild(lk);
+  var slBox=el("div");sec.appendChild(slBox);
+  var defs=[["B","أكياس سماد يوريا للفدان",0,8,1],["R","ريات المية",1,6,1]];
+  var pre="p_";
+  var PX0=40,PY0=200,PW=280,PH=160;
+  function PX(b){return PX0+(clamp(b,0,8)/8)*PW}
+  function rng(mode){return mode==="tp"?[0,26]:[-2,4.5]}
+  function PY(v,mode){var r=rng(mode);return PY0-((clamp(v,r[0],r[1])-r[0])/(r[1]-r[0]))*PH}
+  function drawField(){
+    var B=P2.B,R=P2.R;
+    var tmax=tpRaw(6.4)*1.15;
+    var ratio=clamp(TP(B,R)/tmax,0.12,1);
+    var over=B>=7;
+    fsvg.innerHTML="";
+    fsvg.appendChild(svgEl("rect",{x:0,y:0,width:340,height:130,fill:"#eef5f0",rx:12}));
+    fsvg.appendChild(svgEl("circle",{cx:311,cy:20,r:9,fill:"#f6c453",opacity:".85"}));
+    fsvg.appendChild(svgEl("rect",{x:0,y:74,width:340,height:56,fill:"#cba57a",rx:12}));
+    var fi;
+    for(fi=0;fi<4;fi++)fsvg.appendChild(svgEl("line",{x1:6,y1:84+fi*12,x2:334,y2:84+fi*12,stroke:"#b08e63","stroke-width":1.4,opacity:".45"}));
+    if(over){
+      for(fi=0;fi<9;fi++)fsvg.appendChild(svgEl("ellipse",{cx:18+fi*37,cy:77,rx:14,ry:4,fill:"#f2ece0",opacity:".9"}));
+    }
+    var col=over?"#b7791f":(ratio>0.92?"#2f8f4e":ratio>0.78?"#4f9d3f":ratio>0.6?"#8aa83a":ratio>0.4?"#c9a227":"#b98c2a");
+    var k,n=11;
+    for(k=0;k<n;k++){
+      var x=22+k*29;
+      var h=(16+52*ratio)*(0.92+0.16*Math.sin(k*1.7));
+      var g=svgEl("g",{});
+      g.appendChild(svgEl("line",{x1:x,y1:76,x2:x,y2:76-h,stroke:over?"#8a6a2a":"#3f6b3a","stroke-width":2.2,"stroke-linecap":"round"}));
+      g.appendChild(svgEl("path",{d:"M"+x+" "+(76-h*0.55)+" q9 -3 12 -9 q-8 -1 -12 9",fill:col,opacity:".9"}));
+      g.appendChild(svgEl("path",{d:"M"+x+" "+(76-h*0.7)+" q-9 -3 -12 -9 q8 -1 12 9",fill:col,opacity:".9"}));
+      var sp=svgEl("ellipse",{cx:x,cy:76-h-3,rx:3.4,ry:6,fill:col});
+      if(over)sp.setAttribute("transform","rotate("+((k%2)?20:-20)+" "+x+" "+(76-h-3)+")");
+      g.appendChild(sp);
+      fsvg.appendChild(g);
+    }
+    var mm=MP(B,R),pm=B>0?MP(B-1,R):0;
+    var state=B<=0?"من غير سماد خالص":(over?"<span class='bad'>إسراف: تمليح الأرض وحرق الجذور</span>":mm<=0?"<span class='bad'>الكيس مش بيزوّد محصول</span>":mm>pm?"استفادة متزايدة":mm>0.9?"تناقص الغلة بدأ":mm>0.25?"زيادة ضعيفة":"زيادة قربت من الصفر");
+    fcap.innerHTML="<b>الأرض:</b> فدان واحد + "+ar(B)+" كيس سماد + "+ar(R)+" ريات ← محصول <b>"+fmt(TP(B,R))+" أردب</b> · "+state;
+  }
+  function drawProd(){
+    drawField();
+    var mode=PMODE,svgEls=svg,r=rng(mode),i2;
+    svg.innerHTML="";
+    for(i2=0;i2<=4;i2++)svg.appendChild(svgEl("line",{x1:PX(i2*2),y1:PY0,x2:PX(i2*2),y2:PY0-PH,class:"grid"}));
+    for(i2=0;i2<=4;i2++){var v=r[0]+(r[1]-r[0])*i2/4;svg.appendChild(svgEl("line",{x1:PX0,y1:PY(v,mode),x2:PX0+PW,y2:PY(v,mode),class:"grid"}))}
+    svg.appendChild(svgEl("line",{x1:PX0,y1:PY0,x2:PX0+PW,y2:PY0,class:"axis"}));
+    svg.appendChild(svgEl("line",{x1:PX0,y1:PY0,x2:PX0,y2:PY0-PH,class:"axis"}));
+    if(mode!=="tp"){
+      svg.appendChild(svgEl("line",{x1:PX0,y1:PY(0,mode),x2:PX0+PW,y2:PY(0,mode),stroke:"#b91c1c","stroke-dasharray":"4 3","stroke-width":1.1}));
+      var z=svgEl("text",{x:PX0+PW-2,y:PY(0,mode)-4,"text-anchor":"end",class:"lbl"});z.textContent="صفر";svg.appendChild(z);
+    }
+    var t1=svgEl("text",{x:PX0+PW/2,y:PY0+18,"text-anchor":"middle",class:"lbl"});t1.textContent="أكياس السماد للفدان";svg.appendChild(t1);
+    var t2=svgEl("text",{x:PX0+2,y:PY0-PH-6,"text-anchor":"start",class:"lbl"});t2.textContent=mode==="tp"?"المحصول (أردب/فدان)":"الحدي / المتوسط (أردب)";svg.appendChild(t2);
+    function curve(f,cls,op){
+      var pts=[],b;
+      for(b=0;b<=8;b+=0.25)pts.push(PX(b).toFixed(1)+","+PY(f(b),mode).toFixed(1));
+      var e=svgEl("polyline",{points:pts.join(" "),class:cls});
+      if(op)e.setAttribute("opacity",op);
+      svg.appendChild(e);
+    }
+    var fTP=function(b){return TP(b,P2.R)},fMP=function(b){return MP(b,P2.R)},fAP=function(b){return AP(b,P2.R)};
+    if(mode==="tp")curve(fTP,"tp","1");
+    else if(mode==="mp")curve(fMP,"mp","1");
+    else curve(fAP,"ap","1");
+    var cur=mode==="tp"?TP(P2.B,P2.R):(mode==="mp"?MP(P2.B,P2.R):AP(P2.B,P2.R));
+    svg.appendChild(svgEl("circle",{cx:PX(P2.B),cy:PY(cur,mode),r:5.5,class:"mk"}));
+    if(mode==="tp"){
+      var best=-99,bb=0,x;
+      for(x=0.1;x<=8;x+=0.05){var m=MP(x,P2.R);if(m>best){best=m;bb=x}}
+      svg.appendChild(svgEl("circle",{cx:PX(bb),cy:PY(TP(bb,P2.R),mode),r:4.5,class:"mk"}));
+      var lb=svgEl("text",{x:PX(bb)+8,y:PY(TP(bb,P2.R),mode)+16,class:"lbl2"});lb.textContent="نقطة تناقص الغلة";svg.appendChild(lb);
+    }else if(mode==="mp"){
+      var zb=null,x2;
+      for(x2=0.1;x2<=8;x2+=0.05){if(MP(x2,P2.R)<=0){zb=x2;break}}
+      if(zb!==null){
+        svg.appendChild(svgEl("circle",{cx:PX(zb),cy:PY(0,mode),r:4.5,class:"mk"}));
+        var l2=svgEl("text",{x:PX(zb)-8,y:PY(0,mode)-8,"text-anchor":"end",class:"lbl2"});l2.textContent="الغلة الحدية = صفر";svg.appendChild(l2);
+      }
+    }
+    readBox(rd,[["المحصول (أردب/فدان)",fmt(TP(P2.B,P2.R))],["الإنتاج الحدي للكيس الأخير",fmt(MP(P2.B,P2.R))],["الإنتاج المتوسط للكيس",fmt(AP(P2.B,P2.R))]]);
+    pb.innerHTML=perBagText();
+    lk.innerHTML=prodLinkText();
+    if(costLinkEl)costLinkEl.innerHTML=costLinkText();
+  }
+  prodDraw=drawProd;
+  mkSliders(slBox,pre,defs,function(k){return P2[k]},function(k,v){P2[k]=v},drawProd);
+  var qb=el("div","qb");
+  [["٣ أكياس",3],["٥ أكياس",5],["٧ أكياس",7],["٨ أكياس (إسراف)",8]].forEach(function(q){
+    var b=el("button",null,q[0]);
+    b.addEventListener("click",function(){P2.B=q[1];syncSliders(defs,pre,function(k){return P2[k]});drawProd()});
+    qb.appendChild(b);
+  });
+  sec.appendChild(qb);
+  realBlock(sec,o.real,function(){syncSliders(defs,pre,function(k){return P2[k]});drawProd()},null);
+  window.__setB=function(v){P2.B=v;syncSliders(defs,pre,function(k){return P2[k]});drawProd()};
+  drawProd();
+}
+
+/* ================= سكشن التكاليف ================= */
+var S2={FC:30,a:8,Q:12};
+function tc(q){return S2.FC+S2.a*q+0.15*q*q}
+function mc(q){return S2.a+0.3*q}
+function ac(q){return q>0?S2.FC/q+S2.a+0.15*q:0}
+function costLinkText(){
+  if(P2.B<=0)return "روح لسكشن الإنتاج وزوّد كيس سماد، وشوف إزاي تكلفة الأردب الحدية بتتغير من نفس الأرقام.";
+  var m=MP(P2.B,P2.R);
+  if(m<=0.05)return "من سكشن الإنتاج: آخر كيس سماد زيادة محصوله صفر، فتكلفة الأردب الحدية بتبقى لا نهائية عمليًا — نفس فكرة إن MC بيطلع لفوق بشدة.";
+  return "من سكشن الإنتاج بنفس الأرقام: آخر كيس سماد زوّد "+fmt(m)+" أردب، وكيس اليوريا بـ"+ar(BAG)+" ج.م، يعني تكلفة الأردب الحدية ≈ "+ar(BAG/m)+" ج.م. لو زوّدت كيس تاني والزيادة قلت، التكلفة الحدية تزيد — وده اللي بيخلي منحنى MC طالع لفوق.";
+}
+function buildCostSec(o,i){
+  var sec=secShell(o,i);
+  var wrap=el("div","chartwrap");
+  var svgA=svgEl("svg",{viewBox:"0 0 340 150"});
+  var svgB=svgEl("svg",{viewBox:"0 0 340 150"});
+  wrap.appendChild(svgA);wrap.appendChild(svgB);sec.appendChild(wrap);
+  var lg=el("div","legend");
+  lg.innerHTML='<span class="lg"><i class="k1"></i>التكلفة الكلية TC</span><span class="lg"><i class="k3" style="background:#7c3aed"></i>المتوسطة AC</span><span class="lg"><i class="k2"></i>الحدية MC</span><span class="lg"><i class="k4"></i>MC = AC عند أقل نقطة في AC</span>';
+  sec.appendChild(lg);
+  var rd=el("div","read");sec.appendChild(rd);
+  var why=el("div","why");sec.appendChild(why);
+  var lk=el("div","link");sec.appendChild(lk);costLinkEl=lk;
+  var slBox=el("div");sec.appendChild(slBox);
+  var defs=[["FC","التكلفة الثابتة",0,60,1],["a","التكلفة المتغيرة للوحدة",1,14,0.5],["Q","الكمية المنتجة",1,20,0.5]];
+  var pre="c_";
+  var CX0=40,CW=280,CY0=122,CH=88;
+  function CX(q){return CX0+(q/20)*CW}
+  function panel(svg,ymax,yt){
+    svg.innerHTML="";
+    var CY=function(v){return CY0-(clamp(v,0,ymax)/ymax)*CH};
+    var k;
+    for(k=0;k<=4;k++){
+      svg.appendChild(svgEl("line",{x1:CX0,y1:CY(ymax*k/4),x2:CX0+CW,y2:CY(ymax*k/4),class:"grid"}));
+      svg.appendChild(svgEl("line",{x1:CX(k*5),y1:CY0,x2:CX(k*5),y2:CY0-CH,class:"grid"}));
+    }
+    svg.appendChild(svgEl("line",{x1:CX0,y1:CY0,x2:CX0+CW,y2:CY0,class:"axis"}));
+    svg.appendChild(svgEl("line",{x1:CX0,y1:CY0,x2:CX0,y2:CY0-CH,class:"axis"}));
+    var t2=svgEl("text",{x:CX0+2,y:CY0-CH-4,"text-anchor":"start",class:"lbl"});t2.textContent=yt;svg.appendChild(t2);
+    return CY;
+  }
+  function drawCost(){
+    var ymaxA=Math.max(120,Math.ceil(tc(20)/50)*50);
+    var CYA=panel(svgA,ymaxA,"التكلفة الكلية TC (ج.م)");
+    var ymaxB=Math.max(30,Math.ceil(Math.max(ac(1),mc(20))/10)*10);
+    var CYB=panel(svgB,ymaxB,"المتوسطة AC والحدية MC (ج.م)");
+    function poly(svg,f,CY,cls){var pts=[],q;for(q=0.6;q<=20;q+=0.4)pts.push(CX(q).toFixed(1)+","+CY(f(q)).toFixed(1));svg.appendChild(svgEl("polyline",{points:pts.join(" "),class:cls}))}
+    poly(svgA,tc,CYA,"tc");
+    poly(svgB,ac,CYB,"ac");poly(svgB,mc,CYB,"mc");
+    var qx=Math.sqrt(S2.FC/0.15);
+    if(qx<=20){
+      svgB.appendChild(svgEl("circle",{cx:CX(qx),cy:CYB(mc(qx)),r:5,class:"mk"}));
+      var lab=svgEl("text",{x:CX(qx)+7,y:CYB(mc(qx))-7,class:"lbl2"});lab.textContent="MC = AC";svgB.appendChild(lab);
+    }
+    var qm=clamp(S2.Q,0.6,20);
+    [svgA,svgB].forEach(function(sv){
+      sv.appendChild(svgEl("line",{x1:CX(qm),y1:CY0,x2:CX(qm),y2:CY0-CH,stroke:"#b91c1c","stroke-dasharray":"4 3","stroke-width":1.1}));
+    });
+    svgA.appendChild(svgEl("circle",{cx:CX(qm),cy:CYA(tc(qm)),r:4.5,class:"mk"}));
+    svgB.appendChild(svgEl("circle",{cx:CX(qm),cy:CYB(ac(qm)),r:4.5,class:"mk"}));
+    svgB.appendChild(svgEl("circle",{cx:CX(qm),cy:CYB(mc(qm)),r:4.5,class:"mk"}));
+    var t1=svgEl("text",{x:CX0+CW/2,y:CY0+18,"text-anchor":"middle",class:"lbl"});t1.textContent="الكمية المنتجة";svgB.appendChild(t1);
+    var ql=svgEl("text",{x:CX(qm)+4,y:CY0-3,class:"lbl2"});ql.setAttribute("fill","#b91c1c");ql.textContent="كمية "+fmt(qm);svgB.appendChild(ql);
+    readBox(rd,[["التكلفة الكلية",fmt(tc(qm))],["المتوسطة AC",fmt(ac(qm))],["الحدية MC",fmt(mc(qm))]]);
+    why.innerHTML="عند كمية "+fmt(qm)+": الثابتة بتتوزّع على الوحدات، فالمتوسطة بتقل الأول وبعدين تطلع تاني. <i>MC بيقطع AC عند أقل نقطة في AC</i> — قبلها AC نازل، وبعدها AC طالع.";
+    lk.innerHTML=costLinkText();
+  }
+  mkSliders(slBox,pre,defs,function(k){return S2[k]},function(k,v){S2[k]=v},drawCost);
+  realBlock(sec,o.real,function(){syncSliders(defs,pre,function(k){return S2[k]});drawCost()},null);
+  drawCost();
+}
+
+/* ================= تشغيل ================= */
+SECS.forEach(function(o,i){
+  if(o.kind==="prod")buildProd(o,i);
+  else if(o.kind==="cost")buildCostSec(o,i);
+  else buildMarket(o,i);
+});
+SECS.forEach(function(o,i){
+  var a=document.createElement("a");a.href="#sec"+(i+1);a.textContent=ar(i+1)+". "+o.t;chips.appendChild(a);
+});
+$("bk").addEventListener("click",function(){location.href="index.html"});
+})();
+</script>
+</body>
+</html>
