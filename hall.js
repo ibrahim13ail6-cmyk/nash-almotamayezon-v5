@@ -70,6 +70,7 @@ function $h(id){return document.getElementById(id)}
 function hlStop(){
   HL.unsubs.forEach(u=>{try{u()}catch(e){}});HL.unsubs=[];
   if(HL.tick){clearInterval(HL.tick);HL.tick=null}
+  if(HL.kRetry){clearTimeout(HL.kRetry);HL.kRetry=0}
   HL.subK=HL.subB=HL.subC=0;
 }
 function hlReset(){hlStop();HL={code:"",hall:null,seats:{},knock:{},mine:null,board:[],chat:[],unsubs:[],tick:null,beat:0,tab:"board",img:"",shell:"",sigS:"",sigK:"",sigP:"",subK:0,subB:0,subC:0,closing:0}}
@@ -196,15 +197,45 @@ function hlOpen(code){
   HL.unsubs.push(ref.collection("knock").doc(HU()).onSnapshot(s=>{
     HL.mine=s.exists?(s.data()||{}):null;hlPaint();
   },()=>{}));
-  HL.tick=setInterval(()=>{hlBeat();hlPaint()},45000);
+  HL.tick=setInterval(()=>{hlBeat();if(hlSeated())hlKnockGet();else hlMineGet();hlPaint()},15000);
+  if(!window.__hlVis){window.__hlVis=1;
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&HL.code){HL.beat=0;hlBeat();if(hlSeated())hlKnockGet();else hlMineGet();hlPaint()}});
+    window.addEventListener("online",()=>{if(HL.code){HL.beat=0;hlBeat();hlPaint()}});
+  }
   hlPaint();
+}
+/* اشتراك قابل لإعادة المحاولة: لو اتقفل مرة (زي ما القاعدة ترفضه قبل ما الكرسي يتسجّل عند السيرفر) يرجّع يجرّب */
+function hlRetry(){
+  if(HL.code&&!HL.kRetry){HL.kRetry=setTimeout(()=>{HL.kRetry=0;if(HL.code)hlPaint()},4000)}
+}
+function hlKnockSub(ref){
+  HL.subK=1;
+  const un=ref.collection("knock").onSnapshot(s=>{
+    HL.knock={};s.forEach(x=>{HL.knock[x.id]=x.data()||{}});hlPaint();
+  },()=>{HL.subK=0;try{un()}catch(e){}hlRetry()});
+  HL.unsubs.push(un);
+}
+/* قراءة احتياطية دورية: لو الاشتراك مات في أي لحظة الخبط بيوصل برضه */
+function hlKnockGet(){
+  if(!HL.code||!HOK()||!hlSeated())return;
+  hlRef().collection("knock").get().then(s=>{
+    const k={};s.forEach(x=>{k[x.id]=x.data()||{}});
+    if(JSON.stringify(k)!==JSON.stringify(HL.knock||{})){HL.knock=k;hlPaint()}
+  }).catch(()=>{});
+}
+function hlMineGet(){
+  if(!HL.code||!HOK())return;
+  hlRef().collection("knock").doc(HU()).get().then(s=>{
+    const m=s.exists?(s.data()||{}):null;
+    if(String((m||{}).state||"")!==String((HL.mine||{}).state||"")){HL.mine=m;hlPaint()}
+  }).catch(()=>{});
 }
 function hlSubs(){
   const ref=hlRef();
   if(hlSeated()){
-    if(!HL.subK){HL.subK=1;HL.unsubs.push(ref.collection("knock").onSnapshot(s=>{HL.knock={};s.forEach(x=>{HL.knock[x.id]=x.data()||{}});hlPaint()},()=>{}))}
-    if(!HL.subB){HL.subB=1;HL.unsubs.push(ref.collection("board").orderBy("at","desc").limit(40).onSnapshot(s=>{HL.board=[];s.forEach(x=>HL.board.push(Object.assign({id:x.id},x.data()||{})));hlPaint()},()=>{}))}
-    if(!HL.subC){HL.subC=1;HL.unsubs.push(ref.collection("chat").orderBy("at","desc").limit(60).onSnapshot(s=>{HL.chat=[];s.forEach(x=>HL.chat.push(Object.assign({id:x.id},x.data()||{})));HL.chat.reverse();hlPaint()},()=>{}))}
+    if(!HL.subK)hlKnockSub(ref);
+    if(!HL.subB){HL.subB=1;const un=ref.collection("board").orderBy("at","desc").limit(40).onSnapshot(s=>{HL.board=[];s.forEach(x=>HL.board.push(Object.assign({id:x.id},x.data()||{})));hlPaint()},()=>{HL.subB=0;try{un()}catch(e){}hlRetry()});HL.unsubs.push(un)}
+    if(!HL.subC){HL.subC=1;const un=ref.collection("chat").orderBy("at","desc").limit(60).onSnapshot(s=>{HL.chat=[];s.forEach(x=>HL.chat.push(Object.assign({id:x.id},x.data()||{})));HL.chat.reverse();hlPaint()},()=>{HL.subC=0;try{un()}catch(e){}hlRetry()});HL.unsubs.push(un)}
   }
 }
 function hlPrune(){
@@ -514,6 +545,7 @@ function hlPaint(){
     if(HL.tab==="chat"&&HL.img){HL.img="";hlPrev()}
     hlPrev();
   }else if(want==="door"){
+    if(HL.hall.host===HU()&&(!HL.hostSit||Date.now()-HL.hostSit>8000)){HL.hostSit=Date.now();hlSit()}
     const st=(HL.mine||{}).state||"";
     const dm=$h("hlDoorMsg"),k=$h("hlK"),dc=$h("hlDoorCnt");
     if(dc)dc.textContent="جوه "+Object.keys(HL.seats||{}).length+" من "+HL_MAX;
