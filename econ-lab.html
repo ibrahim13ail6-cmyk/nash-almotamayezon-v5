@@ -214,6 +214,13 @@
 .lab .sec.inStep{border:0;padding:0;margin:0;background:transparent;box-shadow:none}
 .lab .sec.inStep h3,.lab .sec.inStep .idea{display:none!important}
 .lab .sec.inStep .chartwrap{margin-top:0}
+.lab .sec.inStep.v0 .lsl,.lab .sec.inStep.v0 .qb,.lab .sec.inStep.v0 .real,.lab .sec.inStep.v0 .why{display:none!important}
+@media (min-width:620px){
+  .lab main{max-width:780px}
+  .lab.gmode #start,.lab.gmode #guide{max-width:820px;padding:16px 22px 26px}
+  .lab.gmode .gbody{max-height:calc(100vh - 150px)}
+  .lab.gmode .startgrid{grid-template-columns:1fr 1fr 1fr}
+}
 </style>
 </head>
 <body class="lab">
@@ -903,18 +910,19 @@ function skipBar(){
   return h+'</div>';
 }
 var MOVED=null;
-function mountActivity(){
+function mountActivity(st){
   var sec=$("sec"+(G.L+1)),slot=$("gact");
   if(!sec||!slot)return;
   if(!MOVED)MOVED={sec:sec,parent:sec.parentNode,next:sec.nextSibling};
   slot.appendChild(sec);sec.classList.add("inStep");
+  if(st===0)sec.classList.add("v0");else sec.classList.remove("v0");
   try{SECAPI[G.L](POINTS[G.L][G.P].patch||{})}catch(e){}
   setTimeout(function(){var b=document.querySelector("#guide .gbody");if(b)b.scrollTop=0;var t=document.querySelector("#guide .gact");if(t&&t.scrollIntoView)t.scrollIntoView({block:"start"})},0);
 }
 function unmountActivity(){
   if(!MOVED)return;
   var m=MOVED;MOVED=null;
-  m.sec.classList.remove("inStep");
+  m.sec.classList.remove("inStep");m.sec.classList.remove("v0");
   try{if(m.next&&m.next.parentNode===m.parent)m.parent.insertBefore(m.sec,m.next);else m.parent.appendChild(m.sec)}catch(e){}
 }
 function renderGuide(){
@@ -929,7 +937,7 @@ function renderGuide(){
   h+=skipBar();
   h+='<h4>'+p.t+'</h4>';
   if(G.S===0){
-    h+='<p>'+p.text+'</p><div class="grow"><button id="gnext">التالي: فيديو النقطة</button><button class="sec" id="gclose">اقفل الدليل</button></div>';
+    h+='<p>'+p.text+'</p><div class="gact" id="gact"></div><div class="grow"><button id="gnext">التالي: فيديو النقطة</button><button class="sec" id="gclose">اقفل الدليل</button></div>';
   }else if(G.S===1){
     var pid=PID[G.L][G.P],cl=CLIPS[pid];
     if(cl){
@@ -950,7 +958,7 @@ function renderGuide(){
   }
   h+='</div>';
   g.innerHTML=h;g.classList.remove("hide");
-  if(G.S===2)mountActivity();
+  if(G.S===0||G.S===2)mountActivity(G.S);
   $("gx").onclick=closeGuide;
   if($("gplat"))$("gplat").onclick=goPlatform;
   if($("gclose"))$("gclose").onclick=closeGuide;
