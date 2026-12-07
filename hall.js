@@ -24,6 +24,8 @@ const HAGO=v=>{const t=HMILLIS(v);if(!t)return"";const m=Math.round((Date.now()-
 
 const HL_CSS=`
 .hl-code{direction:ltr;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;letter-spacing:.22em;color:var(--pri);user-select:all;-webkit-user-select:all}
+.hl-head b{flex:1 1 100%;min-width:0}
+@media(min-width:600px){.hl-head b{flex:1 1 auto;min-width:110px}}
 .hl-room{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#eaf4ee 0%,#dfeee6 46%,#cfe3d8 100%);border:1px solid var(--line);padding:10px 8px 8px;margin:10px 0}
 .hl-wall{position:relative;height:62px;border-radius:12px;background:linear-gradient(180deg,#f6fbf8,#e3f0e8);border:1px solid rgba(15,90,65,.14);display:flex;align-items:center;justify-content:space-between;padding:0 9px}
 .hl-door{width:26px;height:44px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#b9803f,#8b5a2b);border:2px solid #7a4d24;position:relative;box-shadow:inset -3px 0 0 rgba(0,0,0,.12);flex:0 0 auto}
@@ -487,8 +489,8 @@ function hlShell(){
   }
   HL.shell="in";
   page(`<h2>🚪 قاعة المذاكرة</h2>
-  <div class="fr-card" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-    <b style="margin:0;flex:1;min-width:110px">${HE(HL.hall.title||"قاعة مذاكرة")}</b>
+  <div class="fr-card hl-head" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+    <b style="margin:0">${HE(HL.hall.title||"قاعة مذاكرة")}</b>
     <span class="hl-code">${HE(HSHOW(HL.code))}</span>
     <button class="fr-b" id="hlCp" style="flex:0 0 auto;min-height:36px;padding:0 10px">📋</button>
     <button class="fr-b" id="hlWp" style="flex:0 0 auto;min-height:36px;padding:0 10px">💬</button>
