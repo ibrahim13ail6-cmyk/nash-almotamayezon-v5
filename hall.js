@@ -610,6 +610,16 @@ function hlAnnoInit(){
   [].slice.call(document.querySelectorAll("#hlPanel .hl-annob")).forEach(b=>{
     if(b.__b)return;b.__b=1;b.onclick=()=>hlAnnoToggle(b.getAttribute("data-annob")||"");
   });
+  /* نقرة على الصورة نفسها تفتح الرسم عليها — من غير ما يدوّر على الزرار */
+  [].slice.call(document.querySelectorAll("#hlPanel .hl-shot")).forEach(sh=>{
+    if(sh.__b)return;sh.__b=1;
+    sh.onclick=function(e){
+      const t=e.target;
+      if(t&&(t.tagName==="CANVAS"||(t.classList&&t.classList.contains("hl-annob"))))return;
+      if(sh.classList.contains("on"))return;
+      hlAnnoToggle(sh.getAttribute("data-shot")||"");
+    };
+  });
   hlAnnoDraw();
 }
 async function hlInkSend(pen){
