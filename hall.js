@@ -354,7 +354,7 @@ async function hlNudge(){
   const box=document.createElement("div");
   box.style.cssText="background:#fff;border-radius:16px;max-width:430px;width:100%;max-height:72vh;overflow:auto;padding:14px;color:#111;text-align:right";
   box.innerHTML='<b style="display:block;margin-bottom:4px">🛎️ نبّه صاحبك إن القاعة فتحت</b>'
-    +'<div style="font-size:.8rem;color:#64748b;margin-bottom:8px">بيبعتله إشعار على تليفونه لو مفعّل الإشعارات. الكود: '+HE(HL.code)+'</div>'
+    +'<div style="font-size:.8rem;color:#64748b;margin-bottom:8px">بيبعتله إشعار على تليفونه لو مفعّل الإشعارات. الكود: '+HE(HSHOW(HL.code))+'</div>'
     +(list===null?'<div style="color:#b91c1c;padding:8px 0">تعذّر تحميل أصحابك. اقفل وجرّب تاني.</div>'
       :list.length?list.map(f=>'<button data-u="'+HE(f.uid)+'" data-n="'+HE(f.name)+'" style="display:flex;align-items:center;gap:8px;width:100%;margin:6px 0;padding:10px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font:inherit;color:#111"><span style="flex:1;text-align:right;font-weight:700">'+HE(f.name)+'</span><span style="color:#0f5a41">🛎️</span></button>').join("")
       :'<div style="color:#64748b;padding:8px 0">مفيش أصحاب عندك لسه. ضيف صاحبك من صفحة تحدّي الأصحاب الأول.</div>')
