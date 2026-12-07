@@ -82,7 +82,7 @@ const HL_CSS=`
 .hl-boardbox.fs.hl-annomode #hlPanel{flex:1 1 auto;max-height:none;overflow-y:auto}
 .hl-inkwrap canvas{display:block;width:100%;height:210px;touch-action:none;cursor:crosshair}
 .hl-shot{position:relative;display:block;margin-top:6px;max-width:100%}
-.hl-shot img{display:block;width:100%;height:auto;border-radius:10px}
+.hl-shot img{display:block;width:100%;height:auto;max-height:none;object-fit:fill;border-radius:10px}
 .hl-anno{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;touch-action:none;border-radius:10px}
 .hl-shot.on .hl-anno{pointer-events:auto;outline:2px dashed #1b7f5c}
 .hl-annob{position:absolute;left:6px;top:6px;font:inherit;font-size:.7rem;font-weight:800;padding:4px 8px;border-radius:9px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
@@ -590,7 +590,10 @@ function hlShotFit(){
   const big=fs&&!!(bx&&bx.classList.contains("hl-annomode"));
   [].slice.call(document.querySelectorAll("#hlPanel .hl-shot")).forEach(sh=>{
     const img=sh.querySelector("img");if(!img)return;
-    const pw=Math.max(80,(sh.parentElement?sh.parentElement.clientWidth:0)-2);
+    const par=sh.parentElement;
+    let pw=0;
+    if(par){const cs=getComputedStyle(par);pw=Math.floor(par.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0))}
+    pw=Math.max(80,pw-2);
     let ah=Infinity;
     if(big&&panel){
       const pr=panel.getBoundingClientRect(),sr=sh.getBoundingClientRect();
