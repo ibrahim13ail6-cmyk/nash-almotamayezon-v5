@@ -494,7 +494,7 @@ function hlInkBlank(cv,white){
 }
 function hlSurfSize(cv){
   const box=cv.parentElement;if(!box)return null;
-  const w=Math.round(box.clientWidth||300),h=Math.round(box.clientHeight||200),dpr=Math.min(2,window.devicePixelRatio||1);
+  const w=Math.round(cv.clientWidth||box.clientWidth||300),h=Math.round(cv.clientHeight||box.clientHeight||200),dpr=Math.min(2,window.devicePixelRatio||1);
   if(!w||!h)return null;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   return {w:w,h:h,dpr:dpr};
