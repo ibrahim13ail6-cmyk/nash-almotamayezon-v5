@@ -241,6 +241,22 @@ html.lab,body.lab{background:#fafbf8;color:#0b1310}
 .lab.gmode .gbody{justify-content:flex-start}
 .lab.gmode #guide{padding-top:4px}
 .lab.gmode #guide{justify-content:flex-start}
+.lab svg *{vector-effect:non-scaling-stroke}
+.lab .dem,.lab .sup,.lab .tp,.lab .mp,.lab .tc,.lab .ac,.lab .mc{stroke-width:3}
+.lab .axis{stroke:#8b9c92;stroke-width:1.6}
+.lab .grid{stroke:#cfd9d2;stroke-width:1;stroke-dasharray:3 5;opacity:1}
+.lab .tick{font-size:13.5px;font-weight:600;fill:#1f2a24;paint-order:stroke;stroke:#fff;stroke-width:3.4;stroke-linejoin:round}
+.lab .cname{font-size:14px;font-weight:800;fill:#0b1310;paint-order:stroke;stroke:#fff;stroke-width:4;stroke-linejoin:round}
+.lab .lbl{font-size:13px;font-weight:600;fill:#1f2a24;paint-order:stroke;stroke:#fff;stroke-width:3.4;stroke-linejoin:round}
+.lab .lbl2{font-size:13px;font-weight:800;fill:#0b1310;paint-order:stroke;stroke:#fff;stroke-width:4;stroke-linejoin:round}
+.lab .glbl{font-size:12.5px;font-weight:800;paint-order:stroke;stroke:#fff;stroke-width:3}
+.lab .dot{fill:#fff;stroke-width:2.6}
+.lab .eqd{fill:#0b1310;stroke:#fff;stroke-width:2}
+.lab .chip{fill:#fff;stroke:#0b1310;stroke-width:1.3}
+.lab .chipt{font-size:13px;font-weight:800;fill:#0b1310}
+.lab .chartwrap{padding:10px 8px 8px;overflow:visible}
+.lab.gmode .gact .chartwrap svg{max-height:none}
+.lab.gmode .gstep{margin:0 0 10px auto}
 </style>
 </head>
 <body class="lab">
@@ -274,7 +290,7 @@ function svgEl(tag,attrs){var e=document.createElementNS("http://www.w3.org/2000
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 
 /* ================= محرك السوق ================= */
-var X0=46,Y0=196,W=274,H=150;
+var X0=48,Y0=208,W=272,H=150;
 function X(q){return X0+(clamp(q,0,40)/40)*W}
 function Y(p){return Y0-(clamp(p,0,20)/20)*H}
 function base(){return {P:10,I:50,Pc:50,Ps:50,C:50,T:0,N:50,E:1}}
@@ -297,10 +313,10 @@ function frame(svg){
   svg.appendChild(svgEl("path",{d:"M"+(X0-3.5)+" "+(Y0-H-4)+" L"+X0+" "+(Y0-H-12)+" L"+(X0+3.5)+" "+(Y0-H-4)+" Z",class:"arw"}));
   for(i=0;i<=4;i++){
     var yt=svgEl("text",{x:X0-5,y:Y(i*5)+3.4,"text-anchor":"end",class:"tick"});yt.textContent=ar(i*5);svg.appendChild(yt);
-    var xt=svgEl("text",{x:X(i*10),y:Y0+12.5,"text-anchor":"middle",class:"tick"});xt.textContent=ar(i*10);svg.appendChild(xt);
+    var xt=svgEl("text",{x:X(i*10),y:Y0+17,"text-anchor":"middle",class:"tick"});xt.textContent=ar(i*10);svg.appendChild(xt);
   }
-  var t1=svgEl("text",{x:X0+W+8,y:Y0+24,"text-anchor":"end",class:"lbl"});t1.textContent="الكمية (وحدة)";svg.appendChild(t1);
-  var t2=svgEl("text",{x:X0+74,y:12,"text-anchor":"end",class:"lbl"});t2.textContent="السعر (ج.م)";svg.appendChild(t2);
+  var t1=svgEl("text",{x:X0+W+6,y:Y0+34,"text-anchor":"end",class:"lbl"});t1.textContent="الكمية (وحدة)";svg.appendChild(t1);
+  var t2=svgEl("text",{x:X0+70,y:26,"text-anchor":"end",class:"lbl"});t2.textContent="السعر (ج.م)";svg.appendChild(t2);
 }
 function mpoly(svg,f,cls,op,arr){
   var pts=[],p;
@@ -310,16 +326,31 @@ function mpoly(svg,f,cls,op,arr){
   if(arr)e.setAttribute("stroke-dasharray",arr);
   svg.appendChild(e);return e;
 }
+function valChip(svg,x,y,txt,anchor){
+  var w=Math.max(24,String(txt).length*9+12),h=20;
+  var rx=anchor==="end"?x-w:(anchor==="middle"?x-w/2:x);
+  svg.appendChild(svgEl("rect",{x:rx,y:y-h/2,width:w,height:h,rx:6,class:"chip"}));
+  var t=svgEl("text",{x:rx+w/2,y:y+4.8,"text-anchor":"middle",class:"chipt"});t.textContent=txt;svg.appendChild(t);
+}
 function renderMarket(svg,s,o){
   frame(svg);
   if(o.ghost){
     mpoly(svg,function(p){return clamp(24-p,0,40)},"dem","0.26","5 5");
     mpoly(svg,function(p){return clamp(p-2,0,40)},"sup","0.26","5 5");
   }
+  if(o.dots&&o.hi){
+    [2,5,8,11,14,17].forEach(function(p){
+      var q=o.hi==="d"?qd(p,s):qs(p,s);
+      var c=svgEl("circle",{cx:X(q),cy:Y(p),r:5,class:"dot "+o.hi,"data-p":p});
+      c.addEventListener("click",function(){o.onDot(o.hi,p,c)});
+      svg.appendChild(c);
+    });
+  }
+
   mpoly(svg,function(p){return qd(p,s)},"dem",o.hi==="s"?"0.35":"1");
   mpoly(svg,function(p){return qs(p,s)},"sup",o.hi==="d"?"0.35":"1");
-  var ld=svgEl("text",{x:X(qd(19.2,s))+5,y:Y(19.2)+4,class:"cname"});ld.textContent="الطلب";svg.appendChild(ld);
-  var ls=svgEl("text",{x:X(qs(19.2,s))-5,y:Y(19.2)+4,"text-anchor":"end",class:"cname"});ls.textContent="العرض";svg.appendChild(ls);
+  var ld=svgEl("text",{x:X(qd(17,s))+12,y:Y(17)-11,class:"cname"});ld.textContent="الطلب";svg.appendChild(ld);
+  var ls=svgEl("text",{x:X(qs(17,s))+12,y:Y(17)-11,"text-anchor":"start",class:"cname"});ls.textContent="العرض";svg.appendChild(ls);
   var e=eqm(s);
   if(o.shade){
     var q1=qd(s.P,s),q2=qs(s.P,s),gap=q2-q1;
@@ -336,23 +367,15 @@ function renderMarket(svg,s,o){
     var qend=Math.max(qd(s.P,s),qs(s.P,s));
     svg.appendChild(svgEl("line",{x1:X0,y1:Y(s.P),x2:X(qend),y2:Y(s.P),class:"price"}));
     if(!o.shade){
-      var pl=svgEl("text",{x:X0+30,y:Y(s.P)-6,class:"lbl2"});pl.setAttribute("fill","#b91c1c");pl.textContent=fmt(s.P)+" ج.م";svg.appendChild(pl);
+      var pl=svgEl("text",{x:X0+8,y:Y(s.P)-9,class:"lbl2"});pl.textContent=fmt(s.P)+" ج.م";svg.appendChild(pl);
     }
   }
   if(o.eq){
     svg.appendChild(svgEl("line",{x1:X0,y1:Y(e.P),x2:X(e.Q),y2:Y(e.P),class:"guide"}));
     svg.appendChild(svgEl("line",{x1:X(e.Q),y1:Y0,x2:X(e.Q),y2:Y(e.P),class:"guide"}));
-    svg.appendChild(svgEl("circle",{cx:X(e.Q),cy:Y(e.P),r:5,class:"eqd"}));
-    var lb=svgEl("text",{x:X(e.Q)+12,y:Y(e.P)+4,"text-anchor":"start",class:"lbl2"});
-    lb.textContent="التوازن ("+fmt(e.P)+" ، "+fmt(e.Q)+")";svg.appendChild(lb);
-  }
-  if(o.dots&&o.hi){
-    [2,5,8,11,14,17].forEach(function(p){
-      var q=o.hi==="d"?qd(p,s):qs(p,s);
-      var c=svgEl("circle",{cx:X(q),cy:Y(p),r:4.6,class:"dot "+o.hi,"data-p":p});
-      c.addEventListener("click",function(){o.onDot(o.hi,p,c)});
-      svg.appendChild(c);
-    });
+    svg.appendChild(svgEl("circle",{cx:X(e.Q),cy:Y(e.P),r:6,class:"eqd"}));
+    valChip(svg,X0-5,Y(e.P),fmt(e.P),"end");
+    valChip(svg,X(e.Q),Y0+17,fmt(e.Q),"middle");
   }
 }
 
@@ -496,7 +519,7 @@ function secShell(o,i){
 /* ================= سكشن سوق ================= */
 function buildMarket(o,i){
   var sec=secShell(o,i),s=base();
-  var wrap=el("div","chartwrap"),svg=svgEl("svg",{viewBox:"0 0 340 240"});
+  var wrap=el("div","chartwrap"),svg=svgEl("svg",{viewBox:"0 0 340 252"});
   wrap.appendChild(svg);sec.appendChild(wrap);
   var rd=el("div","read");sec.appendChild(rd);
   var why=el("div","why");sec.appendChild(why);
