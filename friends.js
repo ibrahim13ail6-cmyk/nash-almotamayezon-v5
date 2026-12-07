@@ -579,5 +579,5 @@ window.RMV=function(){return {code:RM.code,open:!!RM.room,me:(typeof UID!=="unde
  members:Object.keys(RM.members||{}).map(function(k){return {uid:k,name:(RM.members[k]||{}).name||"طالب"}})}};
 window.openRooms=openRooms;
 
-window.openChallenge=openChallenge;window.chPing=chPing;window.chMe=async()=>{try{return await ensureCode()}catch(e){return ""}};
+window.openChallenge=openChallenge;window.chPing=chPing;window.chMe=async()=>{try{return await ensureCode()}catch(e){return ""}};window.chAdd=async raw=>{try{await loadFriends()}catch(e){}return addFriend(raw)};
 })();

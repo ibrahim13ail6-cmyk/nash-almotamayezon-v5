@@ -95,6 +95,10 @@ function openHall(){
     <div class="fr-row"><button class="fr-b" id="hlMeCp">📋 نسخ الكود</button></div>
   </div>
   <div class="fr-card"><b>👥 أصحابك (<span id="hlFrN">…</span>)</b><div id="hlFrList"><div class="hl-m">جاري التحميل…</div></div></div>
+  <div class="fr-card"><b>➕ ضيف صاحب بكود</b>
+    <div class="fr-row"><input class="fr-in" id="hlAddIn" maxlength="8" placeholder="XXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="fr-b pri" id="hlAddB" style="flex:0 0 96px">إضافة</button></div>
+    <div class="hl-m" id="hlAddM">اكتب كود صاحبك (7 خانات زي ABC-1234) وهيظهر في قايمة أصحابك.</div>
+  </div>
   <div class="hl-m" id="hlM"></div>`,HBACK());
   const m=t=>{const el=$h("hlM");if(el){el.textContent=t;el.style.color="var(--bad)"}};
   $h("hlNew").onclick=()=>hlCreate($h("hlT").value);
@@ -102,6 +106,20 @@ function openHall(){
   $h("hlJg").onclick=()=>hlJoin($h("hlIn").value);
   document.querySelectorAll("[data-hc]").forEach(b=>b.onclick=()=>hlJoin(b.dataset.hc));
   $h("hlMeCp").onclick=async()=>{const c=($h("hlMeCode").textContent||"").trim();try{await navigator.clipboard.writeText(c);HSAY("تم نسخ كودك")}catch(e){HSAY("كودك: "+c)}};
+  $h("hlAddIn").oninput=e=>{e.target.value=HTYPE(e.target.value)};
+  $h("hlAddB").onclick=async()=>{
+    const m=$h("hlAddM"),inp=$h("hlAddIn"),b=$h("hlAddB");
+    const msg=(t,c)=>{if(m){m.textContent=t;m.style.color=c==="ok"?"var(--pri)":"var(--bad)"}};
+    const v=inp.value;
+    if(HCLEAN(v).length!==7){msg("الكود لازم 7 خانات زي ABC-1234");return}
+    msg("جاري البحث…","ok");b.disabled=true;
+    try{
+      const r=(typeof window.chAdd==="function")?await window.chAdd(v):["bad","مش متاح دلوقتي، جرّب تاني"];
+      msg(r[1],r[0]);
+      if(r[0]==="ok"&&/تمت/.test(r[1])){inp.value="";await hlWho();HSAY(r[1])}
+    }catch(e){msg("حصلت مشكلة، جرّب تاني")}
+    b.disabled=false;
+  };
   hlWho();
 }
 
