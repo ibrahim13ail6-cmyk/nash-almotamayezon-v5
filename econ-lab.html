@@ -559,14 +559,14 @@ function buildMarket(o,i){
       (function(fn){
         var up=el("button",null,"▲"),dn=el("button",null,"▼");
         up.type="button";dn.type="button";
-        up.onclick=function(){fn(1);sync();draw()};
-        dn.onclick=function(){fn(-1);sync();draw()};
+        up.onclick=function(){fn(1);sync();draw();saveState()};
+        dn.onclick=function(){fn(-1);sync();draw();saveState()};
         box.appendChild(up);box.appendChild(dn);
       })(acts[i]);
       b.appendChild(box);
     }
   }
-  mkSliders(slBox,pre,o.sliders,function(k){return s[k]},function(k,v){s[k]=v},draw);
+  mkSliders(slBox,pre,o.sliders,function(k){return s[k]},function(k,v){s[k]=v;saveState()},draw);
   if(o.quick){
     var qb=el("div","qb");
     o.quick.forEach(function(q){
@@ -577,7 +577,7 @@ function buildMarket(o,i){
     sec.appendChild(qb);
   }
   realBlock(sec,o.real,function(){sync();draw()},s);
-  SECAPI[i]=function(patch){for(var k in patch)s[k]=patch[k];sync();draw()};
+  SECAPI[i]=function(patch){if(!patch)return s;for(var k in patch)s[k]=patch[k];sync();draw()};
   draw();sync();
 }
 
@@ -714,7 +714,7 @@ function buildProd(o,i){
     if(costLinkEl)costLinkEl.innerHTML=costLinkText();
   }
   prodDraw=drawProd;
-  mkSliders(slBox,pre,defs,function(k){return P2[k]},function(k,v){P2[k]=v},drawProd);
+  mkSliders(slBox,pre,defs,function(k){return P2[k]},function(k,v){P2[k]=v;saveState()},drawProd);
   var qb=el("div","qb");
   [["٣ أكياس",3],["٥ أكياس",5],["٧ أكياس",7],["٨ أكياس (إسراف)",8]].forEach(function(q){
     var b=el("button",null,q[0]);
@@ -723,7 +723,7 @@ function buildProd(o,i){
   });
   sec.appendChild(qb);
   realBlock(sec,o.real,function(){syncSliders(defs,pre,function(k){return P2[k]});drawProd()},null);
-  SECAPI[i]=function(patch){if(patch.B!==undefined)P2.B=patch.B;if(patch.R!==undefined)P2.R=patch.R;syncSliders(defs,pre,function(k){return P2[k]});drawProd()};
+  SECAPI[i]=function(patch){if(!patch)return {B:P2.B,R:P2.R};if(patch.B!==undefined)P2.B=patch.B;if(patch.R!==undefined)P2.R=patch.R;syncSliders(defs,pre,function(k){return P2[k]});drawProd()};
   window.__setB=function(v){P2.B=v;syncSliders(defs,pre,function(k){return P2[k]});drawProd()};
   drawProd();
 }
@@ -795,9 +795,9 @@ function buildCostSec(o,i){
     why.innerHTML="عند كمية "+fmt(qm)+": الثابتة بتتوزّع على الوحدات، فالمتوسطة بتقل الأول وبعدين تطلع تاني. <i>MC بيقطع AC عند أقل نقطة في AC</i> — قبلها AC نازل، وبعدها AC طالع.";
     lk.innerHTML=costLinkText();
   }
-  mkSliders(slBox,pre,defs,function(k){return S2[k]},function(k,v){S2[k]=v},drawCost);
+  mkSliders(slBox,pre,defs,function(k){return S2[k]},function(k,v){S2[k]=v;saveState()},drawCost);
   realBlock(sec,o.real,function(){syncSliders(defs,pre,function(k){return S2[k]});drawCost()},null);
-  SECAPI[i]=function(patch){for(var k in patch)S2[k]=patch[k];syncSliders(defs,pre,function(k){return S2[k]});drawCost()};
+  SECAPI[i]=function(patch){if(!patch)return S2;for(var k in patch)S2[k]=patch[k];syncSliders(defs,pre,function(k){return S2[k]});drawCost()};
   drawCost();
 }
 
@@ -932,7 +932,7 @@ function bindTest(){
   if(nb)nb.onclick=function(){
     if(!QSTATE.TANS)return;
     if(G.T+1<L.qs.length){G.T++;QSTATE.TANS=null;renderGuide();return}
-    G.S=5;renderGuide();
+    G.S=6;renderGuide();
   };
 }
 function resultHTML(){
@@ -945,9 +945,13 @@ function resultHTML(){
 }
 var G={L:0,P:0,S:0,Q:0,T:0},SKIPPED=[];
 var QANS={},TANS={},SAVEK="econlab.progress.v1";
-function saveState(){try{localStorage.setItem(SAVEK,JSON.stringify({v:2,L:G.L,P:G.P,S:G.S,Q:G.Q,T:G.T,st:G.started||0,sk:SKIPPED,qa:QANS,ta:TANS,tok:QSTATE.TOK}))}catch(e){}}
-function loadState(){try{var o=JSON.parse(localStorage.getItem(SAVEK)||"null");return(o&&o.v===1)?o:null}catch(e){return null}}
+var RESUME_VALS=null;
+function snapVals(){try{return SECAPI[G.L]?SECAPI[G.L]():null}catch(e){return null}}
+function saveState(){try{localStorage.setItem(SAVEK,JSON.stringify({v:2,L:G.L,P:G.P,S:G.S,Q:G.Q,T:G.T,st:G.started||0,sk:SKIPPED,qa:QANS,ta:TANS,tok:QSTATE.TOK,nv:snapVals()}))}catch(e){}}
+function loadState(){try{var o=JSON.parse(localStorage.getItem(SAVEK)||"null");return(o&&(o.v===1||o.v===2))?o:null}catch(e){return null}}
 function clearState(){try{localStorage.removeItem(SAVEK)}catch(e){}}
+document.addEventListener("click",function(){saveState()},false);
+document.addEventListener("input",function(){saveState()},false);
 function arDots(n,cur){var s="",i;for(i=0;i<n;i++)s+='<i class="'+(i<=cur?"on":"")+'"></i>';return s}
 function enterGmode(){document.body.classList.add("gmode");window.scrollTo(0,0)}
 function exitGmode(){document.body.classList.remove("gmode");renderResume()}
@@ -991,6 +995,7 @@ function mountActivity(mode){
   if(mode==="curve")sec.classList.add("v0");
   else if(mode==="detail")sec.classList.add("v1");
   try{SECAPI[G.L](POINTS[G.L][G.P].patch||{})}catch(e){}
+  if(RESUME_VALS&&RESUME_VALS.nL===G.L&&RESUME_VALS.nP===G.P&&RESUME_VALS.nv){try{SECAPI[G.L](RESUME_VALS.nv)}catch(e){}RESUME_VALS=null}
   setTimeout(function(){var gd=document.getElementById("guide");if(gd)gd.scrollTop=0;var b=document.querySelector("#guide .gbody");if(b)b.scrollTop=0},0);
 }
 function unmountActivity(){
@@ -1129,6 +1134,7 @@ if(SV&&SV.st){
   var SOLD=[2,0,3,4,5,6];
   G.L=SV.L;G.P=SV.P;G.S=(SV.v===2)?(SV.S||0):(SOLD[SV.S]||0);G.Q=SV.Q||0;G.T=SV.T||0;G.started=1;
   SKIPPED=SV.sk||[];QANS=SV.qa||{};TANS=SV.ta||{};QSTATE.TOK=SV.tok||[];QSTATE.ANS=null;QSTATE.TANS=null;
+  if(SV.nv){RESUME_VALS={nL:SV.L,nP:SV.P,nv:SV.nv};}
   $("start").classList.add("hide");enterGmode();renderGuide();
 }else{openStart()}
 
