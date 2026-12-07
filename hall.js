@@ -84,7 +84,7 @@ const HL_CSS=`
 .hl-shot.on .hl-anno{pointer-events:auto;outline:2px dashed #1b7f5c}
 .hl-annob{position:absolute;left:6px;top:6px;font:inherit;font-size:.7rem;font-weight:800;padding:4px 8px;border-radius:9px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .hl-shot.on .hl-annob{background:#1b7f5c;color:#fff;border-color:#1b7f5c}
-.hl-pal{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;margin:6px 0 0;overflow-x:auto}
+.hl-pal{display:flex;gap:6px;row-gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 0;overflow-x:visible}
 .hl-sw{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:#fff;cursor:pointer;font:inherit;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .hl-sw.on{border-color:var(--pri);box-shadow:0 0 0 3px rgba(27,127,92,.18)}
 .hl-sw.wide{width:auto;border-radius:12px;padding:0 10px;gap:4px}
