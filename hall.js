@@ -48,6 +48,9 @@ const HL_CSS=`
 .hl-tx{margin-top:6px;font-weight:700;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 .hl-knock{background:#fff7ed;border:2px solid #f59e0b;border-radius:14px;padding:10px;margin:8px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .hl-knock b{flex:1;min-width:100px;font-size:.9rem}
+.hl-knock .fr-b,.hl-prev .fr-b{flex:0 0 auto;white-space:nowrap}
+.fr-row .fr-b{white-space:nowrap}
+.fr-b.xw{flex:0 0 auto;white-space:nowrap;padding:6px 12px;color:var(--bad);border-color:var(--bad)}
 .hl-compose{display:flex;gap:6px;align-items:flex-end;margin-top:8px}
 .hl-compose textarea{flex:1;min-height:46px;max-height:110px;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;resize:none}
 .hl-prev{display:flex;align-items:center;gap:8px;margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
@@ -311,7 +314,7 @@ async function hlSend(){
 }
 function hlPrev(){
   const el=$h("hlPrev");if(!el)return;
-  el.innerHTML=HL.img?`<div class="hl-prev"><img src="${HL.img}" alt="صورة السؤال"><span style="flex:1;font-weight:700;color:var(--mut);font-size:.8rem">الصورة جاهزة تتنشر على السبورة</span><button class="fr-b x" id="hlDrop">شيل</button></div>`:"";
+  el.innerHTML=HL.img?`<div class="hl-prev"><img src="${HL.img}" alt="صورة السؤال"><span style="flex:1;font-weight:700;color:var(--mut);font-size:.8rem">الصورة جاهزة تتنشر على السبورة</span><button class="fr-b xw" id="hlDrop">شيل</button></div>`:"";
   const d=$h("hlDrop");if(d)d.onclick=()=>{HL.img="";hlPrev()};
 }
 function hlPick(file){
@@ -389,8 +392,8 @@ function hlKnockHtml(){
   return ks.map(k=>{
     const n=(HL.knock[k]||{}).name||"طالب";
     return `<div class="hl-knock"><b>✊ ${HE(n)} بيخبط على الباب</b>`
-      +(full?`<span class="hl-m" style="margin:0">القاعة كاملة</span><button class="fr-b x" data-hnk="${HE(k)}">مش دلوقتي</button>`
-             :`<button class="fr-b pri" data-hok="${HE(k)}">افتح الباب</button><button class="fr-b x" data-hnk="${HE(k)}">مش دلوقتي</button>`)
+      +(full?`<span class="hl-m" style="margin:0">القاعة كاملة</span><button class="fr-b xw" data-hnk="${HE(k)}">مش دلوقتي</button>`
+             :`<button class="fr-b pri" data-hok="${HE(k)}">افتح الباب</button><button class="fr-b xw" data-hnk="${HE(k)}">مش دلوقتي</button>`)
       +`</div>`;
   }).join("");
 }
@@ -505,7 +508,7 @@ function hlShell(){
     <button class="fr-b pri" id="hlSend" style="flex:0 0 82px">إرسال</button>
   </div>
   <div id="hlPrev"></div>
-  <div class="fr-row" style="margin-top:10px"><button class="fr-b" id="hlOut">🚪 خروج من القاعة</button>${host?'<button class="fr-b x" id="hlClose">🔒 قفل القاعة</button>':''}</div>`,()=>hlLeave(true));
+  <div class="fr-row" style="margin-top:10px"><button class="fr-b" id="hlOut">🚪 خروج من القاعة</button>${host?'<button class="fr-b xw" id="hlClose">🔒 قفل القاعة</button>':''}</div>`,()=>hlLeave(true));
   $h("hlCp").onclick=async()=>{try{await navigator.clipboard.writeText(HSHOW(HL.code));HSAY("تم نسخ كود القاعة")}catch(e){HSAY("كود القاعة: "+HSHOW(HL.code))}};
   if($h("hlNudge"))$h("hlNudge").onclick=()=>hlNudge();
   $h("hlWp").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("تعالى نذاكر مع بعض في قاعة «"+(HL.hall.title||"قاعة مذاكرة")+"» على منصة نحن المتميزين 🌱\nكود القاعة: "+HSHOW(HL.code)),"_blank");
