@@ -78,6 +78,7 @@ const css=`
 .stp .dbtns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .stp .dbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;border-radius:99px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer}
 .stp .dbtn.solid{background:#f7f2e7;color:var(--acc);border-color:#f7f2e7}
+@media(max-width:430px){.stp .dhero{padding:16px;gap:12px}.stp .dhero h3{font-size:19px}.stp .dhero p{font-size:12px}.stp .dring{width:86px;height:86px}.stp .dring b{font-size:18px}.stp .dbtn{font-size:12px;padding:8px 12px}.stp .dpill{font-size:11px}}
 .stp .dstats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
 @media(max-width:900px){.stp .dstats{grid-template-columns:1fr 1fr}}
 .stp .dstat{background:var(--w);border:1px solid var(--ln);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px;min-height:136px}
@@ -173,7 +174,7 @@ async function openStats(){
   <div class="dhero">
     <div>
       <span class="dpill">تقرير الطالب</span>
-      <h3>${T.pct==null?"ابدأ أول اختبار لترى تقريرك":(Math.round(T.pct*100)+"٪ متوسطك العام")}</h3>
+      <h3>${T.pct==null?"ابدأ أول اختبار لترى تقريرك":(AR(Math.round(T.pct*100))+"٪ متوسطك العام")}</h3>
       <p>${E(typeof user!=="undefined"&&user?user:"طالب")}${strongest?" · الأقوى: "+E(strongest.s):""}${weakest&&weakest!==strongest?" · الأضعف: "+E(weakest.s):""}</p>
       <div class="dbtns"><button class="dbtn solid" id="dNew">اختبار جديد</button><button class="dbtn" id="dPdf">حفظ التقرير PDF</button></div>
     </div>
@@ -187,7 +188,7 @@ async function openStats(){
   </div>
   <div class="dchart">
     <h4>أداؤك في آخر المحاولات</h4>
-    <div class="dsub">${avg5==null?"لا محاولات بعد":("متوسط آخر ٥ محاولات "+Math.round(avg5*100)+"٪")}</div>
+    <div class="dsub">${avg5==null?"لا محاولات بعد":("متوسط آخر ٥ محاولات "+AR(Math.round(avg5*100))+"٪")}</div>
     <div class="dbars">${chartBars||'<div class="dsub" style="margin:auto">لا توجد محاولات بعد</div>'}</div>
     <div class="dlegend"><span>الأقدم</span><span>الأحدث</span></div>
   </div>
