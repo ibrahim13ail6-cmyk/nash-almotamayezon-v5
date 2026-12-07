@@ -918,7 +918,7 @@ function mountActivity(st){
   slot.appendChild(sec);sec.classList.add("inStep");
   if(st===0)sec.classList.add("v0");else sec.classList.remove("v0");
   try{SECAPI[G.L](POINTS[G.L][G.P].patch||{})}catch(e){}
-  setTimeout(function(){var b=document.querySelector("#guide .gbody");if(b)b.scrollTop=0},0);
+  setTimeout(function(){var gd=document.getElementById("guide");if(gd)gd.scrollTop=0;var b=document.querySelector("#guide .gbody");if(b)b.scrollTop=0},0);
 }
 function unmountActivity(){
   if(!MOVED)return;
