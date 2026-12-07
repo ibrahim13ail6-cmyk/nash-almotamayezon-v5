@@ -214,6 +214,11 @@
 .lab .qz .qq{color:#0a1410;font-weight:800}
 .lab .grow button{font-size:13.5px;border-width:2px;font-weight:800}
 .lab .gstep{font-weight:800}
+.lab .sec.inStep.v0 .read{display:none!important}
+.lab .sec.inStep.v1 .lsl,.lab .sec.inStep.v1 .qb,.lab .sec.inStep.v1 .real,.lab .sec.inStep.v1 .stp{display:none!important}
+.lab .stp{display:flex;gap:4px;justify-content:center;margin-top:6px}
+.lab .stp button{width:36px;height:26px;border:1.5px solid #b9c6bd;background:#fff;color:#0b1310;border-radius:8px;font-size:12px;line-height:1;font-weight:800;font-family:inherit;cursor:pointer}
+.lab .stp button:active{transform:scale(.95)}
 .lab .gact{margin:2px 0 0}
 .lab .sec.inStep{border:0;padding:0;margin:0;background:transparent;box-shadow:none}
 .lab .sec.inStep h3,.lab .sec.inStep .idea{display:none!important}
@@ -320,6 +325,10 @@ function frame(svg,skip){
   svg.appendChild(svgEl("line",{x1:X0,y1:Y0,x2:X0,y2:Y0-H,stroke:"#8b9c92","stroke-width":1.6}));
   for(i=1;i<=4;i++){if(skip&&skip.y!=null&&Math.abs(Y(i*5)-skip.y)<15)continue;txt(svg,X0-9,Y(i*5)+5,ar(i*5),{anchor:"end"});}
   for(i=1;i<=3;i++){if(skip&&skip.x!=null&&Math.abs(X(i*10)-skip.x)<16)continue;txt(svg,X(i*10),Y0+22,ar(i*10),{anchor:"middle"});}
+  var ty=(Y0+(Y0-H))/2;
+  var yt=svgEl("text",{"text-anchor":"middle","font-size":13,fill:"#1f2a24","font-weight":700,transform:"rotate(-90 15 "+ty+")",x:15,y:ty});
+  yt.textContent="السعر (ج.م)";svg.appendChild(yt);
+  txt(svg,(X0+(X0+W))/2,Y0+46,"الكمية (وحدة)",{size:13,weight:700,anchor:"middle"});
 }
 function curve(svg,f,color,op,dash){
   var d="",p;
@@ -531,9 +540,32 @@ function buildMarket(o,i){
         c.classList.add("on");pt.classList.remove("hide");pt.innerHTML=o.card(cur,p,s);
       }});
     readBox(rd,o.read(s));
+    stepBtns(rd);
     why.innerHTML=o.why?o.why(s):"";
   }
   function sync(){syncSliders(o.sliders,pre,function(k){return s[k]})}
+  function stepBtns(rd){
+    var bs=rd.children,acts=[
+      function(d){s.P=clamp(s.P+d,1,20)},
+      function(d){
+        var q=(o.hi==="s"?qs(s.P,s):qd(s.P,s))+d;
+        q=clamp(q,0,40);
+        var p=(o.hi==="s")?(q+Bi(s)):((Ai(s)-q)/(s.E||1));
+        s.P=clamp(p,1,20);
+      }];
+    for(var i=0;i<2;i++){
+      var b=bs[i];if(!b)continue;
+      var box=el("div","stp");
+      (function(fn){
+        var up=el("button",null,"▲"),dn=el("button",null,"▼");
+        up.type="button";dn.type="button";
+        up.onclick=function(){fn(1);sync();draw()};
+        dn.onclick=function(){fn(-1);sync();draw()};
+        box.appendChild(up);box.appendChild(dn);
+      })(acts[i]);
+      b.appendChild(box);
+    }
+  }
   mkSliders(slBox,pre,o.sliders,function(k){return s[k]},function(k,v){s[k]=v},draw);
   if(o.quick){
     var qb=el("div","qb");
@@ -914,7 +946,7 @@ function resultHTML(){
 }
 var G={L:0,P:0,S:0,Q:0,T:0},SKIPPED=[];
 var QANS={},TANS={},SAVEK="econlab.progress.v1";
-function saveState(){try{localStorage.setItem(SAVEK,JSON.stringify({v:1,L:G.L,P:G.P,S:G.S,Q:G.Q,T:G.T,st:G.started||0,sk:SKIPPED,qa:QANS,ta:TANS,tok:QSTATE.TOK}))}catch(e){}}
+function saveState(){try{localStorage.setItem(SAVEK,JSON.stringify({v:2,L:G.L,P:G.P,S:G.S,Q:G.Q,T:G.T,st:G.started||0,sk:SKIPPED,qa:QANS,ta:TANS,tok:QSTATE.TOK}))}catch(e){}}
 function loadState(){try{var o=JSON.parse(localStorage.getItem(SAVEK)||"null");return(o&&o.v===1)?o:null}catch(e){return null}}
 function clearState(){try{localStorage.removeItem(SAVEK)}catch(e){}}
 function arDots(n,cur){var s="",i;for(i=0;i<n;i++)s+='<i class="'+(i<=cur?"on":"")+'"></i>';return s}
@@ -951,59 +983,63 @@ function skipBar(){
   return h+'</div>';
 }
 var MOVED=null;
-function mountActivity(st){
+function mountActivity(mode){
   var sec=$("sec"+(G.L+1)),slot=$("gact");
   if(!sec||!slot)return;
   if(!MOVED)MOVED={sec:sec,parent:sec.parentNode,next:sec.nextSibling};
   slot.appendChild(sec);sec.classList.add("inStep");
-  if(st===0)sec.classList.add("v0");else sec.classList.remove("v0");
+  sec.classList.remove("v0");sec.classList.remove("v1");
+  if(mode==="curve")sec.classList.add("v0");
+  else if(mode==="detail")sec.classList.add("v1");
   try{SECAPI[G.L](POINTS[G.L][G.P].patch||{})}catch(e){}
   setTimeout(function(){var gd=document.getElementById("guide");if(gd)gd.scrollTop=0;var b=document.querySelector("#guide .gbody");if(b)b.scrollTop=0},0);
 }
 function unmountActivity(){
   if(!MOVED)return;
   var m=MOVED;MOVED=null;
-  m.sec.classList.remove("inStep");m.sec.classList.remove("v0");
+  m.sec.classList.remove("inStep");m.sec.classList.remove("v0");m.sec.classList.remove("v1");
   try{if(m.next&&m.next.parentNode===m.parent)m.parent.insertBefore(m.sec,m.next);else m.parent.appendChild(m.sec)}catch(e){}
 }
 function renderGuide(){
   unmountActivity();
   var pts=POINTS[G.L],p=pts[G.P],o=SECS[G.L],g=$("guide"),h="";
-  var where=(G.S>=4)?('اختبار آخر الدرس '+ar(G.L+1)+' · '+o.t):('الدرس '+ar(G.L+1)+' من ٨ · '+o.t+' · النقطة '+ar(G.P+1)+' من '+ar(pts.length));
-  h+='<div class="gh"><span>'+where+'</span><span class="dots">'+arDots(4,Math.min(G.S,3))+'</span></div>';
+  var where=(G.S>=5)?('اختبار آخر الدرس '+ar(G.L+1)+' · '+o.t):('الدرس '+ar(G.L+1)+' من ٨ · '+o.t+' · النقطة '+ar(G.P+1)+' من '+ar(pts.length));
+  h+='<div class="gh"><span>'+where+'</span><span class="dots">'+arDots(5,Math.min(G.S,4))+'</span></div>';
   h+='<div class="ghb"><button id="gplat">المنصة</button><button class="gskip" id="gskip">تخطي</button><button class="gx" id="gx">×</button></div>';
-  var SN=["الشرح","الفيديو","جرّبها بنفسك","أسئلة النقطة","اختبار الدرس","النتيجة"];
-  h+='<div class="gstep">'+(SN[Math.min(G.S,5)]||"")+'</div>';
+  var SN=["فيديو النقطة","المنحنى","تفاصيل المنحنى","جرّبها بنفسك","أسئلة النقطة","اختبار الدرس","النتيجة"];
+  h+='<div class="gstep">'+(SN[Math.min(G.S,6)]||"")+'</div>';
   h+='<div class="gbody">';
   h+=skipBar();
   h+='<h4>'+p.t+'</h4>';
   if(G.S===0){
-    h+='<p>'+p.text+'</p><div class="gact" id="gact"></div><div class="grow"><button id="gnext">التالي: فيديو النقطة</button><button class="sec" id="gclose">اقفل الدليل</button></div>';
-  }else if(G.S===1){
     var pid=PID[G.L][G.P],cl=CLIPS[pid];
     if(cl){
       h+='<div class="clipbox ready" data-clip="point-'+pid+'"><div class="ic">▶</div><div><b>فيديو النقطة · '+cl.dur+'</b><span>'+cl.t+'</span><button class="play" id="gplay">شوف الفيديو</button></div></div>';
     }else{
       h+='<div class="clipbox" data-clip="point-'+pid+'"><div class="ic">▶</div><div><b>مكان فيديو النقطة دي</b><span>كليب قصير يشرح «'+p.t+'». لسه بيتجهز، ومفيش أي فيديو محمّل على الصفحة دلوقتي.</span></div></div>';
     }
-    h+='<div class="grow"><button id="gnext">التالي: جرّبها بنفسك</button><button class="sec" id="gback">رجوع</button></div>';
+    h+='<div class="grow"><button id="gnext">التالي: المنحنى</button><button class="sec" id="gclose">اقفل الدليل</button></div>';
+  }else if(G.S===1){
+    h+='<div class="gact" id="gact"></div><div class="grow"><button id="gnext">التالي: تفاصيل المنحنى</button><button class="sec" id="gback">رجوع</button></div>';
   }else if(G.S===2){
-    var hasQ=!!qzOf(PID[G.L][G.P]);
-    h+='<p>'+p.say+'</p><div class="gact" id="gact"></div><div class="grow"><button id="gnext">'+(hasQ?"أسئلة على النقطة":(G.P+1<pts.length?"النقطة اللي بعدها":"خلص الدرس"))+'</button><button class="sec" id="gback">رجوع للفيديو</button></div>';
+    h+='<p>'+p.text+'</p><div class="gact" id="gact"></div><div class="grow"><button id="gnext">التالي: جرّبها بنفسك</button><button class="sec" id="gback">رجوع</button></div>';
   }else if(G.S===3){
-    h+=qzHTML();
+    var hasQ=!!qzOf(PID[G.L][G.P]);
+    h+='<p>'+p.say+'</p><div class="gact" id="gact"></div><div class="grow"><button id="gnext">'+(hasQ?"أسئلة على النقطة":(G.P+1<pts.length?"النقطة اللي بعدها":"خلص الدرس"))+'</button><button class="sec" id="gback">رجوع</button></div>';
   }else if(G.S===4){
+    h+=qzHTML();
+  }else if(G.S===5){
     h+=testHTML();
   }else{
     h+=resultHTML();
   }
   h+='</div>';
   g.innerHTML=h;g.classList.remove("hide");
-  if(G.S===0||G.S===2)mountActivity(G.S);
+  if(G.S===1)mountActivity("curve");else if(G.S===2)mountActivity("detail");else if(G.S===3)mountActivity("full");
   $("gx").onclick=closeGuide;
   if($("gplat"))$("gplat").onclick=goPlatform;
   if($("gclose"))$("gclose").onclick=closeGuide;
-  if($("gback"))$("gback").onclick=function(){G.S=1;renderGuide()};
+  if($("gback"))$("gback").onclick=function(){if(G.S>0)G.S--;renderGuide()};
   $("gskip").onclick=function(){
     SKIPPED.push({l:G.L,p:G.P,t:pts[G.P].t});
     advance();
@@ -1026,23 +1062,23 @@ function renderGuide(){
     }
   };
   if($("gnext"))$("gnext").onclick=function(){
-    if(G.S<2){G.S++;renderGuide();return}
-    if(G.S===2&&qzOf(PID[G.L][G.P])){G.S=3;G.Q=0;qzReset();renderGuide();return}
+    if(G.S<3){G.S++;renderGuide();return}
+    if(G.S===3&&qzOf(PID[G.L][G.P])){G.S=4;G.Q=0;qzReset();renderGuide();return}
     advance();
   };
-  if(G.S===3)bindQZ();
-  if(G.S===4)bindTest();
+  if(G.S===4)bindQZ();
+  if(G.S===5)bindTest();
   if($("qdone"))$("qdone").onclick=function(){
     if(G.L+1<SECS.length){G.L++;G.P=0;G.S=0;G.Q=0;G.T=0;QSTATE.TOK=[];QSTATE.TANS=null;qzReset();renderGuide();return}
     clearState();openStart();
   };
-  if($("qrestart"))$("qrestart").onclick=function(){G.S=4;G.T=0;QSTATE.TOK=[];QSTATE.TANS=null;renderGuide()};
+  if($("qrestart"))$("qrestart").onclick=function(){G.S=5;G.T=0;QSTATE.TOK=[];QSTATE.TANS=null;renderGuide()};
   saveState();
 }
 function advance(){
   var pts=POINTS[G.L];
   if(G.P+1<pts.length){G.P++;G.S=0;G.Q=0;qzReset();renderGuide();return}
-  if(G.S<4&&QZ.lessons[G.L]){G.S=4;G.T=0;QSTATE.TOK=[];QSTATE.TANS=null;renderGuide();return}
+  if(G.S<5&&QZ.lessons[G.L]){G.S=5;G.T=0;QSTATE.TOK=[];QSTATE.TANS=null;renderGuide();return}
   if(G.L+1<SECS.length){G.L++;G.P=0;G.S=0;G.Q=0;QSTATE.TOK=[];QSTATE.TANS=null;qzReset();renderGuide();return}
   openStart();
 }
@@ -1091,7 +1127,8 @@ window.__skip=function(l,p){G.L=l;G.P=p;G.S=0;SKIPPED.push({l:l,p:p,t:POINTS[l][
 buildStart();
 var SV=loadState();
 if(SV&&SV.st){
-  G.L=SV.L;G.P=SV.P;G.S=SV.S;G.Q=SV.Q||0;G.T=SV.T||0;G.started=1;
+  var SOLD=[2,0,3,4,5,6];
+  G.L=SV.L;G.P=SV.P;G.S=(SV.v===2)?(SV.S||0):(SOLD[SV.S]||0);G.Q=SV.Q||0;G.T=SV.T||0;G.started=1;
   SKIPPED=SV.sk||[];QANS=SV.qa||{};TANS=SV.ta||{};QSTATE.TOK=SV.tok||[];QSTATE.ANS=null;QSTATE.TANS=null;
   $("start").classList.add("hide");enterGmode();renderGuide();
 }else{openStart()}
