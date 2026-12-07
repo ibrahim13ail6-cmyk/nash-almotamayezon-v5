@@ -333,10 +333,7 @@ function curve(svg,f,color,op,dash){
 }
 function renderMarket(svg,s,o){
   var eq=eqm(s),qm=qd(s.P,s);
-  var skip=null;
-  if(o.eq)skip={y:Y(eq.P),x:X(eq.Q)};
-  else if(o.price)skip={y:Y(s.P),x:X(qm)};
-  frame(svg,skip);
+  frame(svg,null);
   if(o.dots&&o.hi){
     [2,5,8,11,14,17].forEach(function(p){
       var q=o.hi==="d"?qd(p,s):qs(p,s);
@@ -354,8 +351,8 @@ function renderMarket(svg,s,o){
     curve(svg,function(p){return clamp(24-p,0,40)},"#0f6b4a",0.22,"5 5");
     curve(svg,function(p){return clamp(p-2,0,40)},"#a83a0a",0.22,"5 5");
   }
-  curve(svg,function(p){return qd(p,s)},"#0f6b4a",o.hi==="s"?0.55:1);
-  curve(svg,function(p){return qs(p,s)},"#a83a0a",o.hi==="d"?0.55:1);
+  curve(svg,function(p){return qd(p,s)},"#0f6b4a",1);
+  curve(svg,function(p){return qs(p,s)},"#a83a0a",1);
   txt(svg,X(qd(20,s))+7,Y(20)-15,"الطلب",{size:15,weight:800,fill:"#0b1310"});
   txt(svg,X(qs(20,s))+7,Y(20)-15,"العرض",{size:15,weight:800,fill:"#0b1310"});
   if(o.shade){
@@ -370,15 +367,15 @@ function renderMarket(svg,s,o){
     svg.appendChild(svgEl("line",{x1:X0,y1:Y(s.P),x2:X(qm),y2:Y(s.P),stroke:"#b91c1c","stroke-width":1.5,"stroke-dasharray":"6 4"}));
     svg.appendChild(svgEl("line",{x1:X(qm),y1:Y(s.P),x2:X(qm),y2:Y0,stroke:"#8b9c92","stroke-width":1.2,"stroke-dasharray":"4 4"}));
     svg.appendChild(svgEl("circle",{cx:X(qm),cy:Y(s.P),r:6,fill:"#0b1310",stroke:"#ffffff","stroke-width":2}));
-    chip(svg,X0-30,Y(s.P),fmt(s.P));
-    chip(svg,X(qm),Y0+22,fmt(qm));
+    chip(svg,X0+24,Y(s.P)-16,fmt(s.P));
+    chip(svg,X(qm),Y0-16,fmt(qm));
   }
   if(o.eq){
     svg.appendChild(svgEl("line",{x1:X0,y1:Y(eq.P),x2:X(eq.Q),y2:Y(eq.P),stroke:"#8b9c92","stroke-width":1.2,"stroke-dasharray":"4 4"}));
     svg.appendChild(svgEl("line",{x1:X(eq.Q),y1:Y0,x2:X(eq.Q),y2:Y(eq.P),stroke:"#8b9c92","stroke-width":1.2,"stroke-dasharray":"4 4"}));
     svg.appendChild(svgEl("circle",{cx:X(eq.Q),cy:Y(eq.P),r:6,fill:"#0b1310",stroke:"#ffffff","stroke-width":2}));
-    chip(svg,X0-30,Y(eq.P),fmt(eq.P));
-    chip(svg,X(eq.Q),Y0+22,fmt(eq.Q));
+    chip(svg,X0+24,Y(eq.P)-16,fmt(eq.P));
+    chip(svg,X(eq.Q),Y0-16,fmt(eq.Q));
   }
 }
 
