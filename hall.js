@@ -80,7 +80,7 @@ const HL_CSS=`
 .hl-boardbox.fs #hlPanel{flex:0 1 auto;overflow-y:auto;max-height:32vh}
 .hl-boardbox.fs.hl-annomode .hl-inkwrap{display:none}
 .hl-boardbox.fs.hl-annomode #hlPanel{flex:1 1 auto;max-height:none;overflow-y:auto}
-.hl-imgfs{position:fixed;inset:0;z-index:9001;background:#0b1512;display:none;flex-direction:column;gap:8px;padding:8px 8px 12px}
+.hl-imgfs{position:fixed;inset:0;z-index:9995;background:#0b1512;display:none;flex-direction:column;gap:8px;padding:8px 8px 12px}
 .hl-imgfs.on{display:flex}
 .hl-imgfs-bar{flex:0 0 auto;display:flex;align-items:center;gap:8px;color:#fff}
 .hl-imgfs-bar b{flex:1;font-size:.88rem;font-weight:800}
