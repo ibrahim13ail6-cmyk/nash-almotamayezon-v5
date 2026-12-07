@@ -320,7 +320,7 @@ function frame(svg,skip){
   svg.appendChild(svgEl("line",{x1:X0,y1:Y0,x2:X0,y2:Y0-H,stroke:"#8b9c92","stroke-width":1.6}));
   for(i=1;i<=4;i++){if(skip&&skip.y!=null&&Math.abs(Y(i*5)-skip.y)<15)continue;txt(svg,X0-9,Y(i*5)+5,ar(i*5),{anchor:"end"});}
   for(i=1;i<=3;i++){if(skip&&skip.x!=null&&Math.abs(X(i*10)-skip.x)<16)continue;txt(svg,X(i*10),Y0+22,ar(i*10),{anchor:"middle"});}
-  txt(svg,X0,28,"السعر (ج.م)",{size:15,weight:700});
+  txt(svg,76,26,"السعر (ج.م)",{size:15,weight:700,anchor:"middle"});
   txt(svg,(X0+X0+W)/2,Y0+46,"الكمية (وحدة)",{size:15,weight:700,anchor:"middle"});
 }
 function curve(svg,f,color,op,dash){
@@ -353,8 +353,8 @@ function renderMarket(svg,s,o){
   }
   curve(svg,function(p){return qd(p,s)},"#0f6b4a",1);
   curve(svg,function(p){return qs(p,s)},"#a83a0a",1);
-  txt(svg,X(qd(20,s))+7,Y(20)-15,"الطلب",{size:15,weight:800,fill:"#0b1310"});
-  txt(svg,X(qs(20,s))+7,Y(20)-15,"العرض",{size:15,weight:800,fill:"#0b1310"});
+  txt(svg,X(qd(20,s)),Y(20)-18,"الطلب",{size:15,weight:800,fill:"#0b1310",anchor:"middle"});
+  txt(svg,X(qs(20,s)),Y(20)-18,"العرض",{size:15,weight:800,fill:"#0b1310",anchor:"middle"});
   if(o.shade){
     var q1=qd(s.P,s),q2=qs(s.P,s),gap=q2-q1;
     if(Math.abs(gap)>0.4){
