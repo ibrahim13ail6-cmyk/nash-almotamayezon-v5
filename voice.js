@@ -466,6 +466,14 @@ function watchIncoming(){
 
 /* ---------- التشغيل ---------- */
 loadCfg();
+/* قاعدة config بتقبل القراءة للمسجّلين بس: لو القراءة حصلت قبل ما الدخول يخلص نعيدها */
+try{
+  if(window.firebase&&firebase.auth)firebase.auth().onAuthStateChanged(function(u){
+    if(!u)return;
+    TURNP=null;TURNX=null;
+    loadCfg();
+  });
+}catch(e){}
 setInterval(function(){
   if(!CFG.on)return;
   sync();
