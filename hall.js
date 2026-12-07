@@ -588,10 +588,18 @@ function hlFsOn(on){
     const bh=bar?Math.min(180,Math.round(bar.getBoundingClientRect().height)+14):12;
     box.style.paddingBottom=Math.max(12,bh+8)+"px";
     try{if(!(history.state&&history.state.hlFs))history.pushState({hlFs:1},"")}catch(e){}
+    if(HL.fsTimer)clearInterval(HL.fsTimer);
+    HL.fsTimer=setInterval(function(){
+      const bx=$h("hlBoardBox");if(!bx||!bx.classList.contains("fs")){clearInterval(HL.fsTimer);HL.fsTimer=null;return}
+      const vbar=document.querySelector(".vx-bar");
+      const bh=vbar?Math.round(vbar.getBoundingClientRect().height):0;
+      bx.style.paddingBottom=Math.max(12,bh+14)+"px";
+    },700);
     setTimeout(()=>{hlInkDraw();hlAnnoDraw()},80);
   }else{
     box.classList.remove("fs");
     box.style.paddingBottom="";
+    if(HL.fsTimer){clearInterval(HL.fsTimer);HL.fsTimer=null}
     setTimeout(()=>{hlInkDraw();hlAnnoDraw()},80);
     try{if(history.state&&history.state.hlFs)history.back()}catch(e){}
   }
