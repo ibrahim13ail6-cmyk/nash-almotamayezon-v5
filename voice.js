@@ -46,7 +46,8 @@ function css(){
    ".vx-mix input[type=range]{flex:1 1 auto;min-width:60px;height:30px;accent-color:#fcd34d;background:transparent;margin:0}",
    ".vx-mix .vx-btn{flex:0 0 auto;min-width:42px;min-height:34px;padding:6px 8px;font-size:.82rem;white-space:nowrap}",
    ".vx-mix .vx-btn.on{background:#fcd34d;color:#3b2f00;border-color:#fcd34d}",
-   ".vx-fail{width:100%;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:12px;padding:7px 9px;font-size:.8rem;line-height:1.55;font-weight:700}"
+   ".vx-fail{width:100%;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:12px;padding:7px 9px;font-size:.8rem;line-height:1.55;font-weight:700}",
+   ".vx-tip{flex:1 0 100%;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;border-radius:11px;padding:6px 9px;font-size:.72rem;line-height:1.55;font-weight:700;margin-top:2px}"
   ].join("");
   document.head.appendChild(s);
 }
@@ -389,6 +390,9 @@ function render(){
       });
       bar.appendChild(btn(SELFMIC?"🔇 ميكي مكتوم":"🎙️ ميكي شغال",SELFMIC?"on":"",function(){selfMic(!SELFMIC)}));
       bar.appendChild(btn(ALLMUTE?"🔊 رجّع الصوت":"🔇 كتم الكل",ALLMUTE?"on":"",function(){muteAll(!ALLMUTE)}));
+      var tip=document.createElement("div");tip.className="vx-tip";
+      tip.textContent="لو الاتنين في نفس الأوضة، استخدموا هيدفون — الصدى بيجي من سماعة الموبايل نفسها، مش من التطبيق.";
+      bar.appendChild(tip);
       var anyFail=Object.keys(FAIL).some(function(id){return PC[id]&&PC[id].mode===CTX.mode});
       if(anyFail){
         var f=document.createElement("div");f.className="vx-fail";
