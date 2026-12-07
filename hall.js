@@ -56,6 +56,8 @@ const HL_CSS=`
 .hl-doorface{width:96px;height:150px;margin:6px auto 12px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#b9803f,#8b5a2b);border:3px solid #7a4d24;position:relative;box-shadow:0 12px 22px rgba(0,0,0,.18)}
 .hl-doorface .hl-knob{position:absolute;top:74px;left:12px;width:11px;height:11px;border-radius:50%;background:#f5d76e;box-shadow:0 0 0 3px rgba(0,0,0,.12)}
 .hl-m{color:var(--mut);font-size:.82rem;font-weight:700;margin-top:6px}
+.hl-mecode{direction:ltr;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:1.55rem;letter-spacing:.14em;color:var(--pri);user-select:all;-webkit-user-select:all;margin:4px 0 6px}
+.hl-fr{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin:6px 0;font-weight:800;color:var(--ink)}
 .hl-empty{color:var(--mut);text-align:center;padding:16px 6px;font-weight:700}
 .hl-room.hl-flash{box-shadow:0 0 0 3px #f59e0b,0 0 18px rgba(245,158,11,.55);animation:hlPulse .8s ease-in-out 2}
 @keyframes hlPulse{0%,100%{box-shadow:0 0 0 3px #f59e0b}50%{box-shadow:0 0 0 6px rgba(245,158,11,.35)}}
@@ -88,12 +90,36 @@ function openHall(){
     <div class="hl-m">كود القاعة 7 خانات زي ABC-1234. هتخبّط على الباب، واللي جوه يفتحلك.</div>
     ${recent.length?`<div class="hl-m">آخر قاعاتك: ${recent.slice(0,3).map(c=>`<button class="fr-b" data-hc="${HE(c)}" style="min-height:34px;margin:4px 4px 0 0">${HE(HSHOW(c))}</button>`).join("")}</div>`:""}
   </div>
+  <div class="fr-card"><small>كودك الشخصي — ابعته لأصحابك عشان يضيفوك</small>
+    <div class="hl-mecode" id="hlMeCode">…</div>
+    <div class="fr-row"><button class="fr-b" id="hlMeCp">📋 نسخ الكود</button></div>
+  </div>
+  <div class="fr-card"><b>👥 أصحابك (<span id="hlFrN">…</span>)</b><div id="hlFrList"><div class="hl-m">جاري التحميل…</div></div></div>
   <div class="hl-m" id="hlM"></div>`,HBACK());
   const m=t=>{const el=$h("hlM");if(el){el.textContent=t;el.style.color="var(--bad)"}};
   $h("hlNew").onclick=()=>hlCreate($h("hlT").value);
   $h("hlIn").oninput=e=>{e.target.value=HTYPE(e.target.value)};
   $h("hlJg").onclick=()=>hlJoin($h("hlIn").value);
   document.querySelectorAll("[data-hc]").forEach(b=>b.onclick=()=>hlJoin(b.dataset.hc));
+  $h("hlMeCp").onclick=async()=>{const c=($h("hlMeCode").textContent||"").trim();try{await navigator.clipboard.writeText(c);HSAY("تم نسخ كودك")}catch(e){HSAY("كودك: "+c)}};
+  hlWho();
+}
+
+/* ---------- كودك الشخصي (نفس كود تحدّي الأصحاب) + قايمة أصحابك ---------- */
+async function hlMeCode(){
+  try{if(typeof window.chMe==="function"){const c=await window.chMe();if(c)return String(c)}}catch(e){}
+  try{const s=await HD().doc("users/"+HU()).get();return String((s.data()||{}).friendCode||"")}catch(e){return""}
+}
+async function hlWho(){
+  const cEl=$h("hlMeCode"),lEl=$h("hlFrList"),nEl=$h("hlFrN");
+  if(cEl){const c=await hlMeCode();cEl.textContent=c?HSHOW(c):"مش متاح دلوقتي"}
+  if(lEl){
+    const l=await hlFriends();
+    if(nEl)nEl.textContent=(l===null?"—":l.length);
+    lEl.innerHTML=l===null?'<div class="hl-m" style="color:var(--bad)">تعذّر تحميل أصحابك، جرّب تاني.</div>'
+      :l.length?l.map(f=>'<div class="hl-fr"><span style="flex:1">'+HE(f.name)+'</span></div>').join("")
+      :'<div class="hl-m">مفيش أصحاب عندك لسه. ضيف صاحبك بكوده من تحدّي الأصحاب.</div>';
+  }
 }
 
 async function hlCreate(title){
