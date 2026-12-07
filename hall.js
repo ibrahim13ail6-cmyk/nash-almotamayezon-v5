@@ -475,8 +475,10 @@ function hlInkPaint(ctx,st,W,H,dpr){
   pts.forEach((p,i)=>{const x=p[0]/1000*W*dpr,y=p[1]/1000*H*dpr;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
   ctx.stroke();ctx.restore();
 }
-function hlInkBlank(cv){
-  const ctx=cv.getContext("2d");ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#ffffff";ctx.fillRect(0,0,cv.width,cv.height);ctx.restore();
+function hlInkBlank(cv,white){
+  const ctx=cv.getContext("2d");ctx.save();ctx.setTransform(1,0,0,1,0,0);
+  if(white){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,cv.width,cv.height)}else{ctx.clearRect(0,0,cv.width,cv.height)}
+  ctx.restore();
 }
 function hlSurfSize(cv){
   const box=cv.parentElement;if(!box)return null;
@@ -493,7 +495,7 @@ function hlSurfEntries(bid){
 }
 function hlSurfRedraw(cv,bid){
   const s=hlSurfSize(cv);if(!s)return;
-  hlInkBlank(cv);
+  hlInkBlank(cv,(bid||"")==="");
   const ctx=cv.getContext("2d");
   hlSurfEntries(bid).forEach(st=>hlInkPaint(ctx,st,s.w,s.h,s.dpr));
 }
@@ -507,7 +509,7 @@ function hlAnnoDraw(){
 function hlInkPreview(){
   const pen=INK.pen;if(!pen||!pen.cv)return;
   const s=hlSurfSize(pen.cv);if(!s)return;
-  hlInkBlank(pen.cv);
+  hlInkBlank(pen.cv,(pen.bid||"")==="");
   const ctx=pen.cv.getContext("2d");
   hlSurfEntries(pen.bid).forEach(st=>hlInkPaint(ctx,st,s.w,s.h,s.dpr));
   hlInkPaint(ctx,hlPenDoc(pen),s.w,s.h,s.dpr);
