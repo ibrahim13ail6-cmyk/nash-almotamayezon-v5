@@ -30,7 +30,7 @@ function toast(t){
 function css(){
   if(document.getElementById("vxCSS"))return;
   var s=document.createElement("style");s.id="vxCSS";s.textContent=[
-   ".vx-bar{position:fixed;inset-inline:8px;bottom:8px;z-index:9998;background:#0f5a41;color:#fff;border-radius:16px;padding:8px;box-shadow:0 8px 26px rgba(0,0,0,.28);display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.86rem}",
+   ".vx-bar{position:fixed;inset-inline:8px;bottom:6px;z-index:9998;background:#0f5a41;color:#fff;border-radius:16px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 8px 26px rgba(0,0,0,.28);display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.86rem;max-height:56vh;overflow-y:auto;overscroll-behavior:contain}",
    ".vx-bar b{flex:1;min-width:96px;font-weight:700}",
    ".vx-btn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:12px;padding:8px 10px;font:inherit;cursor:pointer}",
    ".vx-btn.on{background:#fcd34d;color:#3b2f00;border-color:#fcd34d}",
@@ -41,7 +41,7 @@ function css(){
    ".vx-toast.on{opacity:1;transform:none}",
    ".vx-peer{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border-radius:99px;padding:3px 9px;font-size:.78rem}",
    ".vx-mix{display:flex;align-items:center;gap:6px;width:100%;background:rgba(255,255,255,.10);border-radius:12px;padding:4px 6px}",
-   ".vx-mix .vx-nm{flex:0 1 auto;max-width:36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem;font-weight:700}",
+   ".vx-mix .vx-nm{flex:0 0 84px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem;font-weight:700;line-height:1.2}",
    ".vx-mix.mut .vx-nm{opacity:.6;text-decoration:line-through}",
    ".vx-mix input[type=range]{flex:1 1 auto;min-width:60px;height:30px;accent-color:#fcd34d;background:transparent;margin:0}",
    ".vx-mix .vx-btn{flex:0 0 auto;min-width:42px;min-height:34px;padding:6px 8px;font-size:.82rem;white-space:nowrap}",
@@ -375,7 +375,7 @@ function render(){
         var row=document.createElement("div");
         row.className="vx-mix"+(muted?" mut":"");
         var nm=document.createElement("span");nm.className="vx-nm";
-        nm.textContent=mark+(p.name||"طالب")+(muted?" · مكتوم":"");
+        nm.textContent=mark+(p.name||"طالب")+(muted?" 🔇":"");
         row.appendChild(nm);
         var sl=document.createElement("input");
         sl.type="range";sl.min="0";sl.max="100";sl.step="5";
