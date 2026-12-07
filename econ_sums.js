@@ -12,7 +12,8 @@ var SUM=[
 {n:7,u:"econ_sum_07_21574eed.jpg",W:760,H:5110,pg:[[0,942],[950,697],[1655,697],[2360,697],[3065,623],[3696,697],[4401,709]]},
 {n:8,u:"econ_sum_08_a1587824.jpg",W:760,H:4372,pg:[[0,1024],[1032,623],[1663,697],[2368,582],[2958,656],[3622,750]]},
 {n:9,u:"econ_sum_09_e94652f7.jpg",W:760,H:3809,pg:[[0,983],[991,697],[1696,690],[2394,623],[3025,784]]},
-{n:10,u:"econ_sum_10_b58d082a.jpg",W:760,H:2769,pg:[[0,942],[950,1034],[1992,777]]}
+{n:10,u:"econ_sum_10_b58d082a.jpg",W:760,H:2769,pg:[[0,942],[950,1034],[1992,777]]},
+{n:11,u:"econ_sum_11_5aa0464b.jpg",W:1170,H:16173,pg:[[0,874],[874,1950],[2824,2100],[4924,1971],[6895,1878],[8773,1773],[10546,1869],[12415,1635],[14050,2123]],name:"شرح التكاليف – السكشن ١١ (ملخص كرتوني)"}
 ];
 function apply(){
  if(typeof FILES!=="object"){setTimeout(apply,250);return}
@@ -20,7 +21,7 @@ function apply(){
  SUM.forEach(function(L){
   var key=ES+"|sec|pdf|"+L.n,arr=FILES[key]||(FILES[key]=[]),id="ec-sec-"+L.n+"-cartoon";
   if(!arr.some(function(x){return x&&x.id===id})){
-   arr.unshift({id:id,name:"ملخص كرتوني – المحاضرة "+L.n,parts:[{u:L.u,W:L.W,H:L.H,pg:L.pg}]});added++}
+   arr.unshift({id:id,name:L.name||("ملخص كرتوني – المحاضرة "+L.n),parts:[{u:L.u,W:L.W,H:L.H,pg:L.pg}]});added++}
  });
  if(typeof log==="function")log("ملخصات كرتونية: "+(added||"موجودة بالفعل"));
 }
