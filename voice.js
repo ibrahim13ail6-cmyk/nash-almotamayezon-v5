@@ -5,7 +5,7 @@ if(window.__voice)return;window.__voice=1;
 var UID_=function(){return typeof UID!=="undefined"?UID:null};
 var DB=function(){return typeof db!=="undefined"?db:null};
 var STUN=["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"];
-var CFG={on:false,turn:[]};          /* المفتاح بيتقرا من config/voice — يتقفل من غير نشر */
+var CFG={on:false,turn:[],turnApi:false};   /* المفتاح بيتقرا من config/voice — يتقفل من غير نشر */
 var LS="agri_voice_cfg";
 try{var c0=JSON.parse(localStorage.getItem(LS)||"null");if(c0&&typeof c0.on==="boolean")CFG=c0}catch(e){}
 
@@ -39,7 +39,8 @@ function css(){
    ".vx-ring b{flex:1;min-width:110px;font-size:.88rem}",
    ".vx-toast{position:fixed;inset-inline:12px;bottom:76px;z-index:9999;background:#111827;color:#fff;border-radius:12px;padding:10px 12px;font-size:.86rem;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}",
    ".vx-toast.on{opacity:1;transform:none}",
-   ".vx-peer{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border-radius:99px;padding:3px 9px;font-size:.78rem}"
+   ".vx-peer{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border-radius:99px;padding:3px 9px;font-size:.78rem}",
+   ".vx-fail{width:100%;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:12px;padding:7px 9px;font-size:.8rem;line-height:1.55;font-weight:700}"
   ].join("");
   document.head.appendChild(s);
 }
@@ -62,20 +63,65 @@ function loadCfg(){
   d.collection("config").doc("voice").get().then(function(s){
     if(!s.exists)return;
     var v=s.data()||{};
-    CFG={on:v.on===true,turn:Array.isArray(v.turn)?v.turn:[]};
+    CFG={on:v.on===true,turn:Array.isArray(v.turn)?v.turn:[],turnApi:v.turnApi===true};
     try{localStorage.setItem(LS,JSON.stringify(CFG))}catch(e){}
+    if(CFG.turnApi)prefetchTurn();
     sync();
   }).catch(function(){});
 }
+/* ---------- TURN (مطفي لحد ما يتحط مفتاح) ---------- */
+var TURNX=null,TURNP=null;
+function prefetchTurn(){
+  if(!CFG.turnApi)return Promise.resolve([]);
+  if(TURNP)return TURNP;
+  TURNP=(function(){
+    var tokP;
+    try{tokP=firebase.auth().currentUser.getIdToken()}catch(e){tokP=Promise.reject(e)}
+    return tokP.then(function(t){
+      return fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t}});
+    }).then(function(r){return r.ok?r.json():null}).then(function(j){
+      var a=(j&&j.iceServers)||[];
+      TURNX=a.filter(function(x){return x&&x.urls}).map(function(x){return {urls:x.urls,username:x.username,credential:x.credential}});
+      return TURNX;
+    }).catch(function(){TURNX=[];return TURNX});
+  })();
+  return TURNP;
+}
+function turnList(){
+  var a=(CFG.turn||[]).slice();
+  if(TURNX&&TURNX.length)a=a.concat(TURNX);
+  return a;
+}
+function hasTurn(){return turnList().length>0}
 function ice(){
   /* لازم كل عنصر يكون {urls:...} — النص المجرّد بيرمي RTCPeerConnection */
   var s=[{urls:STUN.slice()}];
-  (CFG.turn||[]).forEach(function(t){
+  turnList().forEach(function(t){
     if(!t)return;
     if(typeof t==="string"){s.push({urls:t});return}
     if(t.urls)s.push({urls:t.urls,username:t.username,credential:t.credential});
   });
   return s;
+}
+/* حالة الفشل: بنستنى شوية قبل ما نعلنها، ومبنعلنهاش واحنا لسه بنتفاوض */
+var FAIL={},FAILT={};
+function clearFail(pairId){delete FAIL[pairId];try{clearTimeout(FAILT[pairId])}catch(e){}delete FAILT[pairId]}
+function vFail(pairId){
+  var E=PC[pairId];if(!E||!E.pc)return;
+  var st="";try{st=E.pc.connectionState}catch(e){}
+  if(st==="connected"||st==="completed"){clearFail(pairId);render();return}
+  if(!E.retried){
+    E.retried=true;
+    if(hasTurn()&&!E.relay){        /* فيه ريلاي متظبط: نعيد المحاولة بالريلاي بس */
+      var m=E.mode,k=E.kind,pp=E.peer;
+      drop(pairId);connect(m,CTX.code,pp,k,true);return;
+    }
+    try{E.pc.restartIce&&E.pc.restartIce()}catch(e){}
+    E.born=Date.now();
+    FAILT[pairId]=setTimeout(function(){vFail(pairId)},7000);
+    return;
+  }
+  FAIL[pairId]=1;render();
 }
 
 /* ---------- الميكروفون ---------- */
@@ -120,17 +166,26 @@ function vref(mode,code,pairId){
 }
 function pairOf(a,b){return (a<b)?a+"_"+b:b+"_"+a}
 
-function connect(mode,code,peer,kind){
+function connect(mode,code,peer,kind,relay){
   var me=UID_();if(!me||!peer||peer===me)return;
   var pairId=pairOf(me,peer);
   if(PC[pairId])return PC[pairId];
   var ref=vref(mode,code,pairId);if(!ref)return;
   var caller=me<peer;
-  var E={pc:null,peer:peer,mode:mode,kind:kind||"table",au:null,remoteSet:false,candN:0,unsub:null,pend:[]};
+  var E={pc:null,peer:peer,mode:mode,kind:kind||"table",au:null,remoteSet:false,candN:0,unsub:null,pend:[],relay:false,retried:false,born:0};
   PC[pairId]=E;
   mic().catch(function(){return null}).then(function(st){
-    var pc=new RTCPeerConnection({iceServers:ice(),iceCandidatePoolSize:2});
-    E.pc=pc;
+    var useRelay=!!(relay&&hasTurn());
+    var pc=new RTCPeerConnection({iceServers:ice(),iceCandidatePoolSize:2,iceTransportPolicy:useRelay?"relay":"all"});
+    E.pc=pc;E.relay=useRelay;E.born=Date.now();
+    pc.onconnectionstatechange=function(){
+      var st="";try{st=pc.connectionState}catch(e){}
+      if(st==="connected"||st==="completed"){clearFail(pairId);render();return}
+      if(st!=="failed"&&st!=="disconnected")return;
+      if(Date.now()-(E.born||0)<5000)return;      /* لسه بيتفاوض: منعلنش فشل */
+      try{clearTimeout(FAILT[pairId])}catch(e){}
+      FAILT[pairId]=setTimeout(function(){vFail(pairId)},st==="failed"?1500:6000);
+    };
     if(st&&st.getAudioTracks){st.getAudioTracks().forEach(function(t){pc.addTrack(t,st)})}
     else {try{pc.addTransceiver("audio",{direction:"recvonly"})}catch(e){}}
     pc.onicecandidate=function(ev){
@@ -178,7 +233,7 @@ function connect(mode,code,peer,kind){
   return E;
 }
 function drop(pairId){
-  var E=PC[pairId];if(!E)return;
+  var E=PC[pairId];clearFail(pairId);if(!E)return;
   try{if(E.unsub)E.unsub()}catch(e){}
   try{if(E.pc)E.pc.close()}catch(e){}
   try{if(E.au)auRelease(E.peer,E.au)}catch(e){}
@@ -186,7 +241,7 @@ function drop(pairId){
   delete PC[pairId];
 }
 function dropAll(){
-  Object.keys(PC).forEach(drop);TABLE=false;TALK=false;PRIV=null;RINGS={};
+  Object.keys(PC).forEach(drop);Object.keys(FAIL).forEach(clearFail);TABLE=false;TALK=false;PRIV=null;RINGS={};
 }
 
 /* ---------- الحالة من القاعة والغرف ---------- */
@@ -248,11 +303,24 @@ function render(){
       (CTX.peers||[]).forEach(function(p){
         var id=pairOf(CTX.me,p.uid);
         var st=(PC[id]&&PC[id].pc)?PC[id].pc.connectionState:"";
-        var mark=st==="connected"?"🟢 ":st==="failed"||st==="disconnected"?"🔴 ":st?"🟡 ":"⚪ ";
+        var mark=FAIL[id]?"":(st==="connected"?"🟢 ":st?"🟡 ":"⚪ ");
         var sp=document.createElement("span");sp.className="vx-peer";sp.textContent=mark+(p.name||"طالب");
         bar.appendChild(sp);
         if(!PRIV)bar.appendChild(btn("🔒 "+String(p.name||"").slice(0,10),null,function(){ring(p)}));
       });
+      var anyFail=Object.keys(FAIL).some(function(id){return PC[id]&&PC[id].mode===CTX.mode});
+      if(anyFail){
+        var f=document.createElement("div");f.className="vx-fail";
+        f.textContent="مش قادرين نتصل ببعض. جرّبوا الاتنين على واي فاي، أو كلموا بعض على التليفون.";
+        bar.appendChild(f);
+        bar.appendChild(btn("🔄 جرّب تاني",null,function(){
+          Object.keys(FAIL).forEach(function(id){
+            var E=PC[id];if(!E)return;
+            var m=E.mode,k=E.kind,pp=E.peer;clearFail(id);drop(id);connect(m,CTX.code,pp,k,false);
+          });
+          render();
+        }));
+      }
       if(PRIV)bar.appendChild(btn(TALK?"🎙️ بتتكلم…":"🎙️ اضغط تتكلم","big "+(TALK?"on":""),function(){ptt(!TALK)}));
       if(PRIV)bar.appendChild(btn("✖ اقفل","x",function(){endPriv()}));
     }
