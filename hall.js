@@ -14,7 +14,11 @@ const HTS=()=>firebase.firestore.FieldValue.serverTimestamp();
 const HSAY=m=>{typeof toast==="function"?toast(m):alert(m)};
 const HBACK=()=>typeof subjects==="function"?subjects:null;
 const HPERM="قاعة المذاكرة لسه مش مفعّلة على قاعدة البيانات (صلاحيات Firestore).";
-const HCODE=()=>{let o="";try{const a=new Uint8Array(4);crypto.getRandomValues(a);for(const x of a)o+=AL[x%32]}catch(e){for(let i=0;i<4;i++)o+=AL[Math.floor(Math.random()*32)]}return o};
+/* كود القاعة بقى 7 خانات زي كود تحدّي الأصحاب — صعب حد يخمّنه */
+const HCODE=()=>{let o="";try{const a=new Uint8Array(7);crypto.getRandomValues(a);for(const x of a)o+=AL[x%32]}catch(e){for(let i=0;i<7;i++)o+=AL[Math.floor(Math.random()*32)]}return o};
+const HSHOW=c=>{const x=String(c||"");return x.length===7?x.slice(0,3)+"-"+x.slice(3):x};
+const HTYPE=v=>{const c=String(v||"").toUpperCase().replace(/[^0-9A-Z]/g,"").slice(0,7);return c.length>3?c.slice(0,3)+"-"+c.slice(3):c};
+const HCLEAN=v=>String(v||"").toUpperCase().replace(/[^0-9A-Z]/g,"").slice(0,7);
 const HMILLIS=v=>{try{return v&&v.toMillis?v.toMillis():0}catch(e){return 0}};
 const HAGO=v=>{const t=HMILLIS(v);if(!t)return"";const m=Math.round((Date.now()-t)/60000);return m<1?"الآن":m+" د"};
 
@@ -80,14 +84,14 @@ function openHall(){
     <div class="hl-m">القاعة فيها طاولة واحدة بتشيل ٦ طلاب، وسبورة كل واحد يقدر يعلّق عليها سؤال بالكلام أو بصورة.</div>
   </div>
   <div class="fr-card"><b style="display:block;margin-bottom:6px">معاك كود قاعة؟</b>
-    <div class="fr-row"><input class="fr-in" id="hlIn" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="fr-b pri" id="hlJg" style="flex:0 0 96px">خبّط</button></div>
-    <div class="hl-m">هتخبّط على الباب، واللي جوه يفتحلك.</div>
-    ${recent.length?`<div class="hl-m">آخر قاعاتك: ${recent.slice(0,3).map(c=>`<button class="fr-b" data-hc="${HE(c)}" style="min-height:34px;margin:4px 4px 0 0">${HE(c)}</button>`).join("")}</div>`:""}
+    <div class="fr-row"><input class="fr-in" id="hlIn" maxlength="8" placeholder="XXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="fr-b pri" id="hlJg" style="flex:0 0 96px">خبّط</button></div>
+    <div class="hl-m">كود القاعة 7 خانات زي ABC-1234. هتخبّط على الباب، واللي جوه يفتحلك.</div>
+    ${recent.length?`<div class="hl-m">آخر قاعاتك: ${recent.slice(0,3).map(c=>`<button class="fr-b" data-hc="${HE(c)}" style="min-height:34px;margin:4px 4px 0 0">${HE(HSHOW(c))}</button>`).join("")}</div>`:""}
   </div>
   <div class="hl-m" id="hlM"></div>`,HBACK());
   const m=t=>{const el=$h("hlM");if(el){el.textContent=t;el.style.color="var(--bad)"}};
   $h("hlNew").onclick=()=>hlCreate($h("hlT").value);
-  $h("hlIn").oninput=e=>{e.target.value=String(e.target.value).toUpperCase().replace(/[^0-9A-Z]/g,"").slice(0,4)};
+  $h("hlIn").oninput=e=>{e.target.value=HTYPE(e.target.value)};
   $h("hlJg").onclick=()=>hlJoin($h("hlIn").value);
   document.querySelectorAll("[data-hc]").forEach(b=>b.onclick=()=>hlJoin(b.dataset.hc));
 }
@@ -114,8 +118,8 @@ async function hlCreate(title){
 }
 
 async function hlJoin(code){
-  const c=String(code||"").toUpperCase().replace(/[^0-9A-Z]/g,"").slice(0,4);
-  if(c.length!==4){HSAY("كود القاعة 4 خانات");return}
+  const c=HCLEAN(code);
+  if(c.length!==7&&c.length!==4){HSAY("كود القاعة 7 خانات زي ABC-1234");return}
   try{
     const s=await HD().collection("hall").doc(c).get();
     if(!s.exists){HSAY("القاعة مش موجودة، اتأكد من الكود.");return}
@@ -334,11 +338,13 @@ function hlPanelHtml(){
 
 /* ---------- 🛎️ تنبيه صاحبك إن القاعة فتحت ---------- */
 async function hlFriends(){
+  if(!HOK())return null;
   try{
     const s=await HD().collection("users/"+HU()+"/friends").get();
-    const a=[];s.forEach(d=>{const v=d.data()||{};a.push({uid:d.id,name:v.name||"صديق"})});
+    const a=[];s.forEach(d=>{const v=d.data()||{};a.push({uid:d.id,name:String(v.name||"صديق").trim()||"صديق"})});
+    a.sort((x,y)=>x.name.localeCompare(y.name,"ar"));
     return a;
-  }catch(e){return[]}
+  }catch(e){return null}
 }
 async function hlNudge(){
   if(!HL.code)return;
@@ -349,7 +355,8 @@ async function hlNudge(){
   box.style.cssText="background:#fff;border-radius:16px;max-width:430px;width:100%;max-height:72vh;overflow:auto;padding:14px;color:#111;text-align:right";
   box.innerHTML='<b style="display:block;margin-bottom:4px">🛎️ نبّه صاحبك إن القاعة فتحت</b>'
     +'<div style="font-size:.8rem;color:#64748b;margin-bottom:8px">بيبعتله إشعار على تليفونه لو مفعّل الإشعارات. الكود: '+HE(HL.code)+'</div>'
-    +(list.length?list.map(f=>'<button data-u="'+HE(f.uid)+'" data-n="'+HE(f.name)+'" style="display:block;width:100%;margin:6px 0;padding:10px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font:inherit;color:#111">'+HE(f.name)+'</button>').join("")
+    +(list===null?'<div style="color:#b91c1c;padding:8px 0">تعذّر تحميل أصحابك. اقفل وجرّب تاني.</div>'
+      :list.length?list.map(f=>'<button data-u="'+HE(f.uid)+'" data-n="'+HE(f.name)+'" style="display:flex;align-items:center;gap:8px;width:100%;margin:6px 0;padding:10px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font:inherit;color:#111"><span style="flex:1;text-align:right;font-weight:700">'+HE(f.name)+'</span><span style="color:#0f5a41">🛎️</span></button>').join("")
       :'<div style="color:#64748b;padding:8px 0">مفيش أصحاب عندك لسه. ضيف صاحبك من صفحة تحدّي الأصحاب الأول.</div>')
     +'<button id="hlNClose" style="margin-top:8px;width:100%;padding:10px;border-radius:12px;border:0;background:#0f5a41;color:#fff;font:inherit">إغلاق</button>';
   wrap.appendChild(box);document.body.appendChild(wrap);
@@ -404,7 +411,7 @@ function hlShell(){
   page(`<h2>🚪 قاعة المذاكرة</h2>
   <div class="fr-card" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
     <b style="margin:0;flex:1;min-width:110px">${HE(HL.hall.title||"قاعة مذاكرة")}</b>
-    <span class="hl-code">${HE(HL.code)}</span>
+    <span class="hl-code">${HE(HSHOW(HL.code))}</span>
     <button class="fr-b" id="hlCp" style="flex:0 0 auto;min-height:36px;padding:0 10px">📋</button>
     <button class="fr-b" id="hlWp" style="flex:0 0 auto;min-height:36px;padding:0 10px">💬</button>
     <button class="fr-b" id="hlNudge" style="flex:0 0 auto;min-height:36px;padding:0 10px" aria-label="نبّه طالب">🛎️</button>
@@ -424,9 +431,9 @@ function hlShell(){
   </div>
   <div id="hlPrev"></div>
   <div class="fr-row" style="margin-top:10px"><button class="fr-b" id="hlOut">🚪 خروج من القاعة</button>${host?'<button class="fr-b x" id="hlClose">🔒 قفل القاعة</button>':''}</div>`,()=>hlLeave(true));
-  $h("hlCp").onclick=async()=>{try{await navigator.clipboard.writeText(HL.code);HSAY("تم نسخ كود القاعة")}catch(e){HSAY("كود القاعة: "+HL.code)}};
+  $h("hlCp").onclick=async()=>{try{await navigator.clipboard.writeText(HSHOW(HL.code));HSAY("تم نسخ كود القاعة")}catch(e){HSAY("كود القاعة: "+HSHOW(HL.code))}};
   if($h("hlNudge"))$h("hlNudge").onclick=()=>hlNudge();
-  $h("hlWp").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("تعالى نذاكر مع بعض في قاعة «"+(HL.hall.title||"قاعة مذاكرة")+"» على منصة نحن المتميزين 🌱\nكود القاعة: "+HL.code),"_blank");
+  $h("hlWp").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("تعالى نذاكر مع بعض في قاعة «"+(HL.hall.title||"قاعة مذاكرة")+"» على منصة نحن المتميزين 🌱\nكود القاعة: "+HSHOW(HL.code)),"_blank");
   $h("hlTb").onclick=()=>{HL.tab="board";HL.sigP="";hlPaint()};
   $h("hlTc").onclick=()=>{HL.tab="chat";HL.sigP="";hlPaint()};
   $h("hlSend").onclick=()=>hlSend();
