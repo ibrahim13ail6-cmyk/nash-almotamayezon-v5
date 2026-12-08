@@ -27,26 +27,113 @@
   function val(a, i) { var v = a[F[i]]; return v ? esc(v) : '<span class="ns">' + NOT + '</span>'; }
 
   /* ---------- النطق ---------- */
-  var voices = [];
-  function loadVoices() { try { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() || [] : []; } catch (e) { voices = []; } }
-  loadVoices();
-  if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = loadVoices;
-  function speak(txt, btn) {
-    if (!window.speechSynthesis) { alert("المتصفح ده مش بيدعم النطق بالصوت."); return; }
-    try {
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(txt);
-      var v = voices.filter(function (x) { return /^en/i.test(x.lang); });
-      var pref = v.filter(function (x) { return /google|natural|samantha|zira|david|daniel|karen/i.test(x.name); })[0] || v[0];
-      if (pref) { u.voice = pref; u.lang = pref.lang; } else { u.lang = "en-US"; }
-      u.rate = 0.85; u.pitch = 1;
-      if (btn) { btn.classList.add("spk-on"); u.onend = u.onerror = function () { btn.classList.remove("spk-on"); }; }
-      window.speechSynthesis.speak(u);
-    } catch (e) { alert("حصلت مشكلة في تشغيل الصوت على الجهاز ده."); }
+  var lastVoices = [];
+  function refreshVoices() {
+    try { lastVoices = window.speechSynthesis ? (window.speechSynthesis.getVoices() || []) : []; } catch (e) { lastVoices = []; }
+    return lastVoices;
   }
-  function spkBtn(txt, small) {
+  if (window.speechSynthesis) { window.speechSynthesis.onvoiceschanged = refreshVoices; refreshVoices(); }
+  function langOf(v) { return (v.lang || "").toLowerCase(); }
+  function pickVoice() {
+    var vs = refreshVoices();
+    if (!vs.length) return { err: "novoices" };
+    var en = vs.filter(function (v) { return /^en/.test(langOf(v)); });
+    if (en.length) {
+      var best = en.filter(function (v) { return /natural|google (us|uk) english|samantha|daniel|karen|zira|david|aria|jenny|guy|moira|tessa|serena/i.test(v.name || ""); })[0] || en[0];
+      return { voice: best };
+    }
+    var lat = vs.filter(function (v) { return /^(it|es|pt|fr|ro|ca|gl|la|nl|de|da|sv|no)/.test(langOf(v)); });
+    if (lat.length) return { voice: lat[0], latinish: true };
+    return { err: "noenglish" };
+  }
+  function toast(msg) {
+    var d = document.getElementById("txtoast");
+    if (!d) { d = document.createElement("div"); d.id = "txtoast"; document.body.appendChild(d); }
+    d.textContent = msg; d.className = "show";
+    clearTimeout(d._t); d._t = setTimeout(function () { d.className = ""; }, 8000);
+  }
+  function speak(txt, btn) {
+    if (!window.speechSynthesis) { toast("المتصفح ده مش بيدعم النطق بالصوت."); return; }
+    var attempt = function () {
+      var p = pickVoice();
+      if (p.err) {
+        if (p.err === "novoices") toast("مفيش أصوات نطق متاحة على الجهاز ده.");
+        else toast("جهازك مفيهوش صوت إنجليزي أو لاتيني. النطق بالصوت العربي للأسماء العلمية بيطلع غلط، فنزّل صوت إنجليزي من إعدادات الجهاز الأول.");
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(txt);
+        u.voice = p.voice;
+        u.lang = p.voice.lang || "en-US";
+        u.rate = 0.82; u.pitch = 1;
+        if (btn) { btn.classList.add("spk-on"); u.onend = function () { btn.classList.remove("spk-on"); }; }
+        u.onerror = function (ev) {
+          if (btn) btn.classList.remove("spk-on");
+          toast("النطق ما اشتغلش على الجهاز ده" + (ev && ev.error ? " (" + ev.error + ")" : "") + ".");
+        };
+        window.speechSynthesis.speak(u);
+      } catch (e) { toast("حصلت مشكلة في تشغيل الصوت على الجهاز ده."); }
+    };
+    if (refreshVoices().length) attempt();
+    else setTimeout(function () { if (refreshVoices().length) attempt(); else toast("مفيش أصوات نطق متاحة على الجهاز ده."); }, 500);
+  }
+  function spkBtn(txt, small, label) {
     if (!txt) return "";
-    return '<button class="spk' + (small ? " spk-sm" : "") + '" data-say="' + esc(txt) + '" title="اسمع النطق" aria-label="اسمع نطق ' + esc(txt) + '">🔊</button>';
+    return '<button class="spk' + (small ? " spk-sm" : "") + '" data-say="' + esc(txt) + '" title="اسمع النطق" aria-label="اسمع نطق ' + esc(label || txt) + '">🔊</button>';
+  }
+
+  /* ---------- تفاصيل الاسم (معنى + أصل) ---------- */
+  var G = window.TAXON_GLOSS || { terms: {}, animals: {} };
+  function gBlock(title, g, speakText) {
+    if (!g) return "";
+    var h = '<div class="gblock">' + (title ? '<h4>' + esc(title) + '</h4>' : '');
+    if (g.memo) h += '<div class="gmemo"><b>من المذكرة ص' + g.mp + ':</b> ' + esc(g.memo) + '</div>';
+    h += '<p><b>معنى الاسم:</b> ' + esc(g.ar) + '</p>';
+    if (g.origin) h += '<p><b>أصل الكلمة:</b> ' + esc(g.origin) + '</p>';
+    if (g.parts) h += '<p><b>المقاطع:</b> <span dir="ltr" class="lat">' + esc(g.parts) + '</span></p>';
+    if (g.syl) h += '<p><b>التقطيع:</b> <span dir="ltr" class="lat">' + esc(g.syl) + '</span>' + (g.say ? ' — <b>النطق:</b> ' + esc(g.say) : '') + '</p>';
+    if (g.note) h += '<p class="gnote">' + esc(g.note) + '</p>';
+    if (!g.memo) h += '<p class="gwarn">' + esc(G.warn || "") + '</p>';
+    if (speakText) h += '<button class="btn alt small" data-say="' + esc(speakText) + '">🔊 اسمع النطق</button>';
+    return h + '</div>';
+  }
+  function openSheet(term, lvlLatin, animalId) {
+    var box = document.getElementById("sbody");
+    var sheet = document.getElementById("txsheet");
+    if (!box || !sheet) return;
+    var h = "";
+    if (animalId) {
+      var a = byId[animalId], g = G.animals[animalId];
+      h += '<h3>' + esc(a ? a.ar : animalId) + '</h3>';
+      if (g) h += gBlock(g.name || "", g, a && a.sn ? a.sn : "");
+      else h += '<p class="gwarn">مفيش تفاصيل متاحة للاسم ده.</p>';
+      if (a && a.sn) h += '<p class="gsmall">الاسم العلمي زي المذكرة: <span dir="ltr" class="lat">' + esc(a.sn) + '</span> — ص' + a.page + '</p>';
+    } else {
+      h += '<h3 dir="auto">' + esc(term) + '</h3>';
+      var g2 = G.terms[term];
+      h += g2 ? gBlock("", g2, term) : '<p class="gwarn">مفيش تفاصيل متاحة للاسم ده.</p>';
+      if (lvlLatin && lvlLatin !== term) {
+        var gl = G.terms[lvlLatin];
+        var li = LE.indexOf(lvlLatin);
+        if (gl) h += gBlock("المستوى: " + (li >= 0 ? L[li] + " — " : "") + lvlLatin, gl, lvlLatin);
+      }
+    }
+    box.innerHTML = h;
+    if (!sheet._wired) {
+      sheet._wired = true;
+      sheet.addEventListener("click", function (e) { if (e.target === sheet) closeSheet(); });
+      var sx = document.getElementById("sx");
+      if (sx) sx.addEventListener("click", closeSheet);
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
+    }
+    sheet.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function closeSheet() {
+    var sheet = document.getElementById("txsheet");
+    if (sheet) sheet.hidden = true;
+    document.body.style.overflow = "";
   }
 
   /* ---------- الشجرة ---------- */
@@ -71,15 +158,19 @@
     node.children.slice().forEach(function (k) {
       var id = "n" + (++nodeSeq);
       h += '<div class="tnode">' +
-        '<button class="trow" data-toggle="' + id + '" aria-expanded="false">' +
-        lvlChip(k.level) + '<b>' + esc(k.name) + '</b><small>' + countIn(k) + ' حيوان</small><i class="car">▾</i>' +
-        '</button><div class="tkids" id="' + id + '" hidden>' + treeHTML(k) + '</div></div>';
+        '<div class="trow" data-toggle="' + id + '" role="button" tabindex="0" aria-expanded="false">' +
+        lvlChip(k.level) + '<b>' + esc(k.name) + '</b><small>' + countIn(k) + ' حيوان</small>' +
+        spkBtn(LE[k.level] + " " + k.name, true, L[k.level]) +
+        '<button class="dtl" data-dtl="' + esc(k.name) + '" data-dtl-lvl="' + esc(LE[k.level]) + '">تفاصيل</button>' +
+        '<i class="car">▾</i>' +
+        '</div><div class="tkids" id="' + id + '" hidden>' + treeHTML(k) + '</div></div>';
     });
     node.animals.forEach(function (a) {
-      h += '<button class="aleaf" data-card="' + a.id + '">' +
+      h += '<div class="aleaf" data-card="' + a.id + '" role="button" tabindex="0">' +
         '<span class="aname">' + esc(a.ar) + '</span>' +
         (a.sn ? '<span class="asn">' + esc(a.sn) + '</span>' : '<span class="asn ns">' + NOT + '</span>') +
-        '<span class="apg">ص' + a.page + '</span></button>';
+        '<span class="apg">ص' + a.page + '</span>' +
+        '<button class="dtl" data-dtl-animal="' + a.id + '">تفاصيل</button></div>';
     });
     return h;
   }
@@ -88,14 +179,21 @@
     var root = buildTree();
     return '<div class="txhead"><h2>شجرة التصنيف</h2>' +
       '<p class="hint">اضغط على أي مستوى يفتح اللي تحته. المستويات اللي المذكرة ما كتبتهاش مالهاش عقدة في الشجرة، وتلاقيها مكتوبة «' + NOT + '» في كارت الحيوان.</p></div>' +
-      '<div class="legend"><span class="lvl lvl-0">المملكة</span><span class="lvl lvl-1">تحت المملكة</span><span class="lvl lvl-2">الشعبة</span><span class="lvl lvl-3">الطائفة</span><span class="lvl lvl-4">الرتبة</span></div>' +
+      '<div class="lvlsay"><span class="lbl">اسمع مستويات التصنيف باللاتيني:</span>' + L.map(function (n, i) {
+        return '<button class="lvlbtn lvl lvl-' + i + '" data-say="' + esc(LE[i]) + '" title="اسمع النطق">' + n + '<i>' + LE[i] + '</i>🔊</button>';
+      }).join("") + '</div>' +
+
       '<div class="tree">' + treeHTML(root) + '</div>';
   }
 
   /* ---------- كارت الحيوان ---------- */
   function cardHTML(a) {
     var rows = F.map(function (f, i) {
-      return '<div class="prow' + (a[f] ? "" : " miss") + '">' + lvlChip(i) + '<b>' + val(a, i) + '</b></div>';
+      var v = a[f];
+      var say = LE[i] + (v ? " " + v : "");
+      return '<div class="prow' + (v ? "" : " miss") + '">' + lvlChip(i) +
+        '<span class="len">' + LE[i] + '</span><b>' + val(a, i) + '</b>' +
+        spkBtn(say, true, L[i] + " " + LE[i]) + '</div>';
     }).join("");
     var tr = a.traits.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
     return '<div class="acard">' +
@@ -251,9 +349,11 @@
 
   /* ---------- الأحداث ---------- */
   document.addEventListener("click", function (e) {
-    var t = e.target.closest ? e.target.closest("button") : null;
+    var t = e.target.closest ? e.target.closest("button,[data-toggle],[data-card]") : null;
     if (!t) return;
     if (t.dataset.say) { speak(t.dataset.say, t); return; }
+    if (t.dataset.dtlAnimal) { openSheet(null, null, t.dataset.dtlAnimal); return; }
+    if (t.dataset.dtl) { openSheet(t.dataset.dtl, t.dataset.dtlLvl, null); return; }
     if (t.dataset.v) { view = t.dataset.v; currentCard = null; cur = null; answered = false; try { location.hash = view; } catch (e) {} render(); return; }
     if (t.dataset.toggle) {
       var box = document.getElementById(t.dataset.toggle);
@@ -281,6 +381,13 @@
     if (t.id === "resetP") { if (confirm("هتمسح تقدمك في الأسئلة والمراجعة؟")) { S = { lv: {}, srs: {}, last: {} }; save(); cur = null; answered = false; render(); } return; }
   });
 
+  var sheetEl = document.getElementById("txsheet");
+  if (sheetEl) {
+    sheetEl.addEventListener("click", function (e) { if (e.target === sheetEl) closeSheet(); });
+    var sx = document.getElementById("sx");
+    if (sx) sx.addEventListener("click", closeSheet);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
+  }
   fromHash();
   window.addEventListener("hashchange", function () { fromHash(); cur = null; answered = false; render(); });
   render();
