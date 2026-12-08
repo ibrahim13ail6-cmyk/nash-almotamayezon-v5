@@ -21,6 +21,15 @@
   "functions": {
     "api/support.js": {
       "maxDuration": 30
+    },
+    "api/comp-practice.js": {
+      "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/comp-practice?mode=sweep",
+      "schedule": "0 1 * * *"
+    }
+  ]
 }
