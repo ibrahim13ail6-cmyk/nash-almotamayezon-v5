@@ -182,6 +182,7 @@
       '<div class="lvlsay"><span class="lbl">اسمع مستويات التصنيف باللاتيني:</span>' + L.map(function (n, i) {
         return '<button class="lvlbtn lvl lvl-' + i + '" data-say="' + esc(LE[i]) + '" title="اسمع النطق">' + n + '<i>' + LE[i] + '</i>🔊</button>';
       }).join("") + '</div>' +
+      '<a class="pmap" href="taxonomy_mindmap.jpg" target="_blank" rel="noopener">📄 الخريطة الذهنية كاملة — نسخة للطباعة</a>' +
 
       '<div class="tree">' + treeHTML(root) + '</div>';
   }
