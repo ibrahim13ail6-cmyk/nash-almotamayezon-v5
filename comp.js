@@ -597,7 +597,29 @@
     /* حفظ موحّد: كل التغييرات بتتجمّع في كتابة واحدة كل 45 ثانية بالكتير.
        كمان بنكتب فورًا عند الخروج من السؤال أو قفل الصفحة أو التسليم.
        ولو مفيش تغيير حقيقي في الإجابات مفيش أي كتابة (توفير لحد الكتابة اليومي). */
-    const SAVE_MS = 45000, MIN_WRITE_GAP = 5000;
+    const SAVE_MS = 6000, MIN_WRITE_GAP = 4000;
+    /* علامة حفظ ظاهرة للطالب: نجاح = وقت آخر حفظ، فشل = تحذير أحمر بكود الخطأ (مفيش سكوت على خطأ حفظ) */
+    let badge = null;
+    const saveBadge = () => {
+      if (badge && document.body.contains(badge)) return badge;
+      badge = document.getElementById("cp-save-badge");
+      if (!badge) {
+        badge = document.createElement("div");
+        badge.id = "cp-save-badge";
+        badge.style.cssText = "position:fixed;bottom:10px;left:10px;z-index:60;font-size:12px;font-weight:bold;padding:6px 10px;border-radius:999px;background:rgba(15,90,65,.92);color:#fff;font-family:inherit;pointer-events:none";
+        document.body.appendChild(badge);
+      }
+      return badge;
+    };
+    const setSaved = (ok, code) => {
+      try {
+        const el = saveBadge();
+        if (ok) { el.textContent = "✅ اتحفظ " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }); el.style.background = "rgba(15,90,65,.92)"; }
+        else { el.textContent = "⚠️ الحفظ مش شغال (" + (code || "خطأ") + ") — متقفلش الصفحة"; el.style.background = "rgba(176,32,32,.95)"; }
+      } catch (e) { }
+    };
+    const dropBadge = () => { try { if (badge && badge.parentNode) badge.parentNode.removeChild(badge); } catch (e) { } badge = null; };
+    CLEAN.push(dropBadge);
     let saveT = null, lastSig = "", lastWriteAt = 0;
     const doSave = () => {
       saveT = null;
@@ -607,7 +629,9 @@
       if (sig === lastSig) return;
       lastSig = sig;
       lastWriteAt = now();
-      A().saveEntry(ex.id, { mcq: ans, essay: es, savedAt: now() }).catch(() => { lastSig = ""; });
+      A().saveEntry(ex.id, { mcq: ans, essay: es, savedAt: now() })
+        .then(() => setSaved(true))
+        .catch(e => { lastSig = ""; setSaved(false, (e && (e.code || e.message)) || ""); });
     };
     const save = () => { if (saveT) return; saveT = setTimeout(doSave, SAVE_MS); };
     /* أرضية 5 ثواني بين أي كتابتين: لو حد نقر أو خرج من السؤال بسرعة، الكتابة بتتأجل مش بتتكرر */
@@ -616,6 +640,8 @@
       if (now() - lastWriteAt < MIN_WRITE_GAP) { save(); return; }
       doSave();
     };
+    /* نبضة أولى: بنكتب savedAt أول ما المحاولة تفتح، عشان نعرف إن الطالب شغال حتى لو لسه مجاوبش */
+    try { lastSig = "__init__"; saveNow(); } catch (e) { }
     /* بصمة المحاولة في المتصفح: بتتحدّث مع كل تغيير، عشان لو الصفحة رجعت خلال 30 ثانية نكمل نفس المحاولة */
     const mark = left => { if (ex.practice) return; actSave({ id: ex.id, hash: ex.hash || null, att: ex.test ? window.__cpTestAtt : null, ts: now(), left: left ? 1 : 0 }); };
     /* حفظ فوري: بننقل اللي في المربعات لـ es قبل أي حفظ، عشان مفيش حرف يتضيع لو الصفحة اتقفلت */
@@ -1115,6 +1141,9 @@
           await enter(ex);
           return;
         }
+        const hasAns = Object.keys(entry.mcq || {}).length > 0 || Object.keys(entry.essay || {}).some(k => String(entry.essay[k] || "").trim());
+        /* مفيش أي إجابة محفوظة: مينفعش نسلم صفر في صمت — بنسيب المحاولة زي ما هي وبنرجعه للامتحان */
+        if (!hasAns) { actClear(); return; }
         try { await submit(ex, entry, entry.mcq || {}, entry.essay || {}, true, { n: +entry.awayCount || 0, ms: (+entry.awaySec || 0) * 1000 }); } catch (e) { }
         actClear();
       } catch (e) { actClear(); }
