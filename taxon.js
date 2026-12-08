@@ -195,24 +195,28 @@
     return root;
   }
   function countIn(n) { var c = n.animals.length; n.children.forEach(function (k) { c += countIn(k); }); return c; }
+  /* كل مستوى تصنيف ليه لون واحد ثابت (--rk في الستايل)، فالصف بياخد لون مستواه
+     عن طريق data-lv، والحيوان في آخر الشجرة بياخد لون «النوع». */
+  var OPEN_TO = 1; /* المستويات اللي بتفتح لوحدها أول ما الصفحة تحمّل */
   function treeHTML(node) {
     var h = "";
     node.children.slice().forEach(function (k) {
       var id = "n" + (++nodeSeq);
+      var open = k.level <= OPEN_TO;
       h += '<div class="tnode">' +
-        '<div class="trow" data-toggle="' + id + '" role="button" tabindex="0" aria-expanded="false">' +
+        '<div class="trow' + (open ? ' open' : '') + '" data-lv="' + k.level + '" data-toggle="' + id + '" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '">' +
         lvlChip(k.level) + '<b>' + esc(k.name) + '</b><small>' + countIn(k) + ' حيوان</small>' +
         spkBtn(k.name, true, L[k.level]) +
         '<button class="dtl" data-dtl="' + esc(k.name) + '" data-dtl-lvl="' + esc(LE[k.level]) + '">تفاصيل</button>' +
         '<i class="car">▾</i>' +
-        '</div><div class="tkids" id="' + id + '" hidden>' + treeHTML(k) + '</div></div>';
+        '</div><div class="tkids" data-lv="' + k.level + '" id="' + id + '"' + (open ? '' : ' hidden') + '>' + treeHTML(k) + '</div></div>';
     });
     node.animals.forEach(function (a) {
       h += '<div class="aleaf" data-card="' + a.id + '" role="button" tabindex="0">' +
         '<span class="aname">' + esc(a.ar) + '</span>' +
         (a.sn ? '<span class="asn">' + esc(a.sn) + '</span>' : '<span class="asn ns">' + NOT + '</span>') +
-        '<span class="apg">ص' + a.page + '</span>' +
-        '<button class="dtl" data-dtl-animal="' + a.id + '">تفاصيل</button></div>';
+        '<span class="ameta"><span class="apg">ص' + a.page + '</span>' +
+        '<button class="dtl" data-dtl-animal="' + a.id + '">تفاصيل</button></span></div>';
     });
     return h;
   }
@@ -220,8 +224,8 @@
     nodeSeq = 0;
     var root = buildTree();
     return '<div class="txhead"><h2>شجرة التصنيف</h2>' +
-      '<p class="hint">اضغط على أي مستوى يفتح اللي تحته. المستويات اللي المذكرة ما كتبتهاش مالهاش عقدة في الشجرة، وتلاقيها مكتوبة «' + NOT + '» في كارت الحيوان.</p></div>' +
-      '<div class="lvlsay"><span class="lbl">اسمع مستويات التصنيف باللاتيني:</span>' + L.map(function (n, i) {
+      '<p class="hint">لكل مستوى تصنيف لون واحد ثابت: المملكة بلون، والشعبة بلون، والطائفة بلون، وهكذا لحد النوع — والحيوانات في آخر الشجرة بلون «النوع». اضغط على أي مستوى يفتح اللي تحته. المستويات اللي المذكرة ما كتبتهاش مالهاش عقدة في الشجرة، وتلاقيها مكتوبة «' + NOT + '» في كارت الحيوان.</p></div>' +
+      '<div class="lvlsay"><span class="lbl">ألوان المستويات — دوس على أي مستوى تسمع الاسم اللاتيني:</span>' + L.map(function (n, i) {
         return '<button class="lvlbtn lvl lvl-' + i + '" data-say="' + esc(LE[i]) + '" title="اسمع النطق">' + n + '<i>' + LE[i] + '</i>🔊</button>';
       }).join("") + '</div>' +
       '<a class="pmap" href="taxonomy_mindmap.jpg" target="_blank" rel="noopener">الخريطة الذهنية كاملة — نسخة للطباعة</a>' +
