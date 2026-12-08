@@ -113,8 +113,9 @@ async function gradeAttempt(db, examId, uid, entry, meta, qs, K, token, opts) {
 
 /* ===== الفحص اليومي (cron): المحاولات اللي وقتها خلص وصاحبها مش رجع =====
    بنسلّمها بالإجابات المحفوظة على السيرفر (الأحدث)، وبنحسب درجتها بنفس مصحح المسابقة.
-   قاعدة لوحة الأوائل: لو وقت الطالب نفسه كان جوه المسابقة (deadline <= endAt) بتتحسب زي أي
-   محاولة عادية وبتدخل لوحة الأوائل؛ اللي وقته خلص بعد نهاية المسابقة بيتسلم برضه بس مش بيدخل الأوائل.
+   قاعدة لوحة الأوائل: المحاولة اللي بيتسلّمها الفحص اليومي عمرها ما بتدخل لوحة الأوائل، لأن تسليمها
+   بيحصل بعد ما المسابقة قفلت (الفحص بيشتغل بعد الوقت). النتيجة بتتحفظ وبتظهر لصاحبها، والاسم مش بيدخل اللوحة.
+   اللوحة بتتبني من التسليمات اللي حصلت فعلاً والمسابقة مفتوحة.
    الاستدعاء محمي بـ CRON_SECRET (فيرسل بيه Vercel cron)، وb.dry=1 بيوري اللي هيتعمل من غير أي كتابة. */
 async function idTokenFor(uid) {
   const admin = require("firebase-admin");
@@ -140,7 +141,7 @@ async function sweep(req, res, b) {
   const GRACE = 10 * 60 * 1000;   /* بنستنى 10 دقايق بعد ما وقت المحاولة يخلص */
   const MAX_AI = 3;               /* أقصى عدد تصحيح بالذكاء الاصطناعي في الفحص الواحد (وقت الدالة) */
   const nowT = Date.now();
-  const out = { ok: true, dry: !!dry, at: nowT, exams: 0, open: 0, candidates: 0, finalized: 0, board: 0, cached: 0, ai: 0, later: 0, items: [] };
+  const out = { ok: true, dry: !!dry, at: nowT, exams: 0, open: 0, candidates: 0, finalized: 0, board: 0, unranked: 0, cached: 0, ai: 0, later: 0, items: [] };
   const exs = await db.collection("comp").get();
   out.exams = exs.size;
   for (const exDoc of exs.docs) {
@@ -197,15 +198,10 @@ async function sweep(req, res, b) {
       };
       try { await eDoc.ref.set(upd, { merge: true }); } catch (e) { out.later++; continue; }
       out.finalized++;
-      if (inWindow) {
-        try {
-          await db.doc("comp/" + examId + "/board/" + uid).set({
-            uid: uid, name: upd.name, total: upd.total, mcqScore: upd.mcqScore,
-            essayScore: upd.essayScore, timeSec: timeSec, submittedAt: dl
-          }, { merge: true });
-          out.board++;
-        } catch (e) { }
-      }
+      /* قاعدة الأوائل (قرار صاحب المنصة 8/12/2026): المحاولة اللي بيتسلّمها الفحص اليومي بتتسلّم بعد ما المسابقة
+         تكون قفلت، فدرجتها بتتحفظ ونتيجتها بتظهر لصاحبها، لكن عمرها ما بتدخل لوحة الأوائل.
+         عشان كده مفيش أي كتابة في comp/{id}/board من هنا خالص — مهما كان وقت الطالب جوه المسابقة. */
+      if (inWindow) out.unranked++;
     }
   }
   /* علامة تشغيل: عشان نتأكد بعدين إن الفحص اليومي اشتغل فعلًا (أرقام بس، مفيش بيانات طلبة) */
@@ -213,7 +209,7 @@ async function sweep(req, res, b) {
     try {
       await db.doc("site/sweep_last").set({
         at: nowT, src: String(b.src || "cron"), exams: out.exams, open: out.open,
-        candidates: out.candidates, finalized: out.finalized, board: out.board,
+        candidates: out.candidates, finalized: out.finalized, board: out.board, unranked: out.unranked,
         cached: out.cached, ai: out.ai, later: out.later
       });
     } catch (e) { }
