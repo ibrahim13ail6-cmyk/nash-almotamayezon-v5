@@ -345,10 +345,17 @@
     actClear();
     let res = null;
     if (!ex.test) { try { res = await A().myResult(ex.id); } catch (e) { res = null; } }
+    /* تصحيح تلقائي: محاولة وقتها خلص من غير تسليم، أو اتسلّمت ولسه مفيش نتيجة معتمدة */
+    const expiredOpen = !!(entry && entry.status === "open" && ex.srv && !ex.test && now() > (+entry.deadline || 0) && now() > (+ex.endAt || 0));
+    const needLate = expiredOpen;
+    if (!ex.test && (expiredOpen || (entry && entry.status === "submitted" && !res))) {
+      const got = await autoGrade(ex);
+      if (got) return showLateResult(ex, got);
+    }
     P('<h2>' + E(ex.title || "مسابقة") + '</h2>' + (res ?
       '<div class="score"><span dir="ltr">' + (+res.total || 0) + " / " + (+res.max || totalPoints(ex)) + '</span></div><div class="msg" style="margin:0 0 8px;color:var(--ink)">اختياري ' + (+res.mcqScore || 0) + ' · مقالي ' + (+res.essayScore || 0) + '</div>' :
       '<div class="q" style="text-align:right"><p><b>تم تسليم إجاباتك ✅</b></p><p>' + (ex.test ? 'ده امتحان تجربة، مفيش تصحيح ولا درجة.' : 'النتيجة بتظهر هنا بعد ما المدرّس يراجع التصحيح ويعتمدها. ادخل الصفحة دي تاني بعد الإعلان.') + '</p></div>') +
-      (entry && entry.status === "open" && ex.srv && !ex.test && now() > (+entry.deadline || 0) && now() > (+ex.endAt || 0) ? '<button class="btn" id="cp-late">📊 صحّح محاولتي واعرض نتيجتي</button><div class="msg" style="margin:6px 0 8px">محاولتك ما اتسلمتش في وقتها، فبنصححها لك من الإجابات المحفوظة — مش بتتحسب في المسابقة ولا في لوحة الأوائل.</div>' : '') +
+      (needLate ? '<button class="btn" id="cp-late">📊 جرّب تصحيح محاولتي تاني</button><div class="msg" style="margin:6px 0 8px">محاولتك ما اتسلمتش في وقتها، والتصحيح التلقائي ما كملش دلوقتي — دوس الزرار وجرّب تاني.</div>' : '') +
       (ex.srv && !ex.test && now() > (+ex.endAt || 0) ? '<button class="btn" id="cp-prac2">🎯 تدريب على نفس الأسئلة (مش محسوب)</button><div class="msg" style="margin:6px 0 8px">التدريب مش بيتحسب في المسابقة ولا في الترتيب.</div>' : '') +
       '<button class="btn alt" id="cp-bk3">رجوع للمسابقات</button>', () => open());
     const p2 = document.getElementById("cp-prac2");
@@ -361,11 +368,16 @@
   /* ---------- تصحيح متأخر: محاولة وقتها خلص من غير تسليم ----------
      الإجابات محفوظة في المحاولة، والسيرفر بيصححها من comp_key (الإجابات الصح مش بتنزل للمتصفح).
      مفيش أي كتابة في comp: المحاولة دي مش بتتحسب في المسابقة ولا في لوحة الأوائل. */
-  async function lateGrade(ex, entry) {
-    P('<h2>جاري تصحيح محاولتك…</h2><div class="empty">متقفلش الصفحة</div>', null);
+  /* التصحيح التلقائي: بنسأل السيرفر يصحح المحاولة (اختياري + مقالي) ويرجّع النتيجة.
+     السيرفر بيحفظها في مساحة الطالب، فمش بتتصحح مرتين، وبنكاشها في الجلسة كمان. */
+  async function autoGrade(ex) {
+    try {
+      const c = sessionStorage.getItem("cl_" + ex.id);
+      if (c) { const o = JSON.parse(c); if (o && o.examId === ex.id) return o; }
+    } catch (e) { }
     let tok = "";
     try { tok = (typeof auth !== "undefined" && auth.currentUser) ? await auth.currentUser.getIdToken() : ""; } catch (e) { tok = ""; }
-    if (!tok) return T("سجّل الدخول الأول عشان تتصحح محاولتك.");
+    if (!tok) return null;
     let r = null;
     try {
       const resp = await fetch("/api/comp-practice", {
@@ -374,16 +386,19 @@
       });
       r = await resp.json();
     } catch (e) { r = null; }
-    if (!r || !r.ok || !r.result) {
-      const c = r && r.error;
-      const m = c === "submitted" ? "محاولتك متسلمة بالفعل — نتيجتها في «نتيجتي»." :
-        c === "stillopen" ? "وقت محاولتك لسه ما خلصش." :
-        (c === "contestopen" || c === "open") ? "تصحيح المحاولات المتأخرة بيفتح بعد ما المسابقة تقفل." :
-        c === "noentry" ? "مفيش محاولة محفوظة ليك في المسابقة دي." :
-        "تعذر تصحيح المحاولة دلوقتي. جرّب تاني بعد شوية.";
-      return T(m);
+    if (r && r.ok && r.result) {
+      try { sessionStorage.setItem("cl_" + ex.id, JSON.stringify(r.result)); } catch (e) { }
+      return r.result;
     }
-    showLateResult(ex, r.result);
+    return null;
+  }
+
+  async function lateGrade(ex) {
+    P('<h2>جاري تصحيح محاولتك…</h2><div class="empty">متقفلش الصفحة</div>', null);
+    try { sessionStorage.removeItem("cl_" + ex.id); } catch (e) { }
+    const got = await autoGrade(ex);
+    if (got) return showLateResult(ex, got);
+    return T("تعذر تصحيح المحاولة دلوقتي. جرّب تاني بعد شوية.");
   }
 
   async function showLateResult(ex, res) {

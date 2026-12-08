@@ -67,8 +67,20 @@ module.exports = async (req, res) => {
     const eS = await db.doc("comp/" + examId + "/entries/" + uid).get();
     if (!eS.exists) return res.status(404).json({ error: "noentry" });
     const entry = eS.data() || {};
-    if (entry.status === "submitted") return res.status(409).json({ error: "submitted" });
-    if (!(entry.deadline && now > +entry.deadline)) return res.status(403).json({ error: "stillopen" });
+    /* محاولة متسلمة: بنصححها على طول لو لسه مفيش نتيجة معتمدة لها */
+    if (entry.status === "submitted") {
+      const rS = await db.doc("comp/" + examId + "/results/" + uid).get();
+      if (rS.exists) return res.status(409).json({ error: "submitted" });
+    } else {
+      if (!(entry.deadline && now > +entry.deadline)) return res.status(403).json({ error: "stillopen" });
+    }
+    /* كاش: نفس المحاولة بنفس الإجابات مبتتصححش مرتين */
+    const stamp = String(entry.savedAt || entry.submittedAt || entry.startedAt || 0) + "|" + String(entry.status || "");
+    const cS = await db.doc("users/" + uid + "/late/" + examId).get();
+    if (cS.exists) {
+      const c = cS.data() || {};
+      if (c.stamp === stamp && c.total != null && Array.isArray(c.per)) return res.status(200).json({ ok: true, cached: true, result: c });
+    }
     const qsL = (qS.data() || {}).questions || [];
     const KL = {};
     ((kS.data() || {}).key || []).forEach(x => { KL[+x.i] = x; });
@@ -129,7 +141,7 @@ module.exports = async (req, res) => {
       timeSec: Math.max(0, Math.round(+entry.timeSec || ((+entry.deadline || now) - (+entry.startedAt || now)) / 1000)),
       mcqScore: Math.round(mcqS * 10) / 10, essayScore: Math.round(essayS * 10) / 10,
       total: Math.round((mcqS + essayS) * 10) / 10, max: maxL || +meta.totalPts || 0,
-      answered: answeredL, review: review, gradedAt: now, per: perL.filter(Boolean)
+      answered: answeredL, review: review, gradedAt: now, stamp: stamp, per: perL.filter(Boolean)
     };
     try { await db.doc("users/" + uid + "/late/" + examId).set(outL); } catch (e) { }
     return res.status(200).json({ ok: true, result: outL });
