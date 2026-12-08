@@ -2,6 +2,7 @@
    التصحيح على السيرفر بمفتاح الخدمة (الإجابات الصح مش بتنزل للمتصفح)،
    والمحاولة بتتحفظ في مساحة الطالب نفسه: users/{uid}/practice/{examId}_{att} — مش في comp. */
 
+const gradeHandler = require("./comp-grade");
 const FB_KEY = process.env.FIREBASE_WEB_API_KEY || "AIzaSyDCliy7ZWB0tN7ozSjo2mTeCerPqDsEwKE";
 const LIMIT = 12, WINDOW = 10 * 60 * 1000;
 const hits = new Map();
@@ -96,19 +97,21 @@ module.exports = async (req, res) => {
     });
     let essayS = 0, review = false;
     if (todo.length) {
-      const host = req.headers["x-forwarded-host"] || req.headers.host || "";
-      const proto = req.headers["x-forwarded-proto"] || "https";
-      let g = null;
-      try {
-        const gr = await fetch(proto + "://" + host + "/api/comp-grade", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", authorization: "Bearer " + String(b.idToken || "") },
-          body: JSON.stringify({ items: todo })
-        });
-        g = await gr.json();
-      } catch (e) { g = null; }
-      if (!g || !Array.isArray(g.items)) return res.status(502).json({ error: "grader" });
-      g.items.forEach((it, n) => {
+      /* نفس مصحح المسابقة بالذكاء الاصطناعي (api/comp-grade.js) في نفس العملية */
+      const g = await new Promise((resolve) => {
+        let done = false;
+        const fin = (code, body) => { if (!done) { done = true; resolve({ code: code, body: body }); } };
+        const greq = { method: "POST", headers: { authorization: "Bearer " + String(b.idToken || "") }, body: { items: todo } };
+        const gres = {
+          statusCode: 200, setHeader() { },
+          status(c) { this.statusCode = c; return this; },
+          json(o) { fin(this.statusCode, o); return this; },
+          end() { fin(this.statusCode, null); return this; }
+        };
+        try { gradeHandler(greq, gres); } catch (e) { fin(500, null); }
+      });
+      if (g.code !== 200 || !g.body || !Array.isArray(g.body.items)) return res.status(502).json({ error: "grader" });
+      g.body.items.forEach((it, n) => {
         const src = todo[n]; if (!src) return;
         const cell = perL[src.i]; if (!cell) return;
         if (it.score == null) { review = true; cell.note = String(it.reason || it.note || "محتاجة مراجعة المدرّس").slice(0, 300); return; }
