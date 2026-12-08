@@ -566,6 +566,7 @@
       ex.questions = qs;
       if (ex.test) window.__cpTestAtt = window.__cpTestAtt || Date.now();
       actSave({ id: ex.id, hash: ex.hash || null, att: ex.test ? window.__cpTestAtt : null, ts: startedAt });
+      bkDel(ex.id);
       return run(ex, entry);
     }
     if (!confirm("المؤقت بيبدأ من دلوقتي (" + (+ex.durMin || 0) + " دقيقة). تبدأ؟")) return;
@@ -573,6 +574,7 @@
     const deadline = Math.min(startedAt + (+ex.durMin || 0) * MIN, +ex.endAt);
     const entry = { uid: A().uid(), name: A().name(), startedAt, deadline, submittedAt: null, status: "open", mcq: {}, essay: {}, mcqScore: 0, essayScore: 0, total: 0, timeSec: 0 };
     try { await A().saveEntry(ex.id, entry); } catch (e) { return T("تعذر بدء المسابقة (" + (e && e.code || "خطأ") + ")"); }
+    bkDel(ex.id);
     run(ex, entry);
   }
 
@@ -587,10 +589,31 @@
   let tick = null;
   function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
 
+  /* ---------- نسخة احتياطية في المتصفح ---------- */
+  /* إجابات الطالب بتتكتب على جهازه مع كل تغيير، لو النت قطع أو الحفظ على السيرفر فشل
+     أو الصفحة اتقفلت، بترجع تتحمل لما يفتح الامتحان تاني (نفس المحاولة بس). */
+  function bkIdOf(ex) { return ((ex && ex.practice) ? "pr:" : "") + ((ex && ex.id) || ""); }
+  function bkKey(id) { let u = ""; try { u = A().uid() || ""; } catch (e) { } return "cp_ans_" + (u || "g") + "_" + id; }
+  function bkGet(id) { try { const s = localStorage.getItem(bkKey(id)); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function bkSet(id, o) { try { localStorage.setItem(bkKey(id), JSON.stringify(o)); return true; } catch (e) { return false; } }
+  function bkDel(id) { try { localStorage.removeItem(bkKey(id)); } catch (e) { } }
+  /* بنرجّع المحفوظ على الجهاز بس لو هو نفس المحاولة (نفس startedAt) وأحدث من آخر حفظ على السيرفر */
+  function bkMerge(id, entry) {
+    try {
+      const b = bkGet(id);
+      if (!b || !entry || +b.startedAt !== +entry.startedAt) return false;
+      if ((+b.at || 0) <= (+entry.savedAt || 0)) return false;
+      entry.mcq = Object.assign({}, entry.mcq || {}, b.mcq || {});
+      entry.essay = Object.assign({}, entry.essay || {}, b.essay || {});
+      return true;
+    } catch (e) { return false; }
+  }
+
   function run(ex, entry) {
     try { window.__examOpen = true; } catch (e) { }
     stopTick();
     const qs = ex.questions || [];
+    const bkBack = bkMerge(bkIdOf(ex), entry);
     const ans = entry.mcq || {}, es = entry.essay || {};
     let submitting = false, saved = {};
     const away = { n: 0, ms: 0, t: 0 };
@@ -620,10 +643,13 @@
     };
     const dropBadge = () => { try { if (badge && badge.parentNode) badge.parentNode.removeChild(badge); } catch (e) { } badge = null; };
     CLEAN.push(dropBadge);
+    /* نسخة الجهاز: بتتكتب فورًا مع كل تغيير، مش مربوطة بحد الكتابة على السيرفر */
+    const bkWrite = () => bkSet(bkIdOf(ex), { startedAt: +entry.startedAt || 0, mcq: ans, essay: es, at: now() });
     let saveT = null, lastSig = "", lastWriteAt = 0;
     const doSave = () => {
       saveT = null;
       try { document.querySelectorAll(".cp-ta").forEach(ta => { es[ta.dataset.i] = ta.value; }); } catch (e) { }
+      bkWrite();
       let sig = "";
       try { sig = JSON.stringify([ans, es]); } catch (e) { sig = String(now()); }
       if (sig === lastSig) return;
@@ -642,11 +668,13 @@
     };
     /* نبضة أولى: بنكتب savedAt أول ما المحاولة تفتح، عشان نعرف إن الطالب شغال حتى لو لسه مجاوبش */
     try { lastSig = "__init__"; saveNow(); } catch (e) { }
+    if (bkBack) { try { if (typeof toast === "function") toast("رجّعت إجاباتك المحفوظة على الجهاز"); } catch (e) { } }
     /* بصمة المحاولة في المتصفح: بتتحدّث مع كل تغيير، عشان لو الصفحة رجعت خلال 30 ثانية نكمل نفس المحاولة */
     const mark = left => { if (ex.practice) return; actSave({ id: ex.id, hash: ex.hash || null, att: ex.test ? window.__cpTestAtt : null, ts: now(), left: left ? 1 : 0 }); };
     /* حفظ فوري: بننقل اللي في المربعات لـ es قبل أي حفظ، عشان مفيش حرف يتضيع لو الصفحة اتقفلت */
     const flush = () => {
       try { document.querySelectorAll(".cp-ta").forEach(ta => { es[ta.dataset.i] = ta.value; }); } catch (e) { }
+      bkWrite();
       saveNow();
     };
     const onHid = () => { if (document.hidden) flush(); };
@@ -722,6 +750,7 @@
       const i = +l.dataset.i, j = +l.dataset.j;
       ans[i] = j;
       document.querySelectorAll('.q label[data-i="' + i + '"]').forEach(x => x.classList.toggle("sel", +x.dataset.j === j));
+      bkWrite();
       upd(); mark(0); save();
     });
     const showPv = i => {
@@ -795,6 +824,7 @@
     document.querySelectorAll(".cp-ta").forEach(ta => {
       ta.oninput = () => {
         const i = ta.dataset.i; es[i] = ta.value; doneAt[i] = now();
+        bkWrite();
         mark(0); save();
         upd();
       };
@@ -942,7 +972,7 @@
 
   async function submit(ex, entry, ans, es, auto, away, sec) {
     stopTick();
-    if (ex.practice) return submitPractice(ex, entry, ans, es, sec);
+    if (ex.practice) { bkDel(bkIdOf(ex)); return submitPractice(ex, entry, ans, es, sec); }
     if (ex.srv) {
       const submittedAt = now();
       const nmSrv = auto ? String(entry && entry.name || A().name() || "").trim() : await askNameAtSubmit(entry && entry.name);
@@ -952,6 +982,7 @@
       for (let k = 0; k < 3 && !ok; k++) { try { await A().saveEntry(ex.id, out); ok = true; } catch (e) { await new Promise(r => setTimeout(r, 1200)); } }
       if (!ok) T("تعذر التسليم، جرّب تاني.");
       actClear();
+      if (ok) bkDel(bkIdOf(ex));
       return showPending(ex, Object.assign({}, entry, out));
     }
     const qs = ex.questions || [];
@@ -1000,6 +1031,7 @@
     };
     try { await A().saveEntry(ex.id, out); } catch (e) { T("تعذر حفظ النتيجة (" + (e && e.code || "خطأ") + ")"); }
     try { await A().saveBoard(ex.id, { uid: out.uid, name: out.name, total: out.total, mcqScore: out.mcqScore, essayScore: out.essayScore, timeSec: out.timeSec, submittedAt }); } catch (e) { }
+    bkDel(bkIdOf(ex));
     showResult(ex, out);
   }
 
@@ -1134,13 +1166,15 @@
         }
         if (!ex) return actClear();
         const entry = await A().myEntry(a.id);
-        if (!entry || entry.status === "submitted") return actClear();
+        if (!entry || entry.status === "submitted") { bkDel(a.id); return actClear(); }
         const age = now() - (+a.ts || 0);
         if (age <= GRACE_MS && now() <= (+entry.deadline || 0)) {
           if (typeof toast === "function") toast("رجعت لنفس المحاولة، الوقت ماشي");
           await enter(ex);
           return;
         }
+        /* لو فيه إجابات على الجهاز أحدث من اللي على السيرفر، بنسلّم بيها */
+        bkMerge(a.id, entry);
         const hasAns = Object.keys(entry.mcq || {}).length > 0 || Object.keys(entry.essay || {}).some(k => String(entry.essay[k] || "").trim());
         /* مفيش أي إجابة محفوظة: مينفعش نسلم صفر في صمت — بنسيب المحاولة زي ما هي وبنرجعه للامتحان */
         if (!hasAns) { actClear(); return; }
