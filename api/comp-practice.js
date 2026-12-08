@@ -208,6 +208,16 @@ async function sweep(req, res, b) {
       }
     }
   }
+  /* علامة تشغيل: عشان نتأكد بعدين إن الفحص اليومي اشتغل فعلًا (أرقام بس، مفيش بيانات طلبة) */
+  if (!dry) {
+    try {
+      await db.doc("site/sweep_last").set({
+        at: nowT, src: String(b.src || "cron"), exams: out.exams, open: out.open,
+        candidates: out.candidates, finalized: out.finalized, board: out.board,
+        cached: out.cached, ai: out.ai, later: out.later
+      });
+    } catch (e) { }
+  }
   return res.status(200).json(out);
 }
 
