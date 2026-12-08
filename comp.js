@@ -348,11 +348,69 @@
     P('<h2>' + E(ex.title || "مسابقة") + '</h2>' + (res ?
       '<div class="score"><span dir="ltr">' + (+res.total || 0) + " / " + (+res.max || totalPoints(ex)) + '</span></div><div class="msg" style="margin:0 0 8px;color:var(--ink)">اختياري ' + (+res.mcqScore || 0) + ' · مقالي ' + (+res.essayScore || 0) + '</div>' :
       '<div class="q" style="text-align:right"><p><b>تم تسليم إجاباتك ✅</b></p><p>' + (ex.test ? 'ده امتحان تجربة، مفيش تصحيح ولا درجة.' : 'النتيجة بتظهر هنا بعد ما المدرّس يراجع التصحيح ويعتمدها. ادخل الصفحة دي تاني بعد الإعلان.') + '</p></div>') +
+      (entry && entry.status === "open" && ex.srv && !ex.test && now() > (+entry.deadline || 0) && now() > (+ex.endAt || 0) ? '<button class="btn" id="cp-late">📊 صحّح محاولتي واعرض نتيجتي</button><div class="msg" style="margin:6px 0 8px">محاولتك ما اتسلمتش في وقتها، فبنصححها لك من الإجابات المحفوظة — مش بتتحسب في المسابقة ولا في لوحة الأوائل.</div>' : '') +
       (ex.srv && !ex.test && now() > (+ex.endAt || 0) ? '<button class="btn" id="cp-prac2">🎯 تدريب على نفس الأسئلة (مش محسوب)</button><div class="msg" style="margin:6px 0 8px">التدريب مش بيتحسب في المسابقة ولا في الترتيب.</div>' : '') +
       '<button class="btn alt" id="cp-bk3">رجوع للمسابقات</button>', () => open());
     const p2 = document.getElementById("cp-prac2");
     if (p2) p2.onclick = () => startPractice(ex);
+    const lt = document.getElementById("cp-late");
+    if (lt) lt.onclick = () => lateGrade(ex, entry);
     document.getElementById("cp-bk3").onclick = () => open();
+  }
+
+  /* ---------- تصحيح متأخر: محاولة وقتها خلص من غير تسليم ----------
+     الإجابات محفوظة في المحاولة، والسيرفر بيصححها من comp_key (الإجابات الصح مش بتنزل للمتصفح).
+     مفيش أي كتابة في comp: المحاولة دي مش بتتحسب في المسابقة ولا في لوحة الأوائل. */
+  async function lateGrade(ex, entry) {
+    P('<h2>جاري تصحيح محاولتك…</h2><div class="empty">متقفلش الصفحة</div>', null);
+    let tok = "";
+    try { tok = (typeof auth !== "undefined" && auth.currentUser) ? await auth.currentUser.getIdToken() : ""; } catch (e) { tok = ""; }
+    if (!tok) return T("سجّل الدخول الأول عشان تتصحح محاولتك.");
+    let r = null;
+    try {
+      const resp = await fetch("/api/comp-late", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: tok, examId: ex.id })
+      });
+      r = await resp.json();
+    } catch (e) { r = null; }
+    if (!r || !r.ok || !r.result) {
+      const c = r && r.error;
+      const m = c === "submitted" ? "محاولتك متسلمة بالفعل — نتيجتها في «نتيجتي»." :
+        c === "stillopen" ? "وقت محاولتك لسه ما خلصش." :
+        c === "contestopen" ? "تصحيح المحاولات المتأخرة بيفتح بعد ما المسابقة تقفل." :
+        c === "noentry" ? "مفيش محاولة محفوظة ليك في المسابقة دي." :
+        "تعذر تصحيح المحاولة دلوقتي. جرّب تاني بعد شوية.";
+      return T(m);
+    }
+    showLateResult(ex, r.result);
+  }
+
+  async function showLateResult(ex, res) {
+    stopTick();
+    let qs = (ex.questions || []).slice();
+    if (!qs.length) { try { qs = await A().questions(ex); } catch (e) { qs = []; } }
+    const per = {};
+    (res.per || []).forEach(x => { per[+x.i] = x; });
+    P('<h2>نتيجتك: ' + E(ex.title || "المسابقة") + '</h2>' +
+      '<div class="msg" style="margin:0 0 8px;font-weight:700">📊 دي محاولتك اللي ما اتسلمتش في وقتها — اتصححت من الإجابات المحفوظة. مش محسوبة في المسابقة ولا في لوحة الأوائل.</div>' +
+      '<div class="score"><span dir="ltr">' + (+res.total || 0) + " / " + (+res.max || totalPoints(ex)) + '</span></div>' +
+      '<div class="msg" style="margin:0 0 8px;color:var(--ink)">اختياري ' + (+res.mcqScore || 0) + ' · مقالي ' + (+res.essayScore || 0) + ' · ' + (+res.answered || 0) + ' إجابة محفوظة</div>' +
+      (res.review ? '<div class="msg" style="margin:0 0 8px">جزء من إجاباتك المقالية محتاج مراجعة المدرّس، والدرجة النهائية بتتحدد بعدها.</div>' : '') +
+      qs.map((q, i) => {
+        const g = per[i] || {};
+        if (q.t === "essay") return '<div class="q"><b>' + (i + 1) + '. ' + E(q.q) + '</b>' +
+          '<div class="msg" style="margin:4px 0 0;color:var(--ink)">الدرجة: ' + (+g.score || 0) + ' من ' + (+q.p || 1) + '</div>' +
+          (g.note ? '<div class="msg" style="margin:2px 0 0">' + E(g.note) + '</div>' : '') +
+          '<details style="margin-top:6px"><summary>إجابتك</summary><div style="white-space:pre-wrap;font-size:14px">' + E(String(g.mine || "—")) + '</div></details>' +
+          (g.model ? '<details style="margin-top:6px"><summary>الإجابة النموذجية</summary><div style="white-space:pre-wrap;font-size:14px">' + E(g.model) + '</div></details>' : '') + '</div>';
+        const mine = g.mine, corr = g.corr;
+        return '<div class="q"><b>' + (i + 1) + '. ' + E(q.q) + '</b>' +
+          (q.o || []).map((o, j) => '<label class="' + (corr != null && +j === corr ? "ok" : (mine === j && corr != null ? "bad" : "")) + '">' + LET[j] + ') ' + E(o) + (corr != null && +j === corr ? ' ✓' : '') + (mine === j && corr != null && +j !== corr ? ' ✗ (إجابتك)' : (mine === j ? ' (إجابتك)' : '')) + '</label>').join("") +
+          (g.ex ? '<div class="msg" style="margin:6px 0 0">التفسير: ' + E(g.ex) + '</div>' : '') + '</div>';
+      }).join("") +
+      '<button class="btn alt" id="cp-bk5">رجوع للمسابقات</button>', () => open());
+    document.getElementById("cp-bk5").onclick = () => open();
   }
 
   /* ---------- الدخول ---------- */
@@ -940,13 +998,14 @@
     document.getElementById("cp-bk3").onclick = () => open();
     const m = document.getElementById("cp-bm"), box = document.getElementById("cp-bx");
     let aw = [];
-    try { const all = rank(await A().boardRows(ex.id)).filter(r => r && r.uid); aw = all.filter(r => (+r.total || 0) >= 37.5).sort((a, b) => (+b.total || 0) - (+a.total || 0) || (+a.timeSec || 1e9) - (+b.timeSec || 1e9)); } catch (e) { aw = []; }
+    const inTime = r => !(+ex.endAt && +r.submittedAt > +ex.endAt);
+    try { const all = rank(await A().boardRows(ex.id)).filter(r => r && r.uid && inTime(r)); aw = all.filter(r => (+r.total || 0) >= 37.5).sort((a, b) => (+b.total || 0) - (+a.total || 0) || (+a.timeSec || 1e9) - (+b.timeSec || 1e9)); } catch (e) { aw = []; }
     if (!isOpen) {
       m.innerHTML = "الترتيب بيتنشر بعد انتهاء المسابقة بـ " + (+ex.boardDelayMin == null ? 120 : +ex.boardDelayMin) + " دقيقة.<br>فاضل " + fmtLeft(boardAt(ex) - now()) + ".";
       return;
     }
     try {
-      const rows = rank(await A().boardRows(ex.id)).filter(r => r && r.uid);
+      const rows = rank(await A().boardRows(ex.id)).filter(r => r && r.uid && inTime(r));
       if (!rows.length) { m.textContent = "محدش سلّم في المسابقة دي."; return; }
       const me = A().uid();
       const mine = rows.findIndex(r => r.uid === me);
