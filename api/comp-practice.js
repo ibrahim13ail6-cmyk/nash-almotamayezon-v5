@@ -57,6 +57,81 @@ module.exports = async (req, res) => {
   const meta = mS.data() || {};
   if (!(meta.endAt && now > +meta.endAt)) return res.status(403).json({ error: "open" });
 
+  /* ===== وضع التصحيح المتأخر (mode:"late") =====
+     محاولة وقتها خلص من غير ما التسليم يتم (قفل الصفحة، النت قطع، أو رجع بعد مهلة السماح):
+     بنصحح الإجابات المحفوظة ونرجّعله نتيجته. الاختياري مقارنة حرفية بالمفتاح، والمقالي بنفس
+     مصحح المسابقة بالذكاء الاصطناعي (api/comp-grade.js). مفيش أي كتابة في comp:
+     المحاولة دي مش بتتحسب في المسابقة ولا في لوحة الأوائل، والنتيجة بتتحفظ في مساحة الطالب. */
+  if (b.mode === "late") {
+    const eS = await db.doc("comp/" + examId + "/entries/" + uid).get();
+    if (!eS.exists) return res.status(404).json({ error: "noentry" });
+    const entry = eS.data() || {};
+    if (entry.status === "submitted") return res.status(409).json({ error: "submitted" });
+    if (!(entry.deadline && now > +entry.deadline)) return res.status(403).json({ error: "stillopen" });
+    const qsL = (qS.data() || {}).questions || [];
+    const KL = {};
+    ((kS.data() || {}).key || []).forEach(x => { KL[+x.i] = x; });
+    const mcqL = entry.mcq || {}, essayL = entry.essay || {};
+    let mcqS = 0, maxL = 0;
+    const perL = [];
+    qsL.forEach((q, i) => {
+      const p = +q.p || 1; maxL += p;
+      const kk = KL[i] || {};
+      const rawM = mcqL[i] != null ? mcqL[i] : mcqL[String(i)];
+      const mineN = rawM == null || rawM === "" ? null : +rawM;
+      const rawE = essayL[i] != null ? essayL[i] : essayL[String(i)];
+      if (q.t === "essay") { perL[i] = { i: i, t: "essay", score: 0, max: p, model: kk.m || "", mine: String(rawE == null ? "" : rawE), note: "" }; return; }
+      const corr = kk.c != null ? +kk.c : null;
+      const ok = corr != null && mineN != null && mineN === corr;
+      if (ok) mcqS += p;
+      perL[i] = { i: i, t: "mcq", corr: corr, ok: ok, mine: mineN, ex: kk.ex || "" };
+    });
+    const todo = [];
+    qsL.forEach((q, i) => {
+      if (q.t !== "essay") return;
+      const mine = String((perL[i] && perL[i].mine) || "").trim();
+      if (!mine) return;
+      const kk = KL[i] || {};
+      todo.push({ i: i, q: String(q.q || ""), model: kk.m || "", kp: kk.kp || [], answer: mine.slice(0, 1500), max: +q.p || 1 });
+    });
+    let essayS = 0, review = false;
+    if (todo.length) {
+      const host = req.headers["x-forwarded-host"] || req.headers.host || "";
+      const proto = req.headers["x-forwarded-proto"] || "https";
+      let g = null;
+      try {
+        const gr = await fetch(proto + "://" + host + "/api/comp-grade", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", authorization: "Bearer " + String(b.idToken || "") },
+          body: JSON.stringify({ items: todo })
+        });
+        g = await gr.json();
+      } catch (e) { g = null; }
+      if (!g || !Array.isArray(g.items)) return res.status(502).json({ error: "grader" });
+      g.items.forEach((it, n) => {
+        const src = todo[n]; if (!src) return;
+        const cell = perL[src.i]; if (!cell) return;
+        if (it.score == null) { review = true; cell.note = String(it.reason || it.note || "محتاجة مراجعة المدرّس").slice(0, 300); return; }
+        const sc = Math.max(0, Math.min(+src.max || 1, +it.score || 0));
+        cell.score = Math.round(sc * 4) / 4;
+        cell.note = String(it.note || "").slice(0, 300);
+        essayS += cell.score;
+      });
+    }
+    const answeredL = Object.keys(mcqL).filter(k => mcqL[k] != null && mcqL[k] !== "").length +
+      Object.keys(essayL).filter(k => String(essayL[k] || "").trim()).length;
+    const outL = {
+      examId: examId, late: true,
+      name: String(entry.name || "").slice(0, 60),
+      timeSec: Math.max(0, Math.round(+entry.timeSec || ((+entry.deadline || now) - (+entry.startedAt || now)) / 1000)),
+      mcqScore: Math.round(mcqS * 10) / 10, essayScore: Math.round(essayS * 10) / 10,
+      total: Math.round((mcqS + essayS) * 10) / 10, max: maxL || +meta.totalPts || 0,
+      answered: answeredL, review: review, gradedAt: now, per: perL.filter(Boolean)
+    };
+    try { await db.doc("users/" + uid + "/late/" + examId).set(outL); } catch (e) { }
+    return res.status(200).json({ ok: true, result: outL });
+  }
+
   const qs = (qS.data() || {}).questions || [];
   const key = (kS.data() || {}).key || [];
   const K = {};

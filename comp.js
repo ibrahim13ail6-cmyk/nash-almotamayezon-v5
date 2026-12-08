@@ -368,9 +368,9 @@
     if (!tok) return T("سجّل الدخول الأول عشان تتصحح محاولتك.");
     let r = null;
     try {
-      const resp = await fetch("/api/comp-late", {
+      const resp = await fetch("/api/comp-practice", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken: tok, examId: ex.id })
+        body: JSON.stringify({ mode: "late", idToken: tok, examId: ex.id })
       });
       r = await resp.json();
     } catch (e) { r = null; }
@@ -378,7 +378,7 @@
       const c = r && r.error;
       const m = c === "submitted" ? "محاولتك متسلمة بالفعل — نتيجتها في «نتيجتي»." :
         c === "stillopen" ? "وقت محاولتك لسه ما خلصش." :
-        c === "contestopen" ? "تصحيح المحاولات المتأخرة بيفتح بعد ما المسابقة تقفل." :
+        (c === "contestopen" || c === "open") ? "تصحيح المحاولات المتأخرة بيفتح بعد ما المسابقة تقفل." :
         c === "noentry" ? "مفيش محاولة محفوظة ليك في المسابقة دي." :
         "تعذر تصحيح المحاولة دلوقتي. جرّب تاني بعد شوية.";
       return T(m);
