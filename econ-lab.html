@@ -284,6 +284,7 @@ html.lab,body.lab{background:#fafbf8;color:#0b1310}
 </main>
 <div class="vmodal hide" id="vmodal"><div class="vbox"><button class="vx" id="vx">×</button><div class="vtitle" id="vtitle"></div><video id="vplayer" controls playsinline preload="metadata"></video></div></div>
 <footer><b>كلية الزراعة – نحن المتميزون</b><div class="credit">إعداد: إبراهيم علي السيد أبو يحيى</div></footer>
+<script src="econlab_sync.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -944,12 +945,17 @@ function resultHTML(){
   return h;
 }
 var G={L:0,P:0,S:0,Q:0,T:0},SKIPPED=[];
-var QANS={},TANS={},SAVEK="econlab.progress.v1";
+var QANS={},TANS={};
+/* المفتاح القديم econlab.progress.v1 كان مفتاح واحد مشترك بين كل الحسابات على نفس المتصفح،
+   فطالبين على نفس الموبايل بيكتبوا فوق بعض. بقى مش مقروء ولا مكتوب خالص، والحفظ على حساب الطالب
+   عن طريق LabStore (econlab_sync.js): نسخة محلية لكل حساب + نسخة على حسابه في السحابة. */
+var SAVEK="econlab.progress.v2";
 var RESUME_VALS=null;
 function snapVals(){try{return SECAPI[G.L]?SECAPI[G.L]():null}catch(e){return null}}
-function saveState(){try{localStorage.setItem(SAVEK,JSON.stringify({v:2,L:G.L,P:G.P,S:G.S,Q:G.Q,T:G.T,st:G.started||0,sk:SKIPPED,qa:QANS,ta:TANS,tok:QSTATE.TOK,nv:snapVals()}))}catch(e){}}
-function loadState(){try{var o=JSON.parse(localStorage.getItem(SAVEK)||"null");return(o&&(o.v===1||o.v===2))?o:null}catch(e){return null}}
-function clearState(){try{localStorage.removeItem(SAVEK)}catch(e){}}
+function curState(){return {v:2,L:G.L,P:G.P,S:G.S,Q:G.Q,T:G.T,st:G.started||0,sk:SKIPPED,qa:QANS,ta:TANS,tok:QSTATE.TOK,nv:snapVals()}}
+function saveState(){try{if(window.LabStore){LabStore.save(curState());return}localStorage.setItem(SAVEK,JSON.stringify(curState()))}catch(e){}}
+function loadState(){try{if(window.LabStore)return LabStore.local();var o=JSON.parse(localStorage.getItem(SAVEK)||"null");return(o&&(o.v===1||o.v===2))?o:null}catch(e){return null}}
+function clearState(){try{if(window.LabStore){LabStore.clear();return}localStorage.removeItem(SAVEK)}catch(e){}}
 document.addEventListener("click",function(){saveState()},false);
 document.addEventListener("input",function(){saveState()},false);
 function arDots(n,cur){var s="",i;for(i=0;i<n;i++)s+='<i class="'+(i<=cur?"on":"")+'"></i>';return s}
@@ -1129,14 +1135,17 @@ function buildStart(){
 window.__guide=function(l,p,s){G.L=l;G.P=p;G.S=s;$("start").classList.add("hide");renderGuide()};
 window.__skip=function(l,p){G.L=l;G.P=p;G.S=0;SKIPPED.push({l:l,p:p,t:POINTS[l][p].t});advance()};
 buildStart();
-var SV=loadState();
-if(SV&&SV.st){
-  var SOLD=[2,0,3,4,5,6];
-  G.L=SV.L;G.P=SV.P;G.S=(SV.v===2)?(SV.S||0):(SOLD[SV.S]||0);G.Q=SV.Q||0;G.T=SV.T||0;G.started=1;
-  SKIPPED=SV.sk||[];QANS=SV.qa||{};TANS=SV.ta||{};QSTATE.TOK=SV.tok||[];QSTATE.ANS=null;QSTATE.TANS=null;
-  if(SV.nv){RESUME_VALS={nL:SV.L,nP:SV.P,nv:SV.nv};}
-  $("start").classList.add("hide");enterGmode();renderGuide();
-}else{openStart()}
+function bootFrom(SV){
+  if(SV&&SV.st){
+    var SOLD=[2,0,3,4,5,6];
+    G.L=SV.L;G.P=SV.P;G.S=(SV.v===2)?(SV.S||0):(SOLD[SV.S]||0);G.Q=SV.Q||0;G.T=SV.T||0;G.started=1;
+    SKIPPED=SV.sk||[];QANS=SV.qa||{};TANS=SV.ta||{};QSTATE.TOK=SV.tok||[];QSTATE.ANS=null;QSTATE.TANS=null;
+    if(SV.nv){RESUME_VALS={nL:SV.L,nP:SV.P,nv:SV.nv};}
+    $("start").classList.add("hide");enterGmode();renderGuide();
+  }else{openStart()}
+}
+/* بنعرف الأول مين الطالب (حساب أو زائر) ونسحب نسخته السحابية، وبعدين نركّب حالته */
+if(window.LabStore){LabStore.ready(function(SV){bootFrom(SV)})}else{bootFrom(loadState())}
 
 $("bk").addEventListener("click",function(){location.href="index.html"});
 })();
