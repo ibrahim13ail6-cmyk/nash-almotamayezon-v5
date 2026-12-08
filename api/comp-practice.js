@@ -192,7 +192,8 @@ async function sweep(req, res, b) {
       (r.per || []).forEach(function (c) { if (c && c.t === "essay") essayGraded[c.i] = { score: c.score, note: String(c.note || "") }; });
       const timeSec = Math.max(0, Math.round((dl - (+entry.startedAt || dl)) / 1000));
       const upd = {
-        status: "submitted", submittedAt: dl, timeSec: timeSec, auto: true,
+        /* submittedAt = وقت ما التسليم اتسجل فعلاً (وقت الفحص)، مش وقت ما المؤقت خلص — عشان السجل يبقى صادق */
+        status: "submitted", submittedAt: nowT, timeSec: timeSec, auto: true,
         mcqScore: +r.mcqScore || 0, essayScore: +r.essayScore || 0, total: +r.total || 0,
         essayGraded: essayGraded, name: String(entry.name || r.name || "").slice(0, 60), savedAt: nowT
       };
