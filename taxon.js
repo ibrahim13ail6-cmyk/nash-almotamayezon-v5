@@ -52,7 +52,49 @@
     d.textContent = msg; d.className = "show";
     clearTimeout(d._t); d._t = setTimeout(function () { d.className = ""; }, 8000);
   }
+  /* ---------- النطق: ملف صوت جاهز الأول، وصوت الجهاز احتياطي ---------- */
+  var AUD = window.TAXON_AUDIO || { dir: "aud/", files: {}, say: {} };
+  var player = null, curBtn = null;
+  function audioSrc(txt) { return (AUD.files && AUD.files[txt]) ? AUD.dir + AUD.files[txt] : null; }
+  function playerEl() {
+    if (!player) {
+      player = new Audio();
+      player.preload = "auto";
+      player.setAttribute("playsinline", "");
+      player.addEventListener("ended", function () { if (curBtn) curBtn.classList.remove("spk-on"); });
+    }
+    return player;
+  }
+  function playFile(src, txt, btn) {
+    var el = playerEl();
+    try { el.pause(); el.currentTime = 0; } catch (e) {}
+    el.onerror = function () { deviceSpeak(txt, btn); };
+    el.src = src;
+    if (btn) { if (curBtn && curBtn !== btn) curBtn.classList.remove("spk-on"); curBtn = btn; btn.classList.add("spk-on"); }
+    var p = el.play();
+    if (p && p.catch) p.catch(function () { deviceSpeak(txt, btn); });
+  }
   function speak(txt, btn) {
+    var src = audioSrc(txt);
+    if (src) { playFile(src, txt, btn); return; }
+    deviceSpeak(txt, btn);
+  }
+  document.addEventListener("pointerdown", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-say]") : null;
+    if (!b) return;
+    var s = audioSrc(b.getAttribute("data-say"));
+    if (s) { var el = playerEl(); if (el.getAttribute("src") !== s) { el.src = s; } }
+  }, true);
+  function warmAudio() {
+    ["Kingdom", "Subkingdom", "Phylum", "Class", "Order", "Family", "Genus", "Species"].forEach(function (n) {
+      var s = audioSrc(n);
+      if (!s) return;
+      try { var a = new Audio(); a.preload = "auto"; a.src = s; } catch (e) {}
+    });
+  }
+  if (window.requestIdleCallback) requestIdleCallback(warmAudio); else setTimeout(warmAudio, 1500);
+
+  function deviceSpeak(txt, btn) {
     if (!window.speechSynthesis) { toast("المتصفح ده مش بيدعم النطق بالصوت."); return; }
     var attempt = function () {
       var p = pickVoice();
@@ -66,7 +108,7 @@
         var u = new SpeechSynthesisUtterance(txt);
         u.voice = p.voice;
         u.lang = p.voice.lang || "en-US";
-        u.rate = 0.82; u.pitch = 1;
+        u.rate = 0.78; u.pitch = 1;
         if (btn) { btn.classList.add("spk-on"); u.onend = function () { btn.classList.remove("spk-on"); }; }
         u.onerror = function (ev) {
           if (btn) btn.classList.remove("spk-on");
@@ -160,7 +202,7 @@
       h += '<div class="tnode">' +
         '<div class="trow" data-toggle="' + id + '" role="button" tabindex="0" aria-expanded="false">' +
         lvlChip(k.level) + '<b>' + esc(k.name) + '</b><small>' + countIn(k) + ' حيوان</small>' +
-        spkBtn(LE[k.level] + " " + k.name, true, L[k.level]) +
+        spkBtn(k.name, true, L[k.level]) +
         '<button class="dtl" data-dtl="' + esc(k.name) + '" data-dtl-lvl="' + esc(LE[k.level]) + '">تفاصيل</button>' +
         '<i class="car">▾</i>' +
         '</div><div class="tkids" id="' + id + '" hidden>' + treeHTML(k) + '</div></div>';
@@ -182,7 +224,7 @@
       '<div class="lvlsay"><span class="lbl">اسمع مستويات التصنيف باللاتيني:</span>' + L.map(function (n, i) {
         return '<button class="lvlbtn lvl lvl-' + i + '" data-say="' + esc(LE[i]) + '" title="اسمع النطق">' + n + '<i>' + LE[i] + '</i>🔊</button>';
       }).join("") + '</div>' +
-      '<a class="pmap" href="taxonomy_mindmap.jpg" target="_blank" rel="noopener">📄 الخريطة الذهنية كاملة — نسخة للطباعة</a>' +
+      '<a class="pmap" href="taxonomy_mindmap.jpg" target="_blank" rel="noopener">الخريطة الذهنية كاملة — نسخة للطباعة</a>' +
 
       '<div class="tree">' + treeHTML(root) + '</div>';
   }
@@ -191,7 +233,7 @@
   function cardHTML(a) {
     var rows = F.map(function (f, i) {
       var v = a[f];
-      var say = LE[i] + (v ? " " + v : "");
+      var say = v || "";
       return '<div class="prow' + (v ? "" : " miss") + '">' + lvlChip(i) +
         '<span class="len">' + LE[i] + '</span><b>' + val(a, i) + '</b>' +
         spkBtn(say, true, L[i] + " " + LE[i]) + '</div>';
