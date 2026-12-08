@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f5a41">
+<title>تصنيف الحيوان – حيوان زراعي | نحن المتميزون</title>
+<meta name="description" content="قسم تصنيف الحيوان على منصة نحن المتميزون: شجرة تصنيف من المملكة لحد النوع لـ13 حيوان من مذكرة عملي حيوان زراعي، كارت لكل حيوان بصفاته ورقم صفحته، وأسئلة بمراجعة متباعدة.">
+<link rel="canonical" href="https://nahnu-elmotamiezoon.vercel.app/taxonomy.html">
+<link rel="stylesheet" href="style.css">
+<style>
+main{max-width:560px}
+.tabs{display:flex;gap:6px;margin:0 0 10px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:6;border-bottom:1px solid var(--line)}
+.tab{flex:1;padding:10px 4px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:bold;font-size:14px;color:var(--ink)}
+.tab.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.txhead h2{margin:0 0 4px}
+.hint{font-size:13px;color:var(--mut);margin:0 0 10px;line-height:1.7}
+.legend{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.lvl{display:inline-block;font-size:11px;font-weight:bold;padding:2px 7px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.lvl-0{background:rgba(27,127,92,.18);border-color:rgba(27,127,92,.35);color:var(--pri2)}
+.lvl-1{background:rgba(27,127,92,.10);border-color:rgba(27,127,92,.25);color:var(--pri2)}
+.lvl-2{background:rgba(194,65,12,.14);border-color:rgba(194,65,12,.3);color:var(--ac)}
+.lvl-3{background:rgba(27,127,92,.16);border-color:rgba(27,127,92,.3);color:var(--pri2)}
+.lvl-4{background:rgba(15,90,65,.10);border-color:rgba(15,90,65,.25);color:var(--pri2)}
+.lvl-5,.lvl-6,.lvl-7{background:rgba(91,107,98,.12);border-color:rgba(91,107,98,.3);color:var(--mut)}
+.tree{display:flex;flex-direction:column;gap:4px}
+.trow{width:100%;display:flex;align-items:center;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:right;font-size:14px}
+.trow b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.trow small{color:var(--mut);font-size:11px;font-weight:normal;white-space:nowrap}
+.car{color:var(--mut);transition:transform .2s;font-style:normal}
+.trow.open .car{transform:rotate(180deg)}
+.tkids[hidden]{display:none}
+.tkids{display:flex;flex-direction:column;gap:4px;margin:4px 0;padding-right:9px;border-right:2px dashed var(--line)}
+.aleaf{width:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:right;font-size:13px}
+.aname{font-weight:bold;color:var(--pri);font-size:14px}
+.asn{direction:ltr;font-family:Georgia,serif;font-size:13px;color:var(--ink)}
+.apg{margin-right:auto;color:var(--mut);font-size:11px;white-space:nowrap}
+.apg.big{font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.acard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.ahead{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.ahead h3{margin:0;font-size:18px;color:var(--pri);line-height:1.4}
+.snline{display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap}
+.snline b{font-family:Georgia,serif;font-size:15px}
+.alt{font-size:12px;color:var(--mut);margin:4px 0 0}
+.path{margin:10px 0 4px}
+.prow{display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.prow b{font-size:13px;overflow-wrap:anywhere;font-weight:bold}
+.prow.miss b{color:var(--mut);font-weight:normal}
+.traits{padding-right:16px;margin:6px 0;font-size:14px;line-height:1.8}
+.traits li{margin-bottom:6px}
+.note{font-size:12px;color:var(--ac);background:rgba(194,65,12,.08);border-radius:10px;padding:8px;margin:8px 0 0;line-height:1.7}
+.ns{color:var(--mut);font-style:italic;font-size:12px}
+.spk{border:1px solid var(--line);background:var(--bg);border-radius:999px;width:32px;height:32px;font-size:14px;line-height:1;padding:0;flex:0 0 auto}
+.spk-on{background:var(--pri);color:#fff}
+.arow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn.small{width:auto;padding:10px 14px;font-size:14px;flex:1 1 140px;margin-top:0}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.qtop{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.qbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.pill{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--mut)}
+.pill.rev{background:rgba(194,65,12,.12);color:var(--ac);border-color:rgba(194,65,12,.3)}
+.pill.warn{background:rgba(194,65,12,.12);color:var(--ac)}
+.pill.sm{font-size:10px;padding:2px 7px}
+.qq{font-size:15px;font-weight:bold;margin:0 0 10px;line-height:1.8}
+.opts{display:flex;flex-direction:column;gap:8px}
+.obtn{direction:rtl;unicode-bidi:plaintext;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);text-align:right;font-size:14px;font-weight:bold;color:var(--ink)}
+.obtn.ok{border-color:var(--ok);background:rgba(21,128,61,.14)}
+.obtn.bad{border-color:var(--bad);background:rgba(185,28,28,.12)}
+.fb{margin-top:10px;font-size:13px;padding:10px;border-radius:12px;line-height:1.8}
+.fb.good{background:rgba(21,128,61,.12);color:var(--ok)}
+.fb.bad{background:rgba(185,28,28,.10);color:var(--bad)}
+.proglist{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.proglist h4{margin:0 0 8px;font-size:14px;color:var(--pri)}
+.prow2{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.linkish{background:none;border:none;color:var(--ink);font-weight:bold;font-size:13px;padding:0;text-align:right}
+#resetP{margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>تصنيف الحيوان</h1><p>من المملكة لحد النوع — من مذكرة عملي حيوان زراعي</p></header>
+<main>
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-v="tree" role="tab">الشجرة</button>
+    <button class="tab" data-v="cards" role="tab">الكروت</button>
+    <button class="tab" data-v="quiz" role="tab">الأسئلة</button>
+  </div>
+  <div id="txapp"></div>
+  <button class="back" onclick="location.href='index.html'">رجوع للرئيسية</button>
+</main>
+<script src="taxon_data.js"></script>
+<script src="taxon.js"></script>
+</body>
+</html>

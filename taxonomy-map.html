@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>خريطة تصنيف الحيوان — 760</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fff;color:#14231b;font-family:"Segoe UI",Tahoma,Arial,sans-serif;width:760px}
+.wrap{padding:20px 22px 26px}
+.hd{border-bottom:3px solid #1b7f5c;padding-bottom:12px;margin-bottom:16px}
+.hd h1{margin:0;font-size:26px;color:#0f5a41}
+.hd p{margin:4px 0 0;font-size:14px;color:#5b6b62;line-height:1.7}
+.hd .src{margin-top:6px;font-size:12px;color:#c2410c}
+.node{display:flex;align-items:center;gap:8px;padding:7px 10px;margin:5px 0;border-radius:10px;background:#f3f7f4;border:1px solid #d5e2d9}
+.node.k0{background:#e3f0e9;border-color:#a9d3c1}
+.node.k2{background:#fbeee6;border-color:#f0cdb6}
+.badge{font-size:11.5px;font-weight:bold;padding:2px 8px;border-radius:999px;background:#fff;border:1px solid #d5e2d9;color:#0f5a41;white-space:nowrap;flex:0 0 auto}
+.node.k2 .badge{color:#c2410c;border-color:#f0cdb6}
+.node b{font-size:16px;flex:1;min-width:0}
+.node small{font-size:11.5px;color:#5b6b62;white-space:nowrap}
+.leaf{display:flex;align-items:flex-start;gap:10px;padding:9px 11px;margin:5px 0;border-radius:12px;background:#fff;border:1.5px solid #1b7f5c}
+.leaf .lmain{flex:1;min-width:0}
+.leaf .ltop{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.leaf .ltop b{font-size:16px;color:#0f5a41}
+.leaf .sn{direction:ltr;font-family:Georgia,"Times New Roman",serif;font-size:15px;color:#14231b}
+.leaf .pg{margin-right:auto;font-size:12px;color:#5b6b62;background:#f3f7f4;border:1px solid #d5e2d9;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.leaf .lsub{margin-top:3px;font-size:12px;color:#5b6b62;line-height:1.9}
+.leaf .lsub i{font-style:normal;color:#8a9a91}
+.leaf .lsub .st{color:#14231b;font-weight:bold}
+.foot{margin-top:16px;padding-top:10px;border-top:1px dashed #d5e2d9;font-size:12px;color:#5b6b62;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <h1>خريطة تصنيف الحيوان — من المملكة لحد النوع</h1>
+    <p>13 حيوان من مذكرة عملي حيوان زراعي، كل واحد في مكانه الصح في الشجرة. المستويات اللي المذكرة ما كتبتهاش مكتوب جنبها «غير مذكور في المذكرة».</p>
+    <div class="src">المصدر الوحيد: مذكرة عملي حيوان زراعي — الأسماء والمستويات زي ما المذكرة كتبتها بالحرف. رقم الصفحة جنب كل حيوان.</div>
+  </div>
+  <div id="map"></div>
+  <div class="foot">النسخة التفاعلية على المنصة: قسم «تصنيف الحيوان» — نفس التصنيف بالحرف، وتفتح مستوى مستوى، ومعاها كارت لكل حيوان وأسئلة بمراجعة بعد يوم و٣ أيام وأسبوع.</div>
+</div>
+<script src="taxon_data.js"></script>
+<script>
+(function(){
+  var T=window.TAXON,F=T.fields,L=T.labels,NOT=T.notStated,A=T.animals;
+  var root={name:"",level:-1,children:[],map:{},animals:[]};
+  A.forEach(function(a){
+    var node=root;
+    for(var i=0;i<F.length-1;i++){var v=a[F[i]];if(!v)break;
+      if(!node.map[v]){var n={name:v,level:i,children:[],map:{},animals:[]};node.map[v]=n;node.children.push(n);}
+      node=node.map[v];}
+    node.animals.push(a);
+  });
+  function count(n){var c=n.animals.length;n.children.forEach(function(k){c+=count(k)});return c}
+  function deep(a){var d=0;for(var i=0;i<F.length;i++){if(a[F[i]])d=i}return d}
+  function leaf(a){
+    var d=deep(a),sub=[];
+    for(var i=d+1;i<F.length;i++){
+      if(a[F[i]]) sub.push('<span class="st">'+L[i]+': '+a[F[i]]+'</span>');
+      else sub.push('<i>'+L[i]+': '+NOT+'</i>');
+    }
+    var h='<div class="leaf"><div class="lmain"><div class="ltop"><b>'+a.ar+'</b>'+
+      (a.sn?'<span class="sn">'+a.sn+'</span>':'<i style="font-style:normal;color:#8a9a91;font-size:12px">'+NOT+'</i>')+
+      '<span class="pg">ص '+a.page+'</span></div>';
+    if(sub.length)h+='<div class="lsub">'+sub.join(' &nbsp;·&nbsp; ')+'</div>';
+    h+='</div></div>';
+    return h;
+  }
+  function walk(n){
+    var h='';
+    n.children.slice().forEach(function(k){
+      var ind=k.level*14;
+      h+='<div class="node k'+k.level+'" style="margin-right:'+ind+'px"><span class="badge">'+L[k.level]+'</span><b>'+k.name+'</b><small>'+count(k)+' حيوان</small></div>';
+      h+=walk(k);
+    });
+    n.animals.forEach(function(a){
+      var ind=(deep(a))*14;
+      h+='<div style="margin-right:'+ind+'px">'+leaf(a)+'</div>';
+    });
+    return h;
+  }
+  document.getElementById('map').innerHTML=walk(root);
+})();
+</script>
+</body>
+</html>
