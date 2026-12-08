@@ -8,3 +8,22 @@ FILES[MS+"|lec|pdf|1"].push({id:"mt-l1-sum",name:"ملخص المحاضرة 1 �
 QUIZZES[MS]=[["اختبار المحاضرة 1: مجموعات الأعداد والأعداد المركبة", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], MQ], ["اختبار المحاضرة 2: القيمة المطلقة", [12, 13, 14, 15, 16, 17, 18, 19, 20], MQ], ["اختبار المحاضرة 3: الأعداد المركبة والفترات", [21, 22, 23, 24, 25, 26, 27, 28, 29, 30], MQ], ["اختبار المحاضرة 4: متباينات الدرجة الأولى والمزدوجة", [31, 32, 33, 34, 35, 36, 37, 38, 39], MQ], ["اختبار المحاضرة 5: متباينات القيمة المطلقة والتربيعية والكسرية", [40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51], MQ]].concat([["اختبار شامل – أسئلة عشوائية من المحاضرات 1-5",MQ.map((_,i)=>i),MQ,20]]);
 SRC[MS]={"1": [["Number (مجموعات الأعداد)", "https://en.wikipedia.org/wiki/Number"], ["Complex number (الأعداد المركبة)", "https://en.wikipedia.org/wiki/Complex_number"], ["Imaginary unit (الوحدة التخيلية)", "https://en.wikipedia.org/wiki/Imaginary_unit"], ["Floor and ceiling functions", "https://en.wikipedia.org/wiki/Floor_and_ceiling_functions"]], "2": [["Absolute value (القيمة المطلقة)", "https://en.wikipedia.org/wiki/Absolute_value"], ["Number line (خط الأعداد)", "https://en.wikipedia.org/wiki/Number_line"]], "3": [["Complex conjugate (المرافق)", "https://en.wikipedia.org/wiki/Complex_conjugate"], ["Interval (الفترات)", "https://en.wikipedia.org/wiki/Interval_(mathematics)"], ["Complex number", "https://en.wikipedia.org/wiki/Complex_number"]], "4": [["Inequality (المتباينات)", "https://en.wikipedia.org/wiki/Inequality_(mathematics)"], ["Interval (الفترات)", "https://en.wikipedia.org/wiki/Interval_(mathematics)"], ["Khan Academy – الجبر", "https://www.khanacademy.org/math/algebra"]], "5": [["Inequality (المتباينات)", "https://en.wikipedia.org/wiki/Inequality_(mathematics)"], ["Quadratic equation (المعادلة التربيعية)", "https://en.wikipedia.org/wiki/Quadratic_equation"], ["Absolute value", "https://en.wikipedia.org/wiki/Absolute_value"], ["Khan Academy – الجبر", "https://www.khanacademy.org/math/algebra"]]};
 
+
+/* ===== سكاشن الرياضة: ملخصات كرتونية ===== */
+(function(){
+var SS="رياضة عامة";
+var SUM=[
+{n:1,id:"sp-sec-1-cartoon",u:"sport_sum_01_9d65c88d.jpg",W:760,H:6489,pg:[[0,1137],[1137,754],[1891,1202],[3093,799],[3892,1110],[5002,1487]],name:"النهايات – السكشن ١ (ملخص كرتوني)"}
+];
+function apply(){
+ if(typeof FILES!=="object"){setTimeout(apply,250);return}
+ var added=0;
+ SUM.forEach(function(L){
+  var key=SS+"|sec|pdf|"+L.n,arr=FILES[key]||(FILES[key]=[]);
+  if(!arr.some(function(x){return x&&x.id===L.id})){
+   arr.unshift({id:L.id,name:L.name,parts:[{u:L.u,W:L.W,H:L.H,pg:L.pg}]});added++}
+ });
+ if(typeof log==="function")log("سكاشن رياضة كرتونية: "+(added||"موجودة بالفعل"));
+}
+apply();
+})();
