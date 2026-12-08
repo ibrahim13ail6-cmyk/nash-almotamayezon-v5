@@ -1136,11 +1136,10 @@
     } catch (e) { box.innerHTML = '<div class="empty">تعذر تحميل النتايج (' + E(e && e.code || "خطأ") + ').</div>'; }
   }
 
-  /* ---------- مهلة الرجوع: 30 ثانية ---------- */
-  /* خرج من صفحة الامتحان؟ المحاولة بتفضل مفتوحة 30 ثانية بس:
-     رجع خلالها (reload أو قفل التاب أو الموبايل قطع) => بيكمل نفس المحاولة بنفس الوقت المتبقي.
-     عدّى الـ30 ثانية => المحاولة بتتقفل وتتسلّم باللي اتحفظ، ومفيش رجوع. */
-  const GRACE_MS = 30000;
+  /* ---------- الرجوع لمحاولة مفتوحة ---------- */
+  /* خرج من صفحة الامتحان؟ المحاولة بتفضل مفتوحة، ولو رجع في أي وقت قبل ما وقته يخلص
+     بيكمل نفس المحاولة بنفس الوقت المتبقي (مفيش مهلة 30 ثانية).
+     ولو وقته خلص وهو بره، المحاولة بتتسلم بالإجابات المحفوظة (جهازه أو السيرفر، الأحدث). */
   let autoDone = false;
   (function graceResume() {
     const a = actGet();
@@ -1167,8 +1166,7 @@
         if (!ex) return actClear();
         const entry = await A().myEntry(a.id);
         if (!entry || entry.status === "submitted") { bkDel(a.id); return actClear(); }
-        const age = now() - (+a.ts || 0);
-        if (age <= GRACE_MS && now() <= (+entry.deadline || 0)) {
+        if (now() <= (+entry.deadline || 0)) {
           if (typeof toast === "function") toast("رجعت لنفس المحاولة، الوقت ماشي");
           await enter(ex);
           return;
