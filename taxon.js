@@ -54,6 +54,27 @@
   }
   /* ---------- النطق: ملف صوت جاهز الأول، وصوت الجهاز احتياطي ---------- */
   var AUD = window.TAXON_AUDIO || { dir: "aud/", files: {}, say: {} };
+  /* النطق بالحروف العربية — نفس القراءة اللي في الملفات الصوتية، مصدر واحد لكل الصفحة */
+  var PRON = AUD.sayAr || {};
+  function pron(name) {
+    if (!name) return "";
+    var k = String(name).trim();
+    return PRON[k] || PRON[k.replace(/\.$/, "")] || "";
+  }
+  function pronHTML(name) {
+    var a = pron(name);
+    return a ? '<span class="pron">' + esc(a) + '</span>' : "";
+  }
+  function pronBlock(name) {
+    var a = pron(name);
+    return a ? '<span class="pron pron-block">' + esc(a) + '</span>' : "";
+  }
+  function pronLine(name, onlyAr) {
+    var a = pron(name);
+    if (!a) return "";
+    return '<p class="pronline">' + (onlyAr ? "" : '<span dir="ltr" class="lat">' + esc(name) + '</span>') +
+      '<span>' + esc(a) + '</span></p>';
+  }
   var player = null, curBtn = null;
   function audioSrc(txt) { return (AUD.files && AUD.files[txt]) ? AUD.dir + AUD.files[txt] : null; }
   function playerEl() {
@@ -127,14 +148,14 @@
 
   /* ---------- تفاصيل الاسم (معنى + أصل) ---------- */
   var G = window.TAXON_GLOSS || { terms: {}, animals: {} };
-  function gBlock(title, g, speakText) {
+  function gBlock(title, g, speakText, sayAr) {
     if (!g) return "";
     var h = '<div class="gblock">' + (title ? '<h4>' + esc(title) + '</h4>' : '');
     if (g.memo) h += '<div class="gmemo"><b>من المذكرة ص' + g.mp + ':</b> ' + esc(g.memo) + '</div>';
     h += '<p><b>معنى الاسم:</b> ' + esc(g.ar) + '</p>';
     if (g.origin) h += '<p><b>أصل الكلمة:</b> ' + esc(g.origin) + '</p>';
     if (g.parts) h += '<p><b>المقاطع:</b> <span dir="ltr" class="lat">' + esc(g.parts) + '</span></p>';
-    if (g.syl) h += '<p><b>التقطيع:</b> <span dir="ltr" class="lat">' + esc(g.syl) + '</span>' + (g.say ? ' — <b>النطق:</b> ' + esc(g.say) : '') + '</p>';
+    if (g.syl) h += '<p><b>التقطيع:</b> <span dir="ltr" class="lat">' + esc(g.syl) + '</span>' + (sayAr ? ' — <b>النطق:</b> ' + esc(sayAr) : (g.say ? ' — <b>النطق:</b> ' + esc(g.say) : '')) + '</p>';
     if (g.note) h += '<p class="gnote">' + esc(g.note) + '</p>';
     if (!g.memo) h += '<p class="gwarn">' + esc(G.warn || "") + '</p>';
     if (speakText) h += '<button class="btn alt small" data-say="' + esc(speakText) + '">🔊 اسمع النطق</button>';
@@ -148,17 +169,19 @@
     if (animalId) {
       var a = byId[animalId], g = G.animals[animalId];
       h += '<h3>' + esc(a ? a.ar : animalId) + '</h3>';
-      if (g) h += gBlock(g.name || "", g, a && a.sn ? a.sn : "");
+      h += pronLine(a && a.sn ? a.sn : "");
+      if (g) h += gBlock(g.name || "", g, a && a.sn ? a.sn : "", pron(a && a.sn ? a.sn : ""));
       else h += '<p class="gwarn">مفيش تفاصيل متاحة للاسم ده.</p>';
       if (a && a.sn) h += '<p class="gsmall">الاسم العلمي زي المذكرة: <span dir="ltr" class="lat">' + esc(a.sn) + '</span> — ص' + a.page + '</p>';
     } else {
       h += '<h3 dir="auto">' + esc(term) + '</h3>';
+      h += pronLine(term, true);
       var g2 = G.terms[term];
-      h += g2 ? gBlock("", g2, term) : '<p class="gwarn">مفيش تفاصيل متاحة للاسم ده.</p>';
+      h += g2 ? gBlock("", g2, term, pron(term)) : '<p class="gwarn">مفيش تفاصيل متاحة للاسم ده.</p>';
       if (lvlLatin && lvlLatin !== term) {
         var gl = G.terms[lvlLatin];
         var li = LE.indexOf(lvlLatin);
-        if (gl) h += gBlock("المستوى: " + (li >= 0 ? L[li] + " — " : "") + lvlLatin, gl, lvlLatin);
+        if (gl) h += gBlock("المستوى: " + (li >= 0 ? L[li] + " — " : "") + lvlLatin, gl, lvlLatin, pron(lvlLatin));
       }
     }
     box.innerHTML = h;
@@ -208,13 +231,13 @@
         lvlChip(k.level) + '<b>' + esc(k.name) + '</b><small>' + countIn(k) + ' حيوان</small>' +
         spkBtn(k.name, true, L[k.level]) +
         '<button class="dtl" data-dtl="' + esc(k.name) + '" data-dtl-lvl="' + esc(LE[k.level]) + '">تفاصيل</button>' +
-        '<i class="car">▾</i>' +
+        '<i class="car">▾</i>' + pronBlock(k.name) +
         '</div><div class="tkids" data-lv="' + k.level + '" id="' + id + '"' + (open ? '' : ' hidden') + '>' + treeHTML(k) + '</div></div>';
     });
     node.animals.forEach(function (a) {
       h += '<div class="aleaf" data-card="' + a.id + '" role="button" tabindex="0">' +
         '<span class="aname">' + esc(a.ar) + '</span>' +
-        (a.sn ? '<span class="asn">' + esc(a.sn) + '</span>' : '<span class="asn ns">' + NOT + '</span>') +
+        (a.sn ? '<span class="asn">' + esc(a.sn) + '</span>' + pronHTML(a.sn) : '<span class="asn ns">' + NOT + '</span>') +
         '<span class="ameta"><span class="apg">ص' + a.page + '</span>' +
         '<button class="dtl" data-dtl-animal="' + a.id + '">تفاصيل</button></span></div>';
     });
@@ -239,13 +262,13 @@
       var v = a[f];
       var say = v || "";
       return '<div class="prow' + (v ? "" : " miss") + '">' + lvlChip(i) +
-        '<span class="len">' + LE[i] + '</span><b>' + val(a, i) + '</b>' +
+        '<span class="len">' + LE[i] + '</span><b>' + val(a, i) + ' ' + pronHTML(v) + '</b>' +
         spkBtn(say, true, L[i] + " " + LE[i]) + '</div>';
     }).join("");
     var tr = a.traits.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
     return '<div class="acard">' +
       '<div class="ahead"><div><h3>' + esc(a.ar) + '</h3>' +
-      '<div class="snline">' + (a.sn ? '<b dir="ltr">' + esc(a.sn) + '</b>' + spkBtn(a.sn) : '<span class="ns">' + NOT + '</span>') + '</div></div>' +
+      '<div class="snline">' + (a.sn ? '<b dir="ltr">' + esc(a.sn) + '</b>' + pronHTML(a.sn) + spkBtn(a.sn) : '<span class="ns">' + NOT + '</span>') + '</div></div>' +
       '<span class="apg big">ص' + a.page + '</span></div>' +
       (a.snAlt ? '<p class="alt">المذكرة كتبته: ' + esc(a.snAlt) + '</p>' : '') +
       '<div class="path">' + rows + '</div>' +
