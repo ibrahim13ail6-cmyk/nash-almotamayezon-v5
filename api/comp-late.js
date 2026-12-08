@@ -9,8 +9,6 @@
    التصحيح بيفتح بعد ما المسابقة تقفل بس، عشان مفيش إجابات تتكشف والمسابقة شغالة.
    النتيجة بتتحفظ في مساحة الطالب: users/{uid}/late/{examId}. */
 
-const gradeHandler = require("./comp-grade");
-
 const FB_KEY = process.env.FIREBASE_WEB_API_KEY || "AIzaSyDCliy7ZWB0tN7ozSjo2mTeCerPqDsEwKE";
 const LIMIT = 6, WINDOW = 10 * 60 * 1000;
 const hits = new Map();
@@ -35,22 +33,20 @@ function adminDb() {
   return admin.firestore();
 }
 
-/* بنستخدم نفس مصحح المقالي اللي المسابقة بتستخدمه (api/comp-grade.js) بدل ما نكرر المنطق:
-   بننده الـhandler بتاعه في نفس العملية بتوكن الطالب نفسه. */
-function callGrader(token, items) {
-  return new Promise((resolve) => {
-    let done = false;
-    const finish = (code, body) => { if (!done) { done = true; resolve({ code: code, body: body }); } };
-    const req = { method: "POST", headers: { authorization: "Bearer " + token }, body: { items: items } };
-    const res = {
-      statusCode: 200,
-      setHeader() { },
-      status(c) { this.statusCode = c; return this; },
-      json(o) { finish(this.statusCode, o); return this; },
-      end() { finish(this.statusCode, null); return this; }
-    };
-    try { gradeHandler(req, res); } catch (e) { finish(500, null); }
-  });
+/* بنستخدم نفس مصحح المقالي اللي المسابقة بتستخدمه (api/comp-grade.js) بدل ما نكرر منطق التصحيح:
+   بننده عليه على نفس الدومين بتوكن الطالب نفسه. */
+async function callGrader(req, token, items) {
+  const host = req.headers["x-forwarded-host"] || req.headers.host || "";
+  const proto = req.headers["x-forwarded-proto"] || "https";
+  try {
+    const r = await fetch(proto + "://" + host + "/api/comp-grade", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", authorization: "Bearer " + token },
+      body: JSON.stringify({ items: items })
+    });
+    const j = await r.json().catch(() => null);
+    return { code: r.status, body: j };
+  } catch (e) { return { code: 502, body: null }; }
 }
 
 module.exports = async (req, res) => {
@@ -118,7 +114,7 @@ module.exports = async (req, res) => {
   });
   let essayScore = 0, review = false, graderDown = false;
   if (todo.length) {
-    const g = await callGrader(token, todo);
+    const g = await callGrader(req, token, todo);
     if (g.code !== 200 || !g.body || !Array.isArray(g.body.items)) graderDown = true;
     else {
       g.body.items.forEach((it, n) => {
