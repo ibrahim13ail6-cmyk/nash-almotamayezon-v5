@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f5a41">
+<title>تصنيف النبات – موفولوجى وتقسيم نبات | نحن المتميزون</title>
+<meta name="description" content="قسم تصنيف النبات على منصة نحن المتميزون: شجرة تصنيف من المملكة لحد النوع لسبع فصائل زهرية من مذكرة موفولوجى وتقسيم نبات عملى (زراعة عام)، كارت لكل فصيلة بصفاتها وقانونها الزهري ونباتاتها الاقتصادية ورقم صفحتها، وأسئلة بمراجعة متباعدة.">
+<link rel="stylesheet" href="style.css">
+<style>
+main{max-width:560px}
+:root{--rk0:#61279b;--rk1:#a12b84;--rk2:#0f707b;--rk3:#214aab;--rk4:#4b7915;--rk5:#966a13;--rk6:#b02727}
+.tabs{display:flex;gap:6px;margin:0 0 10px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:6;border-bottom:1px solid var(--line)}
+.tab{flex:1;padding:10px 4px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:bold;font-size:14px;color:var(--ink)}
+.tab.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.txhead h2{margin:0 0 4px}
+.hint{font-size:13px;color:var(--mut);margin:0 0 10px;line-height:1.7}
+.legend{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.lvl{display:inline-block;font-size:11px;font-weight:bold;padding:2px 7px;border-radius:999px;white-space:nowrap;background:color-mix(in srgb,var(--c,var(--mut)) 13%,var(--card));border:1px solid color-mix(in srgb,var(--c,var(--line)) 42%,var(--line));color:color-mix(in srgb,var(--c,var(--mut)) 55%,var(--ink))}
+.lvl-0{--c:var(--rk0)}.lvl-1{--c:var(--rk1)}.lvl-2{--c:var(--rk2)}.lvl-3{--c:var(--rk3)}
+.lvl-4{--c:var(--rk4)}.lvl-5{--c:var(--rk5)}.lvl-6{--c:var(--rk6)}
+.tree{display:flex;flex-direction:column;gap:4px}
+.trow{cursor:pointer;user-select:none;width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px;border:1px solid color-mix(in srgb,var(--c,var(--line)) 32%,var(--line));border-inline-start:5px solid var(--c,var(--pri));border-radius:12px;background:linear-gradient(to left,color-mix(in srgb,var(--c,var(--card)) 9%,var(--card)),var(--card) 62%);text-align:right;font-size:14px;word-break:normal}
+.trow b{flex:1 0 auto;min-width:0;overflow-wrap:normal;word-break:normal;font-size:14px;color:color-mix(in srgb,var(--c,var(--ink)) 55%,var(--ink))}
+.trow small{color:var(--mut);font-size:11px;font-weight:normal;white-space:nowrap}
+.car{color:color-mix(in srgb,var(--c,var(--mut)) 60%,var(--mut));transition:transform .2s;font-style:normal}
+.trow.open .car{transform:rotate(180deg)}
+.tkids[hidden]{display:none}
+.tkids{display:flex;flex-direction:column;gap:4px;margin:4px 0;padding-right:9px;border-right:2px dashed color-mix(in srgb,var(--c,var(--line)) 45%,var(--line))}
+.trow[data-lv="0"],.tkids[data-lv="0"]{--c:var(--rk0)}
+.trow[data-lv="1"],.tkids[data-lv="1"]{--c:var(--rk1)}
+.trow[data-lv="2"],.tkids[data-lv="2"]{--c:var(--rk2)}
+.trow[data-lv="3"],.tkids[data-lv="3"]{--c:var(--rk3)}
+.trow[data-lv="4"],.tkids[data-lv="4"]{--c:var(--rk4)}
+.trow[data-lv="5"],.tkids[data-lv="5"]{--c:var(--rk5)}
+.trow[data-lv="6"],.tkids[data-lv="6"]{--c:var(--rk6)}
+.aleaf{--c:var(--rk6);width:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 10px;border:1px solid color-mix(in srgb,var(--c) 30%,var(--line));border-inline-start:5px solid var(--c);border-radius:12px;background:linear-gradient(to left,color-mix(in srgb,var(--c) 8%,var(--card)),var(--card) 60%);text-align:right;font-size:13px;cursor:pointer}
+.aname{font-weight:bold;color:color-mix(in srgb,var(--c) 55%,var(--ink));font-size:14px}
+.asn{font-family:Georgia,serif;font-size:13px;color:var(--mut);font-style:italic}
+.aleaf .apg{margin-right:0}
+.ameta{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;margin-right:auto}
+.acard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.ahead{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.ahead h3{margin:0;font-size:18px;color:var(--pri);line-height:1.4}
+.snline{display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap}
+.snline b{font-family:Georgia,serif;font-size:15px}
+.path{margin:10px 0 4px}
+.prow{display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.prow b{font-size:13px;overflow-wrap:anywhere;font-weight:bold;flex:1;min-width:0}
+.prow.miss b{color:var(--mut);font-weight:normal}
+.traits{padding-right:16px;margin:6px 0;font-size:14px;line-height:1.8}
+.traits li{margin-bottom:6px}
+.note{font-size:12px;color:var(--ac);background:rgba(194,65,12,.08);border-radius:10px;padding:8px;margin:8px 0 0;line-height:1.7}
+.ns{color:var(--mut);font-style:italic;font-size:12px}
+.spk{border:1px solid var(--line);background:var(--bg);border-radius:999px;width:32px;height:32px;font-size:14px;line-height:1;padding:0;flex:0 0 auto}
+.spk-on{background:var(--pri);color:#fff}
+.spk-sm{width:27px;height:27px;font-size:12px}
+.len{font-size:11px;color:var(--mut);direction:ltr;font-family:Georgia,serif;font-weight:normal}
+.lvlsay{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.lvlsay .lbl{font-size:12px;color:var(--mut);width:100%}
+.lvlbtn{font-size:12px;font-weight:bold;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);display:inline-flex;align-items:center;gap:5px}
+.lvlbtn{border-color:color-mix(in srgb,var(--c,var(--line)) 45%,var(--line));background:color-mix(in srgb,var(--c,var(--card)) 10%,var(--card));color:color-mix(in srgb,var(--c,var(--ink)) 55%,var(--ink))}
+.lvlbtn i{font-style:normal;font-weight:normal;font-size:11px;color:color-mix(in srgb,var(--c,var(--mut)) 55%,var(--mut));direction:ltr;font-family:Georgia,serif}
+#txtoast{position:fixed;left:12px;right:12px;bottom:16px;background:#14231b;color:#fff;font-size:13px;line-height:1.7;padding:12px 14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.28);opacity:0;transform:translateY(12px);transition:.25s;pointer-events:none;z-index:99;max-width:560px;margin:0 auto}
+#txtoast.show{opacity:1;transform:none}
+.arow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn.small{width:auto;padding:10px 14px;font-size:14px;flex:1 1 140px;margin-top:0}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.qtop{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.qbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.pill{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--mut)}
+.pill.rev{background:rgba(194,65,12,.12);color:var(--ac);border-color:rgba(194,65,12,.3)}
+.pill.warn{background:rgba(194,65,12,.12);color:var(--ac)}
+.pill.sm{font-size:10px;padding:2px 7px}
+.qq{font-size:15px;font-weight:bold;margin:0 0 10px;line-height:1.8}
+.opts{display:flex;flex-direction:column;gap:8px}
+.obtn{direction:rtl;unicode-bidi:plaintext;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);text-align:right;font-size:14px;font-weight:bold;color:var(--ink)}
+.obtn.ok{border-color:var(--ok);background:rgba(21,128,61,.14)}
+.obtn.bad{border-color:var(--bad);background:rgba(185,28,28,.12)}
+.fb{margin-top:10px;font-size:13px;padding:10px;border-radius:12px;line-height:1.8}
+.fb.good{background:rgba(21,128,61,.12);color:var(--ok)}
+.fb.bad{background:rgba(185,28,28,.10);color:var(--bad)}
+.proglist{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.proglist h4{margin:0 0 8px;font-size:14px;color:var(--pri)}
+.prow2{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.linkish{background:none;border:none;color:var(--ink);font-weight:bold;font-size:13px;padding:0;text-align:right}
+#resetP{margin-top:10px}
+.dtl{font-size:11px;font-weight:bold;padding:4px 8px;border:1px solid var(--ac);color:var(--ac);background:rgba(194,65,12,.07);border-radius:999px;white-space:nowrap;font-family:inherit}
+.sheet{position:fixed;inset:0;background:rgba(10,20,15,.5);z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sbox{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));position:relative}
+.sx{position:absolute;top:10px;left:10px;width:32px;height:32px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:bold;color:var(--ink)}
+.sbox h3{margin:0 0 10px;font-size:18px;color:var(--pri);padding-left:44px}
+.gblock{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.gblock h4{margin:0 0 6px;font-size:14px;color:var(--pri)}
+.gblock p{margin:4px 0;font-size:13px;line-height:1.8}
+.gblock .btn.small{margin-top:8px}
+.gmemo{background:rgba(27,127,92,.10);border-radius:10px;padding:8px;font-size:13px;margin-bottom:6px;line-height:1.8}
+.gwarn{color:var(--ac);background:rgba(194,65,12,.08);border-radius:10px;padding:8px;font-size:12px;line-height:1.7;margin:6px 0 0}
+.gnote{color:var(--mut);font-size:12px}
+.lat{direction:ltr;font-family:Georgia,serif}
+.gsmall{font-size:12px;color:var(--mut);margin-top:6px}
+/* النطق بالحروف العربية جنب الاسم اللاتيني */
+.pron{font-size:11px;font-weight:normal;color:var(--mut);white-space:nowrap;line-height:1.5}
+.snline .pron{font-size:12px}
+.aleaf .pron{font-size:11px}
+.pronline{margin:0 0 10px;font-size:13px;color:var(--mut);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;line-height:1.6}
+.pronline .lat{font-family:Georgia,serif;color:var(--ink);font-size:13px}
+.trow .pron-block{flex:1 0 100%;text-align:right;line-height:1.8;margin-top:-1px;padding-right:2px}
+/* الفئات التصنيفية (ص 98) */
+.rbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13px}
+.rbox summary{font-weight:bold;color:var(--pri);cursor:pointer;font-size:14px}
+.rlist{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.rrow{display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.rrow b{flex:1;min-width:0;font-weight:normal;font-size:13px}
+.rnote{font-size:12px;color:var(--mut);line-height:1.8;margin:8px 0 0}
+/* تفاصيل الفصيلة في الكارت */
+.pathnote{font-size:11px;color:var(--mut);line-height:1.7;margin:2px 0 8px}
+.xtags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.xtag{font-size:11px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 9px;display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}
+.xtag i{font-style:normal;color:var(--mut);font-size:10px}
+.xtag b{font-family:Georgia,serif;font-size:11px;font-weight:bold}
+.fbox{margin:10px 0 4px;background:rgba(27,127,92,.06);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.fbox h4{margin:0 0 6px;font-size:14px;color:var(--pri)}
+.frow{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;padding:4px 0;font-size:14px;line-height:1.9}
+.flbl{font-size:12px;color:var(--mut)}
+.fsym{font-size:11px;font-weight:bold;color:var(--pri);background:rgba(27,127,92,.12);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.fbody{font-weight:bold;flex:1;min-width:0;overflow-wrap:anywhere}
+.flegend{font-size:11px;color:var(--mut);line-height:1.8;margin:8px 0 0}
+/* نباتات الفصيلة */
+.plist{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.plantrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:7px 6px;border-bottom:1px dashed var(--line);font-size:13px;border-radius:8px;cursor:pointer}
+.plantrow.on{background:rgba(75,121,21,.10);border:1px solid rgba(75,121,21,.35)}
+.pn{font-weight:bold}
+.psn{font-family:Georgia,serif;font-size:13px;color:var(--mut);font-style:italic}
+.plantrow .spk{margin-right:auto}
+.focusline{font-size:12px;color:var(--pri);background:rgba(27,127,92,.08);border-radius:10px;padding:7px 10px;margin:8px 0 0;line-height:1.7}
+</style>
+</head>
+<body>
+<header><h1>تصنيف النبات</h1><p>من المملكة لحد النوع — من مذكرة موفولوجى وتقسيم نبات عملى</p></header>
+<main>
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-v="tree" role="tab">الشجرة</button>
+    <button class="tab" data-v="cards" role="tab">الكروت</button>
+    <button class="tab" data-v="quiz" role="tab">الأسئلة</button>
+  </div>
+  <div id="txapp"></div>
+  <button class="back" onclick="location.href='index.html'">رجوع للرئيسية</button>
+</main>
+<script src="plant_taxon_data.js"></script>
+<script src="plant_taxon_gloss.js"></script>
+<script src="plant_taxon_audio.js"></script>
+<script src="plant_taxon.js"></script>
+<div id="txsheet" class="sheet" hidden><div class="sbox"><button class="sx" id="sx" aria-label="إغلاق">✕</button><div id="sbody"></div></div></div>
+</body>
+</html>
