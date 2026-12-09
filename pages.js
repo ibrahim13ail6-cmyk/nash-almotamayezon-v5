@@ -8,7 +8,7 @@ subjects=function(){
   return}
  if(PG.subject||PG.fn){location.href="index.html";return}
  _subjectsHome();
- document.querySelectorAll(".sub").forEach((b,i)=>{const u=PGS[SUBJECTS[i][0]];if(u)b.onclick=()=>{location.href=u}});
+ document.querySelectorAll(".sub").forEach(b=>{const nb=b.querySelector("b");const t=nb?nb.textContent.trim():"";const u=t&&PGS[t];if(u)b.onclick=()=>{location.href=u}});
  const L=(id,u)=>{const e=document.getElementById(id);if(e)e.onclick=()=>{location.href=u}};
  L("lbb","leaderboard.html");L("tp","planner.html");L("tm","timer.html");
 };
